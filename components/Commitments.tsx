@@ -84,7 +84,7 @@ export const Commitments = () => (
       </div>
 
       {/* Wine-Tinted Dark Footer Bar */}
-      <div className="bg-[#1a0505] rounded-3xl p-8 md:p-12 text-white relative overflow-hidden">
+      <div className="bg-[#1e0101] rounded-3xl p-8 md:p-12 text-white relative overflow-hidden">
         {/* Subtle decorative glow */}
         <div className="absolute top-0 right-0 w-64 h-64 bg-primary/10 blur-[80px] rounded-full -mr-32 -mt-32" />
 

@@ -42,24 +42,24 @@ const features = [
 ];
 
 export const SolutionGrid = () => (
-  <section id="services" className="py-24 bg-[#020817] text-white">
+  <section id="services" className="py-24 bg-[#1e0101] text-white">
     <div className="container">
       <div className="text-center mb-10">
         {/* Updated Badge with Primary Wine color */}
         <Badge
           variant="outline"
-          className="bg-primary/10 text-primary border-primary/20 mb-4 px-4 py-1"
+          className="bg-primary/10 text-white border-primary mb-4 px-4 py-1"
         >
           THE SOLUTION
         </Badge>
         <h2 className="text-3xl md:text-5xl font-bold mb-6 tracking-tight">
           Website Care+™ Is Your{" "}
-          <span className="text-primary drop-shadow-[0_0_15px_rgba(136,8,8,0.3)]">
+          <span className="text-red-600 drop-shadow-[0_0_15px_rgba(136,8,8,0.3)]">
             Always-On
           </span>{" "}
           Web Team
         </h2>
-        <p className="text-slate-400 max-w-2xl mx-auto">
+        <p className="text-white max-w-2xl mx-auto">
           A structured, subscription-based service that handles every aspect of
           your website.
         </p>
@@ -69,7 +69,7 @@ export const SolutionGrid = () => (
         {features.map((f, i) => (
           <div
             key={i}
-            className="p-8 rounded-2xl border border-slate-800 bg-slate-900/10 hover:border-primary/40 hover:bg-slate-900/30 transition-all duration-300 group relative overflow-hidden"
+            className="p-8 rounded-2xl border border-primary/20 bg-primary/5 hover:border-primary/40 hover:bg-primary/10 transition-all duration-300 group relative overflow-hidden"
           >
             {/* Subtle hover gradient flare */}
             <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />

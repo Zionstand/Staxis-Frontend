@@ -27,7 +27,7 @@ const aiFeatures = [
 ];
 
 export const AISection = () => (
-  <section id="ai" className="py-16 md:py-24 bg-[#020817] overflow-hidden">
+  <section id="ai" className="py-16 md:py-24 bg-[#1e0101] overflow-hidden">
     <div className="container">
       <div className="text-center mb-10">
         <Badge className="bg-primary/10 border-primary/20 mb-4 px-4 py-1">
@@ -35,11 +35,11 @@ export const AISection = () => (
         </Badge>
         <h2 className="text-4xl font-bold text-white mb-6 tracking-tight">
           Bring AI to Your{" "}
-          <span className="text-primary drop-shadow-[0_0_15px_rgba(136,8,8,0.4)]">
+          <span className="text-red-600 drop-shadow-[0_0_15px_rgba(136,8,8,0.4)]">
             Business Website
           </span>
         </h2>
-        <p className="text-slate-400 max-w-xl mx-auto">
+        <p className="text-white max-w-xl mx-auto">
           Available as an add-on to any care plan. Let AI work for your business
           while you sleep.
         </p>
@@ -49,10 +49,10 @@ export const AISection = () => (
         {aiFeatures.map((f, i) => (
           <div
             key={i}
-            className="group relative p-8 rounded-3xl border border-slate-800 bg-slate-900/40 backdrop-blur-sm overflow-hidden hover:border-primary/30 transition-all duration-500"
+            className="group relative p-8 rounded-3xl border border-primary/5 bg-primary/5 backdrop-blur-sm overflow-hidden hover:border-primary/30 transition-all duration-500"
           >
             {/* Background Number - Updated to Primary Red hint */}
-            <span className="absolute top-4 right-8 text-8xl font-black text-white/5 select-none transition-colors group-hover:text-white/60">
+            <span className="absolute top-4 right-8 text-8xl font-black text-white/5 select-none transition-colors group-hover:text-white/10">
               {f.number}
             </span>
 
