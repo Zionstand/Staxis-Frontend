@@ -1,15 +1,22 @@
+"use client";
 import { AISection } from "@/components/AISection";
 import { AwarenessSection } from "@/components/AwarenessSection";
 import { Commitments } from "@/components/Commitments";
-import { CustomPlanBuilder } from "@/components/CustomPlanBuilder";
 import { FAQSection } from "@/components/FAQSection";
 import { FinalCTA } from "@/components/FinalCTA";
 import { Hero } from "@/components/Hero";
 import { OnboardingSteps } from "@/components/OnboardingSteps";
-import { PricingGrid } from "@/components/PricingGrid";
 import { SolutionGrid } from "@/components/SolutionGrid";
-import { Button } from "@/components/ui/button";
-import React from "react";
+import dynamic from "next/dynamic";
+
+const PricingGrid = dynamic(
+  () => import("@/components/PricingGrid").then((m) => m.PricingGrid),
+  { ssr: false }
+);
+const CustomPlanBuilder = dynamic(
+  () => import("@/components/CustomPlanBuilder").then((m) => m.CustomPlanBuilder),
+  { ssr: false }
+);
 
 const page = () => {
   return (
