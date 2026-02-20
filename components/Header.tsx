@@ -13,8 +13,8 @@ export const Header = () => {
     pathname === slug || pathname.startsWith(`${slug}/`);
 
   return (
-    <header className="fixed top-0 z-50 w-full bg-primary overflow-hidden border-b border-white/10">
-      <div className="absolute inset-0 bg-gradient-to-r from-white/20 via-white/10 to-transparent pointer-events-none" />
+    <header className="fixed top-0 z-50 w-full bg-red-950 overflow-hidden border-b border-white/10">
+      {/* <div className="absolute inset-0 bg-gradient-to-r from-white/20 via-white/10 to-transparent pointer-events-none" /> */}
 
       <div className="container h-20 flex items-center justify-between">
         <Link href={"/"} className="flex items-center">
