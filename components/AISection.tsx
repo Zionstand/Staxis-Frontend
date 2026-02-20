@@ -61,7 +61,7 @@ export const AISection = () => (
               <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center mb-6 border border-primary/20 shadow-[0_0_15px_rgba(136,8,8,0.2)] group-hover:text-white transition-all duration-300">
                 {f.icon}
               </div>
-              <h3 className="text-xl font-bold text-white mb-4 group-hover:text-primary transition-colors">
+              <h3 className="text-xl font-bold text-white mb-4 group-hover:text-red-600 transition-colors">
                 {f.title}
               </h3>
               <p className="text-slate-400 text-sm leading-relaxed mb-6">
@@ -69,7 +69,7 @@ export const AISection = () => (
               </p>
               <Badge
                 variant="secondary"
-                className="bg-primary/5 text-primary border-primary/20 py-1"
+                className="bg-primary/5 text-red-600 border-red-600/20 py-1"
               >
                 {f.benefit}
               </Badge>

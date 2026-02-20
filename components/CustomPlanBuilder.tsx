@@ -1,8 +1,25 @@
 "use client";
 import React, { useState } from "react";
-import { Card } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
+import { Separator } from "@/components/ui/separator";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import {
+  CheckCircle2,
+  CreditCard,
+  Receipt,
+  Calendar,
+  Package,
+} from "lucide-react";
+import { usePaystackPayment } from "react-paystack";
 
 const BASE_PLANS = [
   { id: "starter", name: "Starter", price: 45000 },
@@ -16,16 +33,269 @@ const ADDONS = [
   { id: "automation", name: "Smart Automation", price: 20000 },
 ];
 
+type SelectedAddon = { name: string; price: number };
+
+type SuccessData = {
+  name: string;
+  email: string;
+  basePlan: string;
+  addons: SelectedAddon[];
+  total: number;
+  reference: string;
+  date: string;
+};
+
+// Checkout modal — collects name + email then fires Paystack one-time payment
+const CheckoutModal = ({
+  total,
+  basePlan,
+  addons,
+  isOpen,
+  onClose,
+  onPaymentSuccess,
+}: {
+  total: number;
+  basePlan: string;
+  addons: SelectedAddon[];
+  isOpen: boolean;
+  onClose: () => void;
+  onPaymentSuccess: (data: SuccessData) => void;
+}) => {
+  const [email, setEmail] = useState("");
+  const [name, setName] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+
+  const config = {
+    reference: `zdt_custom_${new Date().getTime()}`,
+    email,
+    publicKey: process.env.NEXT_PUBLIC_PAYSTACK_KEY ?? "",
+    amount: total * 100, // kobo
+    currency: "NGN",
+  };
+
+  const initializePayment = usePaystackPayment(config);
+
+  const handleSuccess = (reference: unknown) => {
+    const ref = reference as { reference?: string; trxref?: string };
+    setIsLoading(false);
+    onClose();
+    onPaymentSuccess({
+      name,
+      email,
+      basePlan,
+      addons,
+      total,
+      reference: ref?.reference ?? ref?.trxref ?? config.reference,
+      date: new Date().toLocaleDateString("en-NG", {
+        year: "numeric",
+        month: "long",
+        day: "numeric",
+      }),
+    });
+  };
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!email || !name) return;
+    setIsLoading(true);
+    handleOpenChange(false);
+    initializePayment({
+      onSuccess: handleSuccess,
+      onClose: () => setIsLoading(false),
+    });
+  };
+
+  const handleOpenChange = (open: boolean) => {
+    if (!open) {
+      setEmail("");
+      setName("");
+      setIsLoading(false);
+      onClose();
+    }
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={handleOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Complete Your Order</DialogTitle>
+          <DialogDescription>
+            Enter your details to proceed to the payment page.
+          </DialogDescription>
+        </DialogHeader>
+
+        {/* Order summary inside modal */}
+        <div className="rounded-xl border border-slate-100 bg-slate-50 px-4 py-3 space-y-1.5 text-sm">
+          <div className="flex justify-between text-slate-600">
+            <span>{basePlan} Plan</span>
+            <span className="font-medium">
+              ₦
+              {BASE_PLANS.find(
+                (p) => p.name === basePlan,
+              )?.price.toLocaleString()}
+            </span>
+          </div>
+          {addons.map((a) => (
+            <div key={a.name} className="flex justify-between text-slate-500">
+              <span>{a.name}</span>
+              <span>+₦{a.price.toLocaleString()}</span>
+            </div>
+          ))}
+          <Separator className="my-1" />
+          <div className="flex justify-between font-bold text-slate-900">
+            <span>Total</span>
+            <span>₦{total.toLocaleString()}</span>
+          </div>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="custom-name">Full Name</Label>
+            <Input
+              id="custom-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="John Doe"
+              required
+              autoComplete="name"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="custom-email">Email Address</Label>
+            <Input
+              id="custom-email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="john@example.com"
+              required
+              autoComplete="email"
+            />
+          </div>
+          <Button
+            type="submit"
+            className="w-full bg-primary hover:bg-primary/90"
+            disabled={isLoading}
+          >
+            {isLoading
+              ? "Opening payment..."
+              : `Pay ₦${total.toLocaleString()}`}
+          </Button>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+// Success modal — shown after Paystack confirms payment
+const SuccessModal = ({
+  data,
+  onClose,
+}: {
+  data: SuccessData | null;
+  onClose: () => void;
+}) => {
+  if (!data) return null;
+
+  const rows = [
+    {
+      icon: <CreditCard className="h-4 w-4 text-slate-400" />,
+      label: "Base Plan",
+      value: data.basePlan,
+    },
+    ...(data.addons.length > 0
+      ? [
+          {
+            icon: <Package className="h-4 w-4 text-slate-400" />,
+            label: "Add-ons",
+            value: data.addons.map((a) => a.name).join(", "),
+          },
+        ]
+      : []),
+    {
+      icon: <CreditCard className="h-4 w-4 text-slate-400" />,
+      label: "Total Paid",
+      value: `₦${data.total.toLocaleString()}`,
+    },
+    {
+      icon: <Receipt className="h-4 w-4 text-slate-400" />,
+      label: "Reference",
+      value: data.reference,
+      mono: true,
+    },
+    {
+      icon: <Calendar className="h-4 w-4 text-slate-400" />,
+      label: "Date",
+      value: data.date,
+    },
+  ];
+
+  return (
+    <Dialog open={data !== null} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="sm:max-w-md">
+        {/* Success icon */}
+        <div className="flex flex-col items-center text-center pt-4 pb-2">
+          <div className="flex items-center justify-center w-16 h-16 rounded-full bg-green-50 mb-4">
+            <CheckCircle2
+              className="h-9 w-9 text-green-500"
+              strokeWidth={1.5}
+            />
+          </div>
+          <DialogTitle className="text-2xl font-bold text-slate-900">
+            Payment Successful!
+          </DialogTitle>
+          <DialogDescription className="mt-1 text-slate-500">
+            Welcome, {data.name.split(" ")[0]}! Your custom plan is now active.
+          </DialogDescription>
+        </div>
+
+        <Separator />
+
+        {/* Summary rows */}
+        <div className="rounded-xl border border-slate-100 bg-slate-50 p-4 space-y-3">
+          {rows.map(({ icon, label, value, mono }) => (
+            <div key={label} className="flex items-start justify-between gap-4">
+              <div className="flex items-center gap-2 text-sm text-slate-500 shrink-0">
+                {icon}
+                {label}
+              </div>
+              <span
+                className={`text-sm font-medium text-slate-800 text-right ${mono ? "font-mono text-xs break-all" : ""}`}
+              >
+                {value}
+              </span>
+            </div>
+          ))}
+        </div>
+
+        {/* Email note */}
+        <p className="text-xs text-center text-slate-400">
+          A confirmation will be sent to{" "}
+          <span className="font-medium text-slate-600">{data.email}</span>
+        </p>
+
+        <Button
+          onClick={onClose}
+          className="w-full bg-primary hover:bg-primary/90 mt-1"
+        >
+          Done
+        </Button>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
 export const CustomPlanBuilder = () => {
   const [selectedBase, setSelectedBase] = useState(BASE_PLANS[2]);
   const [selectedAddons, setSelectedAddons] = useState<string[]>([]);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [successData, setSuccessData] = useState<SuccessData | null>(null);
+
+  const activeAddons = ADDONS.filter((a) => selectedAddons.includes(a.id));
 
   const total =
     selectedBase.price +
-    ADDONS.filter((a) => selectedAddons.includes(a.id)).reduce(
-      (acc, curr) => acc + curr.price,
-      0,
-    );
+    activeAddons.reduce((acc, curr) => acc + curr.price, 0);
 
   return (
     <section className="py-16 md:py-24 bg-slate-50">
@@ -85,6 +355,7 @@ export const CustomPlanBuilder = () => {
                     <div className="flex items-center gap-3">
                       <Checkbox
                         id={addon.id}
+                        checked={selectedAddons.includes(addon.id)}
                         className="data-[state=checked]:bg-primary data-[state=checked]:border-primary"
                         onCheckedChange={(checked) => {
                           setSelectedAddons((prev) =>
@@ -125,7 +396,8 @@ export const CustomPlanBuilder = () => {
                   {selectedBase.name} Plan
                 </div>
                 <div className="text-slate-500 text-sm italic">
-                  Base subscription + {selectedAddons.length} add-ons
+                  Base subscription + {selectedAddons.length} add-on
+                  {selectedAddons.length !== 1 ? "s" : ""}
                 </div>
               </div>
 
@@ -134,12 +406,12 @@ export const CustomPlanBuilder = () => {
                   <span>Base Price</span>
                   <span>₦{selectedBase.price.toLocaleString()}</span>
                 </div>
-                {selectedAddons.length > 0 && (
+                {activeAddons.length > 0 && (
                   <div className="flex justify-between text-sm text-slate-500">
                     <span>Add-ons</span>
                     <span>
                       +₦
-                      {ADDONS.filter((a) => selectedAddons.includes(a.id))
+                      {activeAddons
                         .reduce((sum, a) => sum + a.price, 0)
                         .toLocaleString()}
                     </span>
@@ -154,11 +426,32 @@ export const CustomPlanBuilder = () => {
                 ₦{total.toLocaleString()}
               </div>
 
-              <Button className="w-full">Subscribe via WhatsApp</Button>
+              <Button
+                className="w-full bg-primary hover:bg-primary/90"
+                onClick={() => setCheckoutOpen(true)}
+              >
+                Proceed to Payment
+              </Button>
             </div>
           </div>
         </div>
       </div>
+
+      {/* Checkout modal */}
+      <CheckoutModal
+        total={total}
+        basePlan={selectedBase.name}
+        addons={activeAddons}
+        isOpen={checkoutOpen}
+        onClose={() => setCheckoutOpen(false)}
+        onPaymentSuccess={(data) => {
+          setCheckoutOpen(false);
+          setSuccessData(data);
+        }}
+      />
+
+      {/* Success modal */}
+      <SuccessModal data={successData} onClose={() => setSuccessData(null)} />
     </section>
   );
 };

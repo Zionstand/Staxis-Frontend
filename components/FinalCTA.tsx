@@ -1,3 +1,4 @@
+import { WHATSAPP_LINK } from "@/constants";
 import { Button } from "./ui/button";
 import { ArrowRight, MessageSquare } from "lucide-react";
 
@@ -29,8 +30,11 @@ export const FinalCTA = () => (
         <Button
           variant="outline"
           className="border-slate-800 bg-slate-900/40 text-white hover:bg-slate-800 backdrop-blur-sm transition-all"
+          asChild
         >
-          <MessageSquare /> Talk to an Expert
+          <a target="_blank" href={WHATSAPP_LINK}>
+            <MessageSquare /> Talk to an Expert
+          </a>
         </Button>
       </div>
 

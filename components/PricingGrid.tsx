@@ -1,9 +1,28 @@
 "use client";
-import React, { useState } from "react";
-import { Check, X } from "lucide-react";
+import React, { useEffect, useRef, useState } from "react";
+import {
+  Check,
+  X,
+  CheckCircle2,
+  Calendar,
+  CreditCard,
+  Receipt,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Separator } from "@/components/ui/separator";
+import { usePaystackPayment } from "react-paystack";
+import { WHATSAPP_LINK } from "@/constants";
 
 const plans = [
   {
@@ -23,6 +42,11 @@ const plans = [
     ],
     buttonText: "Get Starter",
     highlight: false,
+    paystackIds: {
+      monthly: "PLN_mrokmpcm14lyzoq",
+      quarterly: "PLN_7qjhn9cmtuk0tle",
+      annually: "PLN_ietfy73je47qrnd",
+    },
   },
   {
     name: "Growth",
@@ -39,6 +63,11 @@ const plans = [
       { text: "Email Creation & Setup", included: true },
       { text: "Priority support", included: false },
     ],
+    paystackIds: {
+      monthly: "PLN_zuinw3nsqv21x6s",
+      quarterly: "PLN_xk5qhtk78mlntnz",
+      annually: "PLN_2o3n0bqkvvihaw3",
+    },
     buttonText: "Get Growth",
     highlight: false,
   },
@@ -57,6 +86,11 @@ const plans = [
       { text: "Priority support", included: true },
       { text: "Email Creation & Setup", included: true },
     ],
+    paystackIds: {
+      monthly: "PLN_x8rrwpb5n5amq8g",
+      quarterly: "PLN_dume6wtq6jiq53h",
+      annually: "PLN_2o3n0bqkvvihaw3",
+    },
     buttonText: "Get Business",
     highlight: true,
   },
@@ -79,29 +113,290 @@ const plans = [
       { text: "Email Creation & Setup", included: true },
     ],
     buttonText: "Contact us",
+    buttonLink: WHATSAPP_LINK,
     highlight: false,
+    paystackIds: undefined,
   },
 ];
 
+type BillingCycle = "monthly" | "quarterly" | "annually";
+
+type SuccessData = {
+  name: string;
+  email: string;
+  plan: (typeof plans)[0];
+  billingCycle: BillingCycle;
+  amount: string;
+  reference: string;
+  date: string;
+};
+
+type PendingPayment = {
+  name: string;
+  email: string;
+  plan: (typeof plans)[0];
+  billingCycle: BillingCycle;
+};
+
+const calcAmount = (basePrice: number, cycle: BillingCycle) => {
+  if (cycle === "quarterly") return (basePrice * 3 * 0.925).toLocaleString();
+  if (cycle === "annually") return (basePrice * 12 * 0.85).toLocaleString();
+  return basePrice.toLocaleString();
+};
+
+const cycleLabel: Record<BillingCycle, string> = {
+  monthly: "Monthly",
+  quarterly: "Quarterly",
+  annually: "Annually",
+};
+
+const cycleSuffix: Record<BillingCycle, string> = {
+  monthly: "/month",
+  quarterly: "/quarter",
+  annually: "/year",
+};
+
+// Pure form — collects name + email, then hands off to PaymentProcessor
+const CheckoutModal = ({
+  plan,
+  isOpen,
+  onClose,
+  onFormComplete,
+}: {
+  plan: (typeof plans)[0] | null;
+  isOpen: boolean;
+  onClose: () => void;
+  onFormComplete: (name: string, email: string) => void;
+}) => {
+  const [email, setEmail] = useState("");
+  const [name, setName] = useState("");
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!email || !name) return;
+    onFormComplete(name, email);
+    handleOpenChange(false);
+  };
+
+  const handleOpenChange = (open: boolean) => {
+    if (!open) {
+      setEmail("");
+      setName("");
+      onClose();
+    }
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={handleOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Subscribe to {plan?.name}</DialogTitle>
+          <DialogDescription>
+            Enter your details to proceed to the payment page.
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="space-y-4 mt-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="checkout-name">Full Name</Label>
+            <Input
+              id="checkout-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="John Doe"
+              required
+              autoComplete="name"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="checkout-email">Email Address</Label>
+            <Input
+              id="checkout-email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="john@example.com"
+              required
+              autoComplete="email"
+            />
+          </div>
+          <Button
+            type="submit"
+            className="w-full bg-primary hover:bg-primary/90"
+          >
+            Continue to Payment
+          </Button>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+// Headless — holds the Paystack hook and fires only after the Dialog is gone
+const PaymentProcessor = ({
+  pending,
+  onSuccess,
+  onDone,
+}: {
+  pending: PendingPayment | null;
+  onSuccess: (data: SuccessData) => void;
+  onDone: () => void;
+}) => {
+  const config = {
+    reference: `zdt_${Date.now()}`,
+    email: pending?.email ?? "",
+    publicKey: process.env.NEXT_PUBLIC_PAYSTACK_KEY ?? "",
+    plan: pending?.plan?.paystackIds?.[pending?.billingCycle ?? "monthly"],
+    amount: (pending?.plan?.monthlyPrice ?? 0) * 100,
+  };
+
+  const initializePayment = usePaystackPayment(config);
+
+  // Always keep a fresh ref so the effect closure never goes stale
+  const initRef = useRef(initializePayment);
+  initRef.current = initializePayment;
+
+  useEffect(() => {
+    if (!pending) return;
+
+    // Wait one tick to guarantee the Dialog overlay has fully unmounted
+    // before Paystack renders its own overlay on top
+    const timer = setTimeout(() => {
+      initRef.current({
+        onSuccess: (reference: unknown) => {
+          const ref = reference as { reference?: string; trxref?: string };
+          onSuccess({
+            name: pending.name,
+            email: pending.email,
+            plan: pending.plan,
+            billingCycle: pending.billingCycle,
+            amount: calcAmount(pending.plan.monthlyPrice, pending.billingCycle),
+            reference: ref?.reference ?? ref?.trxref ?? config.reference,
+            date: new Date().toLocaleDateString("en-NG", {
+              year: "numeric",
+              month: "long",
+              day: "numeric",
+            }),
+          });
+          onDone();
+        },
+        onClose: onDone,
+      });
+    }, 150);
+
+    return () => clearTimeout(timer);
+  }, [pending]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return null;
+};
+
+const SuccessModal = ({
+  data,
+  onClose,
+}: {
+  data: SuccessData | null;
+  onClose: () => void;
+}) => {
+  if (!data) return null;
+
+  const rows = [
+    {
+      icon: <CreditCard className="h-4 w-4 text-slate-400" />,
+      label: "Plan",
+      value: data.plan.name,
+    },
+    {
+      icon: <Calendar className="h-4 w-4 text-slate-400" />,
+      label: "Billing",
+      value: `${cycleLabel[data.billingCycle]} · ₦${data.amount}${cycleSuffix[data.billingCycle]}`,
+    },
+    {
+      icon: <Receipt className="h-4 w-4 text-slate-400" />,
+      label: "Reference",
+      value: data.reference,
+      mono: true,
+    },
+    {
+      icon: <Calendar className="h-4 w-4 text-slate-400" />,
+      label: "Date",
+      value: data.date,
+    },
+  ];
+
+  return (
+    <Dialog open={data !== null} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="sm:max-w-md">
+        <div className="flex flex-col items-center text-center pt-4 pb-2">
+          <div className="flex items-center justify-center w-16 h-16 rounded-full bg-green-50 mb-4">
+            <CheckCircle2
+              className="h-9 w-9 text-green-500"
+              strokeWidth={1.5}
+            />
+          </div>
+          <DialogTitle className="text-2xl font-bold text-slate-900">
+            Payment Successful!
+          </DialogTitle>
+          <DialogDescription className="mt-1 text-slate-500">
+            Welcome aboard, {data.name.split(" ")[0]}! Your{" "}
+            <span className="font-semibold text-slate-700">
+              {data.plan.name}
+            </span>{" "}
+            subscription is now active.
+          </DialogDescription>
+        </div>
+
+        <Separator />
+
+        <div className="rounded-xl border border-slate-100 bg-slate-50 p-4 space-y-3">
+          {rows.map(({ icon, label, value, mono }) => (
+            <div
+              key={label}
+              className="flex items-center justify-between gap-4"
+            >
+              <div className="flex items-center gap-2 text-sm text-slate-500 shrink-0">
+                {icon}
+                {label}
+              </div>
+              <span
+                className={`text-sm font-medium text-slate-800 text-right truncate ${mono ? "font-mono text-xs" : ""}`}
+              >
+                {value}
+              </span>
+            </div>
+          ))}
+        </div>
+
+        <p className="text-xs text-center text-slate-400">
+          A confirmation will be sent to{" "}
+          <span className="font-medium text-slate-600">{data.email}</span>
+        </p>
+
+        <Button
+          onClick={onClose}
+          className="w-full bg-primary hover:bg-primary/90 mt-1"
+        >
+          Done
+        </Button>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
 export const PricingGrid = () => {
-  const [billingCycle, setBillingCycle] = useState<
-    "monthly" | "quarterly" | "annually"
-  >("monthly");
+  const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
+  const [selectedPlan, setSelectedPlan] = useState<(typeof plans)[0] | null>(
+    null,
+  );
+  const [pendingPayment, setPendingPayment] = useState<PendingPayment | null>(
+    null,
+  );
+  const [successData, setSuccessData] = useState<SuccessData | null>(null);
 
   const calculatePrice = (basePrice: number) => {
     if (billingCycle === "monthly") return basePrice.toLocaleString();
-
-    if (billingCycle === "quarterly") {
-      // 7.5% discount: (Price * 3 months) * 0.925
-      const total = basePrice * 3 * 0.925;
-      return total.toLocaleString();
-    }
-
-    if (billingCycle === "annually") {
-      // 15% discount: (Price * 12 months) * 0.85
-      const total = basePrice * 12 * 0.85;
-      return total.toLocaleString();
-    }
+    if (billingCycle === "quarterly")
+      return (basePrice * 3 * 0.925).toLocaleString();
+    if (billingCycle === "annually")
+      return (basePrice * 12 * 0.85).toLocaleString();
     return basePrice.toLocaleString();
   };
 
@@ -109,6 +404,25 @@ export const PricingGrid = () => {
     if (billingCycle === "monthly") return "/month";
     if (billingCycle === "quarterly") return "/quarter";
     return "/year";
+  };
+
+  const handlePlanClick = (plan: (typeof plans)[0]) => {
+    if (!plan.paystackIds) {
+      document
+        .getElementById("contact")
+        ?.scrollIntoView({ behavior: "smooth" });
+      return;
+    }
+    setSelectedPlan(plan);
+  };
+
+  // Called when the checkout form is submitted:
+  // 1. Close the dialog immediately so its overlay is gone
+  // 2. Set pendingPayment to trigger PaymentProcessor
+  const handleFormComplete = (name: string, email: string) => {
+    const plan = selectedPlan!;
+    setSelectedPlan(null);
+    setPendingPayment({ name, email, plan, billingCycle });
   };
 
   return (
@@ -138,7 +452,10 @@ export const PricingGrid = () => {
                   Monthly
                 </TabsTrigger>
                 <TabsTrigger value="quarterly" className="rounded-full">
-                  Quarterly
+                  Quarterly{" "}
+                  <span className="text-[10px] bg-green-500 text-white px-1.5 py-0.5 rounded-full">
+                    -7.5%
+                  </span>
                 </TabsTrigger>
                 <TabsTrigger
                   value="annually"
@@ -230,13 +547,20 @@ export const PricingGrid = () => {
 
               <Button
                 variant={plan.highlight ? "default" : "secondary"}
+                onClick={() => handlePlanClick(plan)}
                 className={`w-full py-6 rounded-xl font-semibold transition-all ${
                   plan.highlight
                     ? "bg-primary hover:bg-primary/90 text-white shadow-xl shadow-primary/20"
                     : "bg-slate-100 hover:bg-primary hover:text-white text-slate-900"
                 }`}
               >
-                {plan.buttonText}
+                {plan.buttonLink ? (
+                  <a target="_blank" href={plan.buttonLink}>
+                    {plan.buttonText}
+                  </a>
+                ) : (
+                  plan.buttonText
+                )}
               </Button>
             </div>
           ))}
@@ -250,6 +574,24 @@ export const PricingGrid = () => {
           Cancel anytime.
         </p>
       </div>
+
+      {/* Step 1: Collect name + email */}
+      <CheckoutModal
+        plan={selectedPlan}
+        isOpen={selectedPlan !== null}
+        onClose={() => setSelectedPlan(null)}
+        onFormComplete={handleFormComplete}
+      />
+
+      {/* Step 2: Fire Paystack after Dialog is fully gone */}
+      <PaymentProcessor
+        pending={pendingPayment}
+        onSuccess={(data) => setSuccessData(data)}
+        onDone={() => setPendingPayment(null)}
+      />
+
+      {/* Step 3: Show success */}
+      <SuccessModal data={successData} onClose={() => setSuccessData(null)} />
     </section>
   );
 };

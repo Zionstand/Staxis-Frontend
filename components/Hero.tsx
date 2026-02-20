@@ -8,15 +8,16 @@ import {
   MessageCircle,
   ArrowRight,
 } from "lucide-react";
+import { WHATSAPP_LINK } from "@/constants";
 
 export const Hero = () => {
   return (
     <section className="relative min-h-screen w-full flex flex-col items-center justify-center overflow-hidden bg-[#020817] py-16">
       {/* 1. THE IMAGE LAYER */}
       <div
-        className="absolute inset-0 z-0 opacity-70"
+        className="absolute inset-0 z-0 opacity-40"
         style={{
-          backgroundImage: 'url("/assets/images/hero-bg.jpg")',
+          backgroundImage: 'url("/assets/images/hero-bg.png")',
           backgroundSize: "cover",
           backgroundPosition: "center",
           backgroundRepeat: "no-repeat",
@@ -47,7 +48,7 @@ export const Hero = () => {
 
         <h1 className="text-4xl md:text-7xl font-bold tracking-tight text-white mb-6">
           Beyond Building. <br />
-          <span className="text-primary">Total Performance.</span>
+          <span className="text-red-600">Total Performance.</span>
         </h1>
 
         <p className="max-w-2xl mx-auto text-slate-300 text-lg md:text-xl mb-10 leading-relaxed">
@@ -61,10 +62,13 @@ export const Hero = () => {
           </Button>
           <Button
             size="lg"
+            asChild
             variant="outline"
             className="border-slate-700 bg-slate-900/40 text-white hover:bg-slate-800 backdrop-blur-sm w-full md:w-auto hover:text-white transition-colors"
           >
-            <MessageCircle /> Chat on WhatsApp
+            <a target="_blank" href={WHATSAPP_LINK}>
+              <MessageCircle /> Chat on WhatsApp
+            </a>
           </Button>
         </div>
 
@@ -76,7 +80,7 @@ export const Hero = () => {
             </div>
             <div className="text-left">
               <div className="text-white font-bold">99.9%</div>
-              <div className="text-slate-500 text-sm">Uptime Guarantee</div>
+              <div className="text-gray-200 text-sm">Uptime Guarantee</div>
             </div>
           </div>
 
@@ -86,7 +90,7 @@ export const Hero = () => {
             </div>
             <div className="text-left">
               <div className="text-white font-bold">&lt; 2hrs</div>
-              <div className="text-slate-500 text-sm">Avg Response Time</div>
+              <div className="text-gray-200 text-sm">Avg Response Time</div>
             </div>
           </div>
 
@@ -96,7 +100,7 @@ export const Hero = () => {
             </div>
             <div className="text-left">
               <div className="text-white font-bold">200+</div>
-              <div className="text-slate-500 text-sm">Sites Managed</div>
+              <div className="text-gray-200 text-sm">Sites Managed</div>
             </div>
           </div>
         </div>

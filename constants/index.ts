@@ -5,3 +5,5 @@ export const homeNavLinks = [
   { label: "How it Works", slug: "#how-it-works" },
   { label: "FAQ", slug: "#faq" },
 ];
+
+export const WHATSAPP_LINK = "https://wa.me/2349071157518";

@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { MobileNavbar } from "./MobileNavbar";
-import { homeNavLinks } from "@/constants";
+import { homeNavLinks, WHATSAPP_LINK } from "@/constants";
 import { Logo } from "./Logo";
 
 export const Header = () => {
@@ -47,7 +47,9 @@ export const Header = () => {
             className="hidden md:inline-flex text-white"
             asChild
           >
-            <Link href="/login">Whatsapp</Link>
+            <a target="_blank" href={WHATSAPP_LINK}>
+              Whatsapp
+            </a>
           </Button>
 
           <Button variant={"white"} asChild size="md">
