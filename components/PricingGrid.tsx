@@ -471,7 +471,10 @@ export const PricingGrid = () => {
             <p className="text-slate-500 text-sm">
               {billingCycle === "monthly"
                 ? "Billed monthly. Cancel anytime."
-                : `You save up to ₦${(350000 * (billingCycle === "quarterly" ? 0.075 : 0.15)).toLocaleString()} on Enterprise with this plan!`}
+                : `You save up to ₦${(
+                    plans[plans.length - 1].monthlyPrice *
+                    (billingCycle === "quarterly" ? 3 * 0.075 : 12 * 0.15)
+                  ).toLocaleString()} on Enterprise with this plan!`}
             </p>
           </div>
         </div>
