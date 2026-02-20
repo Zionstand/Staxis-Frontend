@@ -27,12 +27,12 @@ export const metadata: Metadata = {
     "Tomiwa",
     "Adelae",
   ],
-  metadataBase: new URL("https://zdt-phi.vercel.app"), // Update to your actual domain
+  metadataBase: new URL("https://care.zionstand.com"), // Update to your actual domain
   authors: [{ name: "Zionstand Digital Technologies" }],
   openGraph: {
     type: "website",
     locale: "en_NG",
-    url: "https://zdt-phi.vercel.app",
+    url: "https://care.zionstand.com",
     siteName: "Zionstand Digital Technologies",
     title: "Zionstand Care+ | Zionstand Digital Technologies",
     description:
