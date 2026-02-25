@@ -110,8 +110,8 @@ export const userNavLinks: NavLinkProps[] = [
 ];
 export const adminNavLinks: NavLinkProps[] = [
   {
-    label: "Overview",
-    slug: "/a/overview",
+    label: "Dashboard",
+    slug: "/a/dashboard",
     icon: IconHome,
   },
   {
@@ -125,8 +125,8 @@ export const adminNavLinks: NavLinkProps[] = [
     icon: IconFolder,
   },
   {
-    label: "Messages",
-    slug: "/a/messages",
+    label: "Broadcast",
+    slug: "/a/broadcast",
     icon: IconMessage,
   },
   {
