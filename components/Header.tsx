@@ -3,8 +3,9 @@ import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { MobileNavbar } from "./MobileNavbar";
-import { homeNavLinks, WHATSAPP_LINK } from "@/constants";
 import { Logo } from "./Logo";
+import { WHATSAPP_LINK } from "@/constants";
+import { homeNavLinks } from "@/constants/nav-links";
 
 export const Header = () => {
   const pathname = usePathname();
@@ -53,7 +54,7 @@ export const Header = () => {
           </Button>
 
           <Button variant={"white"} asChild size="md">
-            <Link href="#pricing">View Plans</Link>
+            <Link href="/auth">Log in</Link>
           </Button>
           <MobileNavbar />
         </div>

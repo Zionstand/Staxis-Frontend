@@ -16,7 +16,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Logo } from "./Logo";
-import { homeNavLinks } from "@/constants";
+import { homeNavLinks } from "@/constants/nav-links";
 
 export function MobileNavbar() {
   const pathname = usePathname();

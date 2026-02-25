@@ -58,8 +58,10 @@ export const AwarenessSection = () => {
             <span className="text-red-500">You Business</span>
           </h2>
           <p className="text-slate-500 text-lg">
-            Most business owners only discover these problems when the damage is
-            already done. Don't wait for a crisis.
+            Most business owners only find out something is wrong when a client
+            calls to say the website is down — or worse, when a hacker has
+            already done the damage. And most have no idea what their data is
+            telling them. Don't wait for a crisis.
           </p>
         </div>
 

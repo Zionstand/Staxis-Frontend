@@ -1,0 +1,138 @@
+import {
+  IconLayout,
+  IconUserCheck,
+  IconSchool,
+  IconCalendar,
+  IconBook,
+  IconUsers,
+  IconUserCog,
+  IconShield,
+  IconClipboardList,
+  IconClock,
+  IconCreditCard,
+  IconChartHistogram,
+  IconSettings,
+  IconDownload,
+  IconDeviceLaptop,
+  IconDeviceImacUp,
+  IconAlertCircle,
+  IconFileDescription,
+  IconMessage,
+  IconServerBolt,
+  IconUsersGroup,
+  IconCurrencyDollar,
+  IconChartInfographic,
+  IconNotebook,
+  IconTrendingUp,
+  IconWallet,
+  IconChalkboardTeacher,
+  IconFileCertificate,
+  IconFileText,
+  IconHome,
+  IconChartBarPopular,
+  IconArticle,
+  IconShoppingCart,
+  IconInfoCircle,
+  IconTrophy,
+  IconNews,
+  IconBrandCodecov,
+  IconStackMiddle,
+  IconBriefcase,
+  IconShoppingBag,
+  IconMail,
+  IconUser,
+  IconFolder,
+  IconDeviceAnalytics,
+} from "@tabler/icons-react";
+
+export const homeNavLinks = [
+  { label: "Services", slug: "#services" },
+  { label: "Pricing", slug: "#pricing" },
+  { label: "AI Add-On", slug: "#ai" },
+  { label: "How it Works", slug: "#how-it-works" },
+  { label: "FAQ", slug: "#faq" },
+];
+
+export const homeNavLinksMobile = [
+  { slug: "/", label: "Home", icon: IconHome },
+  { slug: "/about", label: "About", icon: IconAlertCircle },
+  { slug: "/brands", label: "Brands", icon: IconUsersGroup, comingSoon: true },
+  {
+    slug: "/ecosystem",
+    label: "Ecosystem",
+    icon: IconStackMiddle,
+    comingSoon: true,
+  },
+  {
+    slug: "/services",
+    label: "Services",
+    icon: IconBriefcase,
+    comingSoon: true,
+  },
+  {
+    slug: "/marketplace",
+    label: "Marketplace",
+    icon: IconShoppingBag,
+  },
+  { slug: "/community", label: "Community", icon: IconUsers, comingSoon: true },
+  { slug: "/contact", label: "Contact", icon: IconMail },
+];
+
+interface NavLinkProps {
+  label: string;
+  slug: string;
+  icon: any;
+  comingSoon?: boolean;
+  allowedRoles?: string[]; // Optional: if omitted, all admins see it
+}
+
+export const userNavLinks: NavLinkProps[] = [
+  {
+    label: "Dashboard",
+    slug: "/dashboard",
+    icon: IconHome,
+  },
+  {
+    label: "Analytics",
+    slug: "/analytics",
+    icon: IconDeviceAnalytics,
+  },
+  {
+    label: "Support",
+    slug: "/support",
+    icon: IconFolder,
+  },
+  {
+    label: "IT Manager",
+    slug: "/it-manager",
+    icon: IconUser,
+  },
+];
+export const adminNavLinks: NavLinkProps[] = [
+  {
+    label: "Overview",
+    slug: "/a/overview",
+    icon: IconHome,
+  },
+  {
+    label: "Subscribers",
+    slug: "/a/subscribers",
+    icon: IconUsers,
+  },
+  {
+    label: "Tickets",
+    slug: "/a/tickets",
+    icon: IconFolder,
+  },
+  {
+    label: "Messages",
+    slug: "/a/messages",
+    icon: IconMessage,
+  },
+  {
+    label: "Content",
+    slug: "/a/content",
+    icon: IconFileDescription,
+    comingSoon: true,
+  },
+];
