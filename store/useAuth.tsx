@@ -10,7 +10,13 @@ export type User = {
   username: string;
   phoneNumber: string;
   image: string | null;
+  dob: string | null;
   createdAt: string | null;
+  city: string | null;
+  address: string | null;
+  state: string | null;
+  country: string | null;
+  gender: string | null;
   role: string;
 } | null;
 

@@ -6,9 +6,13 @@ import { MobileNavbar } from "./MobileNavbar";
 import { Logo } from "./Logo";
 import { WHATSAPP_LINK } from "@/constants";
 import { homeNavLinks } from "@/constants/nav-links";
+import { UserDropdown } from "./UserDropdown";
+import { useAuth } from "@/store/useAuth";
+import { ThemeToggle } from "./ThemeToggle";
 
 export const Header = () => {
   const pathname = usePathname();
+  const { user } = useAuth();
 
   const isActive = (slug: string) =>
     pathname === slug || pathname.startsWith(`${slug}/`);
@@ -42,20 +46,32 @@ export const Header = () => {
         </nav>
 
         <div className="flex items-center space-x-1">
-          <Button
-            variant="ghost"
-            size="md"
-            className="hidden md:inline-flex text-white"
-            asChild
-          >
-            <a target="_blank" href={WHATSAPP_LINK}>
-              Whatsapp
-            </a>
-          </Button>
+          <ThemeToggle />
+          {user ? (
+            <UserDropdown />
+          ) : (
+            <>
+              <Button
+                variant="ghost"
+                size="md"
+                className="hidden md:inline-flex text-white"
+                asChild
+              >
+                <a target="_blank" href={WHATSAPP_LINK}>
+                  Whatsapp
+                </a>
+              </Button>
 
-          <Button variant={"white"} asChild size="md">
-            <Link href="/auth">Log in</Link>
-          </Button>
+              <Button
+                variant="secondary"
+                size="md"
+                className="hidden md:inline-flex"
+                asChild
+              >
+                <Link href="/auth">Login</Link>
+              </Button>
+            </>
+          )}
           <MobileNavbar />
         </div>
       </div>

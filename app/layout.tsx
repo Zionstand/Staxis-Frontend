@@ -4,6 +4,8 @@ import "./globals.css";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import Head from "next/head";
+import { Toaster } from "sonner";
+import { ThemeProvider } from "@/components/ThemeProvider";
 
 const outfits = Outfit({
   subsets: ["latin"],
@@ -80,7 +82,17 @@ export default function RootLayout({
           content="width=device-width, initial-scale=1, shrink-to-fit=no, maximum-scale=1"
         />
       </Head>
-      <body className={`${outfits.className} antialiased`}>{children}</body>
+      <body className={`${outfits.className} antialiased`}>
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="light"
+          enableSystem
+          disableTransitionOnChange
+        >
+          {children}
+          <Toaster position="bottom-center" />
+        </ThemeProvider>
+      </body>
     </html>
   );
 }

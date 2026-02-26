@@ -14,25 +14,43 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { IconEye, IconEyeClosed } from "@tabler/icons-react";
-
-const loginSchema = z.object({
-  email: z.string().email("Invalid email address"),
-  password: z.string().min(6, "Password must be at least 6 characters"),
-});
+import { LoginSchema, LoginSchemaType } from "@/lib/zodSchema";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/store/useAuth";
+import { toast } from "sonner";
+import { postData } from "@/lib/api";
+import { Loader } from "@/components/Loader";
 
 export const LoginForm = () => {
-  const form = useForm<z.infer<typeof loginSchema>>({
-    resolver: zodResolver(loginSchema),
+  const router = useRouter();
+  const { setUser } = useAuth();
+
+  const [pending, startTransition] = useTransition();
+
+  const form = useForm<LoginSchemaType>({
+    resolver: zodResolver(LoginSchema),
     defaultValues: { email: "", password: "" },
   });
 
   const [isVisible, setIsVisible] = useState<boolean>(false);
   const toggleVisibility = () => setIsVisible((prevState) => !prevState);
 
-  const onSubmit = (values: z.infer<typeof loginSchema>) => {
-    console.log(values);
+  const onSubmit = async (values: LoginSchemaType) => {
+    startTransition(async () => {
+      try {
+        const data = await postData<{ user: any }>("/auth/login", values);
+        setUser(data.user);
+        toast.success(`Welcome back, ${data.user?.firstName}!`);
+        router.push("/");
+      } catch (err: any) {
+        const message =
+          err?.response?.data?.message ??
+          "Invalid credentials. Please try again.";
+        toast.error(Array.isArray(message) ? message[0] : message);
+      }
+    });
   };
 
   return (
@@ -94,8 +112,8 @@ export const LoginForm = () => {
         >
           Forgot password?
         </Link>
-        <Button type="submit" className="w-full">
-          Sign In
+        <Button disabled={pending} type="submit" className="w-full">
+          {pending ? <Loader text="Signing in..." /> : "Sign in"}
         </Button>
       </form>
     </Form>

@@ -1,18 +1,21 @@
 import axios, { AxiosError, AxiosInstance } from "axios";
 import { useAuth } from "@/store/useAuth";
+import { env } from "./env";
 
 const api: AxiosInstance = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_BACKEND_URL,
+  baseURL: env.NEXT_PUBLIC_BACKEND_URL,
+
   withCredentials: true,
   headers: { "Content-Type": "application/json" },
 });
 
 const PUBLIC_ROUTES = [
-  "/auth",
+  "/auth/login",
   "/auth/register",
   "/auth/forgot-password",
   "/auth/verify-code",
   "/auth/set-new-password",
+  "/auth/refresh", // never re-intercept the refresh endpoint itself
 ];
 
 function isPublicRoute(url?: string) {
@@ -63,7 +66,7 @@ api.interceptors.response.use(
         const { data } = await api.post(
           "/auth/refresh",
           {},
-          { withCredentials: true }
+          { withCredentials: true },
         );
 
         // Refresh succeeded — retry queued requests
@@ -75,33 +78,32 @@ api.interceptors.response.use(
         processQueue(err);
         isRefreshing = false;
 
-        // Refresh failed — log out user
+        // Refresh failed — session fully expired, send to login
         const { clearUser } = useAuth.getState();
         clearUser();
-        if (typeof window !== "undefined") window.location.assign("/");
+        if (typeof window !== "undefined") window.location.assign("/login");
 
         return Promise.reject(err);
       }
     }
 
-    // Handle 403 or other unauthorized access
-    if (
-      status === 403 ||
-      message === "Unauthorized" ||
-      message === "Forbidden"
-    ) {
+    // Handle auth guard rejections (role/session) — but NOT business logic 403s.
+    // Business logic ForbiddenExceptions have custom messages (e.g. "You must purchase
+    // this product first"), while the auth/roles guard returns exactly "Forbidden".
+    if (message === "Unauthorized" || message === "Forbidden") {
       const { clearUser } = useAuth.getState();
       clearUser();
-      if (typeof window !== "undefined") window.location.assign("/");
+      if (typeof window !== "undefined") window.location.assign("/login");
     }
 
     return Promise.reject(error);
-  }
+  },
 );
 
 export default api;
 
-// Helper functions
+// ── Authenticated helpers ──────────────────────────────────────────────────────
+
 export async function fetchData<T>(url: string): Promise<T> {
   const res = await api.get(url);
   return res.data;
@@ -113,4 +115,18 @@ export async function postData<T>(url: string, data: any): Promise<T> {
 export async function updateData<T>(url: string, data: any): Promise<T> {
   const res = await api.patch(url, data);
   return res.data;
+}
+export async function deleteData<T>(url: string): Promise<T> {
+  const res = await api.delete(url);
+  return res.data;
+}
+
+// ── Public (unauthenticated) helper ───────────────────────────────────────────
+// Uses a plain fetch so it never triggers the auth interceptor / redirect.
+export async function publicFetch<T>(url: string): Promise<T> {
+  const res = await fetch(`${env.NEXT_PUBLIC_BACKEND_URL}${url}`, {
+    next: { revalidate: 60 },
+  });
+  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+  return res.json() as Promise<T>;
 }

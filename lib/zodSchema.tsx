@@ -28,23 +28,9 @@ export const RegisterSchema = z
     phoneNumber: z.string().regex(/^(\+?\d{10,15})$/, {
       message: "Enter a valid phone number.",
     }),
-    name: z
-      .string()
-      .min(2, { message: "School name must be at least 2 characters" }),
-    role: z.string().min(2, { message: "Role must be selected" }),
-    schoolType: z
-      .string()
-      .min(2, { message: "Type of school must be selected" }),
-    address: z
-      .string()
-      .min(2, { message: "Address must be at least 2 characters" }),
-    city: z.string().min(2, { message: "City must be at least 2 characters" }),
-    state: z.string().min(2, { message: "State must be selected" }),
-    country: z.string().min(2, { message: "Country must be selected" }),
-    establishmentYear: z
-      .string()
-      .min(2, { message: "Year of establishment must be selected" }),
-    ownershipType: z.string().min(2, { message: "Ownership must be selected" }),
+    acceptTerms: z.literal(true, {
+      message: "You must accept the Terms of Service and Privacy Policy.",
+    }),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "Passwords do not match",
@@ -54,6 +40,30 @@ export const RegisterSchema = z
 export const LoginSchema = z.object({
   email: z.string().email({ message: "Enter a valid email address" }),
   password: z.string().min(2, { message: "Enter your password" }),
+});
+
+export const OnboardingProfileSchema = z.object({
+  firstName: z.string().min(2, {
+    message: "First name must be at least 2 characters.",
+  }),
+  lastName: z.string().min(2, {
+    message: "Last name must be at least 2 characters.",
+  }),
+  email: z.string().email().min(2, {
+    message: "Email must be at least 2 characters.",
+  }),
+  address: z.string().optional(),
+  city: z.string().optional(),
+  state: z.string().optional(),
+  country: z.string().optional(),
+  image: z.string().optional(),
+  dob: z.any().optional(),
+  gender: z.string().optional(),
+  phoneNumber: z
+    .string()
+    .min(7, "Phone number required")
+    .optional()
+    .or(z.literal("")), // allow blank but treat as invalid
 });
 
 export const ForgotPasswordSchema = z.object({
@@ -110,3 +120,6 @@ export type RegisterSchemaType = z.infer<typeof RegisterSchema>;
 export type ForgotPasswordSchemaType = z.infer<typeof ForgotPasswordSchema>;
 export type VerifyCodeSchemaType = z.infer<typeof VerifyCodeSchema>;
 export type NewPasswordSchemaType = z.infer<typeof NewPasswordSchema>;
+export type OnboardingProfileSchemaType = z.infer<
+  typeof OnboardingProfileSchema
+>;
