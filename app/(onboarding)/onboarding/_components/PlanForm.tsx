@@ -133,7 +133,7 @@ export const PlanForm = ({
           </CardContent>
         </Card>
 
-        <BundleSection />
+        <BundleSection onSelect={() => {}} selectedBundle="" />
 
         {/* Navigation Footer */}
         <div className="flex items-center justify-between pt-10 border-t border-slate-100">
