@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -26,13 +26,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { ArrowRight } from "lucide-react";
 import {
   OnboardingProfileSchema,
   OnboardingProfileSchemaType,
 } from "@/lib/zodSchema";
 import { useAuth } from "@/store/useAuth";
-import { startTransition, useEffect, useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 import api from "@/lib/api";
 import { ProfilePictureUpload } from "@/components/ProfilePictureUpload";
@@ -48,15 +47,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { useRouter } from "next/navigation";
 import { DateSelector } from "@/components/DateSelector";
 
 export const ProfileForm = ({ onNext }: { onNext: (data: any) => void }) => {
-  const router = useRouter();
   const { user } = useAuth();
   const setUser = useAuth((s) => s.setUser);
 
-  const [pending, startTransition] = useTransition();
+  const [pending, setPending] = useState(false);
   const [profilePic, setProfilePic] = useState<string>(user?.image || "");
   const [showModal, setShowModal] = useState(false);
 
@@ -144,23 +141,19 @@ export const ProfileForm = ({ onNext }: { onNext: (data: any) => void }) => {
     });
   };
 
-  function onSubmit(data: OnboardingProfileSchemaType) {
-    startTransition(async () => {
-      try {
-        const res = await api.post("/onboarding/profile", data);
-        const updatedUser = res?.data?.user;
-        setUser(updatedUser);
-        toast.success(res?.data?.message);
-        // Brand users must complete their brand identity next
-        if (updatedUser?.role === "BRAND") {
-          router.push("/brand-onboarding");
-        } else {
-          router.push("/onboarding/success");
-        }
-      } catch (error: any) {
-        toast.error(error?.response?.data?.message || "Internal server error");
-      }
-    });
+  async function onSubmit(data: OnboardingProfileSchemaType) {
+    setPending(true);
+    try {
+      const res = await api.post("/onboarding/profile", data);
+      const updatedUser = res?.data?.user;
+      setUser(updatedUser);
+      toast.success(res?.data?.message);
+      onNext(updatedUser);
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message || "Internal server error");
+    } finally {
+      setPending(false);
+    }
   }
 
   useEffect(() => {
@@ -177,7 +170,7 @@ export const ProfileForm = ({ onNext }: { onNext: (data: any) => void }) => {
       </CardHeader>
       <CardContent>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onNext)} className="space-y-6">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
             <ProfilePictureUpload
               isOpen={showModal}
               onClose={() => setShowModal(false)}

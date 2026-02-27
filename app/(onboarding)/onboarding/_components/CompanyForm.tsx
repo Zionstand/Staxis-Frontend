@@ -1,8 +1,8 @@
 "use client";
 
+import { useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
 import {
   Form,
   FormControl,
@@ -18,7 +18,6 @@ import {
   InputGroupAddon,
   InputGroupInput,
   InputGroupText,
-  InputGroupTextarea,
 } from "@/components/ui/input-group";
 import {
   Card,
@@ -27,21 +26,24 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-
-const companySchema = z.object({
-  companyName: z.string().min(2, "Company name is required"),
-  website: z
-    .string()
-    .min(1, "Website is required")
-    .transform((value) => {
-      // add https:// if user didn't include protocol
-      if (!/^https?:\/\//i.test(value)) {
-        return `https://${value}`;
-      }
-      return value;
-    })
-    .pipe(z.string().url("Enter a valid URL")),
-});
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { CompanySchema, CompanySchemaType } from "@/lib/zodSchema";
+import { countries, states, industries, companySizes } from "@/constants";
+import { Loader } from "@/components/Loader";
+import api from "@/lib/api";
+import { toast } from "sonner";
+import * as RPNInput from "react-phone-number-input";
+import {
+  CountrySelect,
+  FlagComponent,
+  PhoneInput,
+} from "@/components/PhoneNumberInput";
 
 export const CompanyForm = ({
   onNext,
@@ -50,10 +52,48 @@ export const CompanyForm = ({
   onNext: (data: any) => void;
   onBack: () => void;
 }) => {
-  const form = useForm<z.infer<typeof companySchema>>({
-    resolver: zodResolver(companySchema),
-    defaultValues: { companyName: "", website: "" },
+  const [pending, startTransition] = useTransition();
+
+  const form = useForm<CompanySchemaType>({
+    resolver: zodResolver(CompanySchema),
+    defaultValues: {
+      companyName: "",
+      website: "",
+      industry: "",
+      companySize: "",
+      address: "",
+      city: "",
+      state: "",
+      country: "",
+      companyPhone: "",
+      rcNumber: "",
+      logoUrl: "",
+    },
   });
+
+  function onSubmit(data: CompanySchemaType) {
+    startTransition(async () => {
+      try {
+        const res = await api.post("/onboarding/company", {
+          companyName: data.companyName,
+          website: data.website,
+          industry: data.industry,
+          companySize: data.companySize,
+          address: data.address,
+          city: data.city,
+          state: data.state,
+          country: data.country,
+          companyPhone: data.companyPhone,
+          rcNumber: data.rcNumber,
+          logoUrl: data.logoUrl,
+        });
+        toast.success(res.data.message);
+        onNext(data);
+      } catch (error: any) {
+        toast.error(error?.response?.data?.message || "Failed to save company info");
+      }
+    });
+  }
 
   return (
     <Card>
@@ -63,13 +103,14 @@ export const CompanyForm = ({
       </CardHeader>
       <CardContent>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onNext)} className="space-y-4">
+          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+            {/* Company Name */}
             <FormField
               control={form.control}
               name="companyName"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Company Name</FormLabel>
+                  <FormLabel>Company Name *</FormLabel>
                   <FormControl>
                     <Input placeholder="ZDT Solutions" {...field} />
                   </FormControl>
@@ -77,6 +118,8 @@ export const CompanyForm = ({
                 </FormItem>
               )}
             />
+
+            {/* Website */}
             <FormField
               control={form.control}
               name="website"
@@ -84,30 +127,206 @@ export const CompanyForm = ({
                 <FormItem>
                   <FormLabel>Website URL</FormLabel>
                   <FormControl>
-                    {/* <Input placeholder="https://..." {...field} /> */}
                     <InputGroup>
                       <InputGroupAddon>
                         <InputGroupText>https://</InputGroupText>
                       </InputGroupAddon>
                       <InputGroupInput
                         placeholder="example.com"
-                        className="!pl-0.5"
+                        className="pl-0.5!"
                         {...field}
                       />
-                      <InputGroupAddon align="inline-end">
-                        {/* <InputGroupText>.com</InputGroupText> */}
-                      </InputGroupAddon>
                     </InputGroup>
                   </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
-            <div className="flex gap-4">
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* Industry */}
+              <FormField
+                control={form.control}
+                name="industry"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Industry *</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select industry" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {industries.map((ind) => (
+                          <SelectItem key={ind} value={ind}>
+                            {ind}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              {/* Company Size */}
+              <FormField
+                control={form.control}
+                name="companySize"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Company Size *</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select size" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {companySizes.map((size) => (
+                          <SelectItem key={size} value={size}>
+                            {size}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            {/* Company Phone */}
+            <FormField
+              control={form.control}
+              name="companyPhone"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Company Phone Number</FormLabel>
+                  <FormControl>
+                    <RPNInput.default
+                      className="flex rounded-md shadow-xs"
+                      international
+                      flagComponent={FlagComponent}
+                      countrySelectComponent={CountrySelect}
+                      inputComponent={PhoneInput}
+                      placeholder="+2348012345679"
+                      value={field.value}
+                      onChange={(value) => field.onChange(value)}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            {/* Address */}
+            <FormField
+              control={form.control}
+              name="address"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Office Address *</FormLabel>
+                  <FormControl>
+                    <Input placeholder="123 Example Street" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {/* City */}
+              <FormField
+                control={form.control}
+                name="city"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>City *</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Lagos" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              {/* State */}
+              <FormField
+                control={form.control}
+                name="state"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>State</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select state" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {states.map((state) => (
+                          <SelectItem key={state} value={state}>
+                            {state}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              {/* Country */}
+              <FormField
+                control={form.control}
+                name="country"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Country *</FormLabel>
+                    <Select onValueChange={field.onChange} defaultValue={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select country" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {countries.map((country) => (
+                          <SelectItem key={country} value={country}>
+                            {country}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
+              {/* RC Number */}
+              <FormField
+                control={form.control}
+                name="rcNumber"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>RC Number</FormLabel>
+                    <FormControl>
+                      <Input placeholder="RC123456 (optional)" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <div className="flex gap-4 pt-2">
               <Button type="button" variant="ghost" onClick={onBack}>
                 Back
               </Button>
-              <Button>Next</Button>
+              <Button type="submit" disabled={pending}>
+                {pending ? <Loader text="Saving..." /> : "Next"}
+              </Button>
             </div>
           </form>
         </Form>

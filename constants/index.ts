@@ -239,3 +239,38 @@ export const states = [
   "Zamfara",
   "FCT (Abuja)",
 ] as const;
+
+export const companySizes = [
+  "1–10 employees",
+  "11–50 employees",
+  "51–200 employees",
+  "201–500 employees",
+  "500+ employees",
+];
+
+export const industries = [
+  "Agriculture & Agribusiness",
+  "Arts, Entertainment & Media",
+  "Automotive",
+  "Construction & Real Estate",
+  "Consulting & Professional Services",
+  "Education & Training",
+  "Energy & Utilities",
+  "Finance & Banking",
+  "Food & Beverage",
+  "Government & Public Sector",
+  "Healthcare & Medical",
+  "Hospitality & Tourism",
+  "Information Technology",
+  "Insurance",
+  "Legal Services",
+  "Logistics & Supply Chain",
+  "Manufacturing",
+  "Non-profit & NGO",
+  "Oil & Gas",
+  "Pharmaceuticals",
+  "Retail & E-commerce",
+  "Telecommunications",
+  "Transportation",
+  "Other",
+];

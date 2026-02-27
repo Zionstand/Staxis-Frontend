@@ -123,3 +123,34 @@ export type NewPasswordSchemaType = z.infer<typeof NewPasswordSchema>;
 export type OnboardingProfileSchemaType = z.infer<
   typeof OnboardingProfileSchema
 >;
+
+export const CompanySchema = z.object({
+  companyName: z.string().min(2, "Company name must be at least 2 characters"),
+  website: z
+    .string()
+    .optional()
+    .transform((val) => {
+      if (!val) return val;
+      if (!/^https?:\/\//i.test(val)) return `https://${val}`;
+      return val;
+    })
+    .pipe(z.string().url("Enter a valid URL").optional()),
+  industry: z.string().min(1, "Please select an industry"),
+  companySize: z.string().min(1, "Please select company size"),
+  address: z.string().min(2, "Address is required"),
+  city: z.string().min(1, "City is required"),
+  state: z.string().optional(),
+  country: z.string().min(1, "Country is required"),
+  companyPhone: z.string().optional(),
+  rcNumber: z.string().optional(),
+  logoUrl: z.string().optional(),
+});
+
+export const PlanSelectionSchema = z.object({
+  selectedPlans: z
+    .array(z.string())
+    .min(1, "Please select at least one plan"),
+});
+
+export type CompanySchemaType = z.infer<typeof CompanySchema>;
+export type PlanSelectionSchemaType = z.infer<typeof PlanSelectionSchema>;

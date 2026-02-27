@@ -29,13 +29,7 @@ const sidebarData = {
 export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
   const { user } = useAuth();
 
-  // const navItems = React.useMemo(() => getNavByRole(user?.role), [user?.role]);
-  const navItems = React.useMemo(
-    () => getNavByRole("ADMINISTRATOR"),
-    [user?.role],
-  );
-
-  // if (isLoading) return null; // or skeleton
+  const navItems = React.useMemo(() => getNavByRole(user?.role), [user?.role]);
 
   return (
     <Sidebar collapsible="offcanvas" {...props}>
@@ -52,7 +46,13 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
                 <div className="grid flex-1 text-left text-sm leading-tight">
                   <span className="truncate font-bold uppercase">Care+</span>
                   <span className="truncate text-xs text-muted-foreground">
-                    {user?.role === "ADMINISTRATOR" ? "Administrator" : "User"}
+                    {user?.role === "ADMINISTRATOR"
+                      ? "Administrator"
+                      : user?.role === "ADMIN"
+                        ? "Administrator"
+                        : user?.role === "SUPER_ADMIN"
+                          ? "Administrator"
+                          : "User"}
                   </span>
                 </div>
               </a>
