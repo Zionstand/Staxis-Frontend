@@ -18,9 +18,18 @@ interface Transaction {
   type: string;
 }
 
+interface ApiPlan {
+  id: string;
+  name: string;
+  price: number;
+  features: string[];
+  forLabel: string;
+  responseTime: string;
+}
+
 interface Company {
   name: string;
-  selectedPlans: string[];
+  plans: ApiPlan[];
   amount: number;
   bundleDiscount: number;
   status: string;
@@ -55,7 +64,7 @@ const DashboardPage = () => {
   }
 
   const company = data?.company;
-  const planLabel = company?.selectedPlans?.join(" + ") || "No plan selected";
+  const planLabel = company?.plans?.map((p) => p.name).join(" + ") || "No plan selected";
   const amount = company?.amount ?? 0;
   const status = company?.status ?? "ACTIVE";
   const nextBilling = company?.nextBilling
@@ -106,7 +115,7 @@ const DashboardPage = () => {
           )}
         />
       </div>
-      <DashboardDetails transactions={data?.transactions ?? []} selectedPlans={company?.selectedPlans ?? []} amount={amount} />
+      <DashboardDetails transactions={data?.transactions ?? []} plans={company?.plans ?? []} amount={amount} />
     </div>
   );
 };

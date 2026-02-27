@@ -1,9 +1,70 @@
 "use client";
-import React, { useState } from "react";
-import { Check, Link2, Star } from "lucide-react";
+import React, { useEffect, useState } from "react";
+import {
+  Check,
+  CheckCircle2,
+  Link2,
+  Star,
+  Tag,
+  Zap,
+  CreditCard,
+  Receipt,
+  Calendar,
+} from "lucide-react";
 import { WHATSAPP_LINK } from "@/constants";
-import { bundles, Plan, Track, tracks } from "@/constants/plans";
+import type { ApiPlan, ApiTrack } from "../page";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { usePaystackPayment } from "react-paystack";
+import { env } from "@/lib/env";
+import { cn, formatMoneyInput } from "@/lib/utils";
+import { NairaIcon } from "@/components/NairaIcon";
+import { useAuth } from "@/store/useAuth";
+import { postData } from "@/lib/api";
+import { Loader } from "@/components/Loader";
+import { IconEye, IconEyeClosed } from "@tabler/icons-react";
+import { toast } from "sonner";
 
+// ─── Constants ────────────────────────────────────────────────────────────────
+const BUNDLE_DISCOUNT_RATE = 0.075;
+const generateRef = () =>
+  `ZDT_${Date.now()}_${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
+const TRACK_ACCENTS = ["text-primary", "text-primary", "text-violet-600"];
+
+// ─── Types ────────────────────────────────────────────────────────────────────
+interface SelectedRow {
+  planId: string;
+  planName: string;
+  trackTitle: string;
+  price: number;
+}
+interface SuccessInfo {
+  name: string;
+  email: string;
+  reference: string;
+  planNames: string;
+  total: number;
+  date: string;
+  isAuthenticated: boolean;
+}
+
+// ─── TrackBadge ───────────────────────────────────────────────────────────────
 const TrackBadge = ({
   label,
   colorClass,
@@ -18,145 +79,118 @@ const TrackBadge = ({
   </span>
 );
 
+// ─── PlanCard (main pricing display) ─────────────────────────────────────────
 const PlanCard = ({
   plan,
   accentColor,
   onGetStarted,
   onChat,
 }: {
-  plan: Plan;
+  plan: ApiPlan;
   accentColor: string;
-  onGetStarted: (plan: Plan) => void;
+  onGetStarted: (plan: ApiPlan) => void;
   onChat: () => void;
-}) => {
-  const isData = plan.setupFee !== undefined;
-
-  return (
-    <div
-      className={`relative flex flex-col rounded-2xl p-8 transition-all duration-300 ${
-        plan.highlight
-          ? "border-2 border-[#8b0000] bg-white shadow-2xl shadow-[#8b0000]/10 scale-[1.02] z-10"
-          : "border border-slate-200 bg-white hover:border-slate-300 hover:shadow-lg"
-      }`}
-    >
-      {/* Most Popular badge */}
-      {plan.highlight && (
-        <div className="absolute -top-4 left-1/2 -translate-x-1/2 whitespace-nowrap">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#8b0000] px-4 py-1.5 text-xs font-bold text-white shadow-lg">
-            <Star className="h-3 w-3 fill-white" /> Most Popular
-          </span>
-        </div>
-      )}
-
-      {/* Plan name */}
-      <h3 className="text-base font-black tracking-wide text-slate-900 mb-1">
-        {plan.name}
-      </h3>
-
-      {/* Price */}
-      <div className="mb-1">
-        <span className={`text-3xl font-extrabold ${accentColor}`}>
-          ₦{plan.price.toLocaleString()}
+}) => (
+  <div
+    className={`relative flex flex-col rounded-2xl p-8 transition-all duration-300 ${
+      plan.highlight
+        ? "border-2 border-primary bg-white shadow-2xl shadow-primary/10 scale-[1.02] z-10"
+        : "border border-slate-200 bg-white hover:border-slate-300 hover:shadow-lg"
+    }`}
+  >
+    {plan.highlight && (
+      <div className="absolute -top-4 left-1/2 -translate-x-1/2 whitespace-nowrap">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-1.5 text-xs font-bold text-white shadow-lg">
+          <Star className="h-3 w-3 fill-white" /> Most Popular
         </span>
-        <span className="text-sm text-slate-500 font-medium"> /month</span>
       </div>
-
-      {/* Setup fee */}
-      {isData && plan.setupFee && (
-        <p className={`text-xs font-semibold mb-1 ${accentColor}`}>
-          Setup fee: ₦{plan.setupFee.toLocaleString()} (one-time)
-        </p>
-      )}
-
-      {/* For label */}
-      <p className="text-xs text-slate-500 mb-5 leading-relaxed">
-        {plan.forLabel}
+    )}
+    <h3 className="text-base font-black tracking-wide text-slate-900 mb-1">
+      {plan.name}
+    </h3>
+    <div className="mb-1">
+      <span className={`text-3xl font-extrabold ${accentColor}`}>
+        ₦{plan.price.toLocaleString()}
+      </span>
+      <span className="text-sm text-slate-500 font-medium"> /month</span>
+    </div>
+    {plan.setupFee != null && (
+      <p className={`text-xs font-semibold mb-1 ${accentColor}`}>
+        Setup fee: ₦{plan.setupFee.toLocaleString()} (one-time)
       </p>
-
-      {/* Divider */}
-      <div className="border-t border-slate-100 mb-4" />
-
-      {/* What's included */}
-      <p className="text-[10px] font-bold tracking-widest text-slate-400 uppercase mb-3">
-        What's included:
-      </p>
-
-      {/* Features */}
-      <ul className="space-y-2.5 mb-6 flex-grow">
-        {plan.features.map((f, i) => (
-          <li key={i} className="flex items-start gap-2.5 text-sm">
-            <Check
-              className={`h-4 w-4 shrink-0 mt-0.5 ${
-                plan.highlight ? accentColor : "text-[#8b0000]"
-              }`}
-            />
-            <span
-              className={
-                i === 0 && f.includes("Everything")
-                  ? `font-semibold ${accentColor}`
-                  : "text-slate-600"
-              }
-            >
-              {f}
-            </span>
-          </li>
-        ))}
-      </ul>
-
-      {/* Response time */}
-      {plan.responseTime && (
-        <p
-          className={`text-xs font-medium mb-4 px-3 py-2 rounded-lg ${
-            plan.highlight
-              ? "bg-rose-50 text-[#8b0000]"
-              : "bg-slate-50 text-slate-500"
-          }`}
-        >
-          {plan.responseTime}
-        </p>
-      )}
-
-      {/* CTA buttons */}
-      <button
-        onClick={() => onGetStarted(plan)}
-        className={`w-full py-3 rounded-xl font-bold text-sm transition-all duration-200 mb-2 ${
+    )}
+    <p className="text-xs text-slate-500 mb-5 leading-relaxed">
+      {plan.forLabel}
+    </p>
+    <div className="border-t border-slate-100 mb-4" />
+    <p className="text-[10px] font-bold tracking-widest text-slate-400 uppercase mb-3">
+      What&apos;s included:
+    </p>
+    <ul className="space-y-2.5 mb-6 grow">
+      {plan.features.map((f, i) => (
+        <li key={i} className="flex items-start gap-2.5 text-sm">
+          <Check
+            className={`h-4 w-4 shrink-0 mt-0.5 ${
+              plan.highlight ? accentColor : "text-primary"
+            }`}
+          />
+          <span
+            className={
+              i === 0 && f.includes("Everything")
+                ? `font-semibold ${accentColor}`
+                : "text-slate-600"
+            }
+          >
+            {f}
+          </span>
+        </li>
+      ))}
+    </ul>
+    {plan.responseTime && (
+      <p
+        className={`text-xs font-medium mb-4 px-3 py-2 rounded-lg ${
           plan.highlight
-            ? "bg-[#8b0000] text-white hover:bg-[#6b0000] shadow-lg shadow-[#8b0000]/20"
-            : "bg-slate-900 text-white hover:bg-slate-700"
+            ? "bg-rose-50 text-primary"
+            : "bg-slate-50 text-slate-500"
         }`}
+      >
+        {plan.responseTime}
+      </p>
+    )}
+    <div className="grid gap-2">
+      <Button
+        variant={plan.highlight ? "default" : "black"}
+        onClick={() => onGetStarted(plan)}
+        className="w-full"
       >
         Get Started
         {plan.highlight && (
           <span className="text-[#ff6b6b] ml-1 font-black">↗</span>
         )}
-      </button>
-
-      <button
-        onClick={onChat}
-        className="w-full py-3 rounded-xl font-semibold text-sm border border-slate-200 text-slate-600 hover:border-slate-300 hover:bg-slate-50 transition-all duration-200"
-      >
+      </Button>
+      <Button onClick={onChat} variant="outline" className="w-full">
         Chat with Us First
-      </button>
+      </Button>
     </div>
-  );
-};
+  </div>
+);
 
+// ─── TrackSection ─────────────────────────────────────────────────────────────
 const TrackSection = ({
   track,
   accentColor,
   onGetStarted,
   onChat,
 }: {
-  track: Track;
+  track: ApiTrack;
   accentColor: string;
-  onGetStarted: (plan: Plan) => void;
+  onGetStarted: (track: ApiTrack, plan: ApiPlan) => void;
   onChat: () => void;
 }) => (
   <section className="py-20">
     <div className="max-w-6xl mx-auto px-6">
-      {/* Header */}
       <div className="text-center mb-14">
-        <TrackBadge label={track.trackLabel} colorClass={track.trackColor} />
+        <TrackBadge label={track.label} colorClass={track.color} />
         <h2 className="mt-4 text-3xl md:text-4xl font-black text-slate-900 tracking-tight">
           {track.title}
         </h2>
@@ -164,15 +198,13 @@ const TrackSection = ({
           {track.subtitle}
         </p>
       </div>
-
-      {/* Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
-        {track.plans.map((plan, i) => (
+        {track.plans.map((plan) => (
           <PlanCard
-            key={i}
+            key={plan.id}
             plan={plan}
             accentColor={accentColor}
-            onGetStarted={onGetStarted}
+            onGetStarted={(p) => onGetStarted(track, p)}
             onChat={onChat}
           />
         ))}
@@ -181,237 +213,872 @@ const TrackSection = ({
   </section>
 );
 
-const BundleSection = ({ onChat }: { onChat: () => void }) => (
-  <section className="py-20 bg-white">
-    <div className="max-w-5xl mx-auto px-6">
-      {/* Header */}
-      <div className="text-center mb-12">
-        <span className="inline-flex items-center gap-2 rounded-full bg-rose-50 border border-rose-200 text-rose-700 px-4 py-1 text-[11px] font-bold tracking-widest uppercase">
-          <Link2 className="h-3 w-3" /> BUNDLE — GET BOTH TRACKS & SAVE
-        </span>
-        <h2 className="mt-4 text-3xl md:text-4xl font-black text-slate-900 tracking-tight">
-          Complete Coverage, Better Value
-        </h2>
-        <p className="mt-3 text-slate-500 max-w-2xl mx-auto text-sm leading-relaxed">
-          When one partner manages your website and your internal IT, the value
-          compounds. Fewer vendors, faster response, deeper context — and a
-          meaningful saving on your combined subscription.
-        </p>
-      </div>
+// ─── BundleSection ────────────────────────────────────────────────────────────
+type BundleRow = {
+  name: string;
+  webPlan: string;
+  webPrice: string;
+  itPlan: string;
+  itPrice: string;
+  saving: string;
+  bundlePrice: string;
+  highlight: boolean;
+};
 
-      {/* Table */}
-      <div className="rounded-2xl overflow-hidden border border-slate-200 shadow-sm">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="bg-slate-900 text-white">
-              <th className="py-4 px-6 text-left font-bold">Bundle</th>
-              <th className="py-4 px-6 text-left font-bold text-[#ff9999]">
-                Web & Digital Plan
-              </th>
-              <th className="py-4 px-6 text-left font-bold text-[#ff9999]">
-                Business Systems Plan
-              </th>
-              <th className="py-4 px-6 text-left font-bold text-[#ff9999]">
-                Saving
-              </th>
-              <th className="py-4 px-6 text-left font-bold">Bundle Price</th>
-            </tr>
-          </thead>
-          <tbody>
-            {bundles.map((b, i) => (
-              <tr
-                key={i}
-                className={`border-t border-slate-100 transition-colors ${
-                  b.highlight ? "bg-rose-50" : "bg-white hover:bg-slate-50"
-                }`}
-              >
-                <td className="py-5 px-6 font-bold text-slate-900">
-                  <div className="flex items-center gap-2">
-                    {b.name}
-                    {b.highlight && (
-                      <span className="rounded-full bg-[#8b0000] text-white text-[10px] font-bold px-2.5 py-0.5">
-                        Most Popular
-                      </span>
-                    )}
-                  </div>
-                </td>
-                <td className="py-5 px-6 text-slate-500">
-                  {b.webPlan}{" "}
-                  <span className="text-[#8b0000] font-medium">
-                    ({b.webPrice})
-                  </span>
-                </td>
-                <td className="py-5 px-6 text-slate-500">
-                  {b.itPlan}{" "}
-                  <span className="text-[#8b0000] font-medium">
-                    ({b.itPrice})
-                  </span>
-                </td>
-                <td className="py-5 px-6 font-bold text-[#8b0000]">
-                  Save {b.saving}
-                </td>
-                <td className="py-5 px-6 font-black text-slate-900 text-base">
-                  {b.bundlePrice}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Note */}
-      <div className="mt-8 flex items-start gap-3 border-l-4 border-[#8b0000] pl-4 py-1">
-        <p className="text-sm text-slate-600">
-          <span className="font-bold text-slate-900">Existing ZDT clients</span>{" "}
-          who bundle within 30 days of receiving a proposal get one month free.
-        </p>
-      </div>
-
-      {/* CTA */}
-      <div className="mt-10 flex justify-center">
-        <button
-          onClick={onChat}
-          className="inline-flex items-center gap-2 bg-[#8b0000] text-white font-bold px-8 py-4 rounded-full shadow-xl shadow-[#8b0000]/20 hover:bg-[#6b0000] transition-all duration-200 text-sm"
-        >
-          <Link2 className="h-4 w-4" />
-          Request a Bundle Proposal
-        </button>
-      </div>
-    </div>
-  </section>
-);
-
-// ─── Checkout Modal ───────────────────────────────────────────────────────────
-
-const CheckoutModal = ({
-  plan,
-  onClose,
-  onSubmit,
+const BundleSection = ({
+  tracks,
+  onChat,
 }: {
-  plan: Plan | null;
-  onClose: () => void;
-  onSubmit: (name: string, email: string) => void;
+  tracks: ApiTrack[];
+  onChat: () => void;
 }) => {
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const webTrack = tracks[0];
+  const itTrack = tracks[1];
+  if (!webTrack || !itTrack) return null;
 
-  if (!plan) return null;
+  const bundleRows: BundleRow[] = webTrack.plans
+    .map((webPlan, i) => {
+      const itPlan = itTrack.plans[i];
+      if (!itPlan) return null;
+      const subtotal = webPlan.price + itPlan.price;
+      const saving = Math.round(subtotal * BUNDLE_DISCOUNT_RATE);
+      return {
+        name: `${webPlan.name} Bundle`,
+        webPlan: webPlan.name,
+        webPrice: `₦${(webPlan.price / 1000).toFixed(0)}k`,
+        itPlan: itPlan.name,
+        itPrice: `₦${(itPlan.price / 1000).toFixed(0)}k`,
+        saving: `₦${saving.toLocaleString()}`,
+        bundlePrice: `₦${(subtotal - saving).toLocaleString()}/mo`,
+        highlight: webPlan.highlight || itPlan.highlight,
+      } satisfies BundleRow;
+    })
+    .filter(Boolean) as BundleRow[];
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm"
-      onClick={onClose}
-    >
-      <div
-        className="bg-white rounded-2xl p-8 w-full max-w-md shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <h3 className="text-xl font-black text-slate-900 mb-1">
-          Subscribe to {plan.name}
-        </h3>
-        <p className="text-sm text-slate-500 mb-6">
-          Enter your details to proceed to payment.
-        </p>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (name && email) onSubmit(name, email);
-          }}
-          className="space-y-4"
-        >
-          <div>
-            <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-              Full Name
-            </label>
-            <input
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="John Doe"
-              required
-              className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#8b0000]/20 focus:border-[#8b0000]"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-semibold text-slate-700 mb-1.5">
-              Email Address
-            </label>
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="john@example.com"
-              required
-              className="w-full border border-slate-200 rounded-xl px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#8b0000]/20 focus:border-[#8b0000]"
-            />
-          </div>
+    <section className="py-20 bg-white">
+      <div className="container">
+        <div className="text-center mb-12">
+          <span className="inline-flex items-center gap-2 rounded-full bg-rose-50 border border-rose-200 text-rose-700 px-4 py-1 text-[11px] font-bold tracking-widest uppercase">
+            <Link2 className="h-3 w-3" /> BUNDLE — GET BOTH TRACKS & SAVE
+          </span>
+          <h2 className="mt-4 text-3xl md:text-4xl font-black text-slate-900 tracking-tight">
+            Complete Coverage, Better Value
+          </h2>
+          <p className="mt-3 text-slate-500 max-w-2xl mx-auto text-sm leading-relaxed">
+            When one partner manages your website and your internal IT, the
+            value compounds. Fewer vendors, faster response, deeper context —
+            and a meaningful saving on your combined subscription.
+          </p>
+        </div>
+        <div className="rounded-2xl overflow-hidden border border-slate-200 shadow-sm">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="bg-primary text-white">
+                <th className="py-4 px-6 text-left font-bold">Bundle</th>
+                <th className="py-4 px-6 text-left font-bold">
+                  {webTrack.title}
+                </th>
+                <th className="py-4 px-6 text-left font-bold">
+                  {itTrack.title}
+                </th>
+                <th className="py-4 px-6 text-left font-bold">Saving</th>
+                <th className="py-4 px-6 text-left font-bold">Bundle Price</th>
+              </tr>
+            </thead>
+            <tbody>
+              {bundleRows.map((b, i) => (
+                <tr
+                  key={i}
+                  className={`border-t border-slate-100 transition-colors ${
+                    b.highlight ? "bg-rose-50" : "bg-white hover:bg-slate-50"
+                  }`}
+                >
+                  <td className="py-5 px-6 font-bold text-slate-900">
+                    <div className="flex items-center gap-2">
+                      {b.name}
+                      {b.highlight && (
+                        <span className="rounded-full bg-primary text-white text-[10px] font-bold px-2.5 py-0.5">
+                          Most Popular
+                        </span>
+                      )}
+                    </div>
+                  </td>
+                  <td className="py-5 px-6 text-slate-500">
+                    {b.webPlan}{" "}
+                    <span className="text-primary font-medium">
+                      ({b.webPrice})
+                    </span>
+                  </td>
+                  <td className="py-5 px-6 text-slate-500">
+                    {b.itPlan}{" "}
+                    <span className="text-primary font-medium">
+                      ({b.itPrice})
+                    </span>
+                  </td>
+                  <td className="py-5 px-6 font-bold text-primary">
+                    Save {b.saving}
+                  </td>
+                  <td className="py-5 px-6 font-black text-slate-900 text-base">
+                    {b.bundlePrice}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div className="mt-8 flex items-start gap-3 border-l-4 border-primary pl-4 py-1">
+          <p className="text-sm text-slate-600">
+            <span className="font-bold text-slate-900">
+              Existing ZDT clients
+            </span>{" "}
+            who bundle within 30 days of receiving a proposal get one month
+            free.
+          </p>
+        </div>
+        <div className="mt-10 flex justify-center">
           <button
-            type="submit"
-            className="w-full bg-[#8b0000] text-white font-bold py-3.5 rounded-xl hover:bg-[#6b0000] transition-colors"
+            onClick={onChat}
+            className="inline-flex items-center gap-2 bg-primary text-white font-bold px-8 py-4 rounded-full shadow-xl shadow-primary/20 hover:bg-[#6b0000] transition-all duration-200 text-sm"
           >
-            Continue to Payment
+            <Link2 className="h-4 w-4" />
+            Request a Bundle Proposal
           </button>
-        </form>
+        </div>
       </div>
-    </div>
+    </section>
+  );
+};
+
+// ─── Mini Plan Card (inside the builder sheet) ────────────────────────────────
+const MiniPlanCard = ({
+  plan,
+  isSelected,
+  onToggle,
+}: {
+  plan: ApiPlan;
+  isSelected: boolean;
+  onToggle: () => void;
+}) => (
+  <button
+    type="button"
+    onClick={onToggle}
+    className={cn(
+      "relative flex flex-col rounded-xl border p-3 text-left transition-all duration-200 w-full",
+      isSelected
+        ? "border-primary bg-primary/5 shadow-sm"
+        : "border-slate-200 hover:border-primary/40 hover:bg-slate-50/80 bg-white",
+    )}
+  >
+    {plan.highlight && (
+      <span className="text-[8px] font-bold text-primary mb-0.5 uppercase tracking-wide">
+        ★ Popular
+      </span>
+    )}
+    <span className="font-bold text-sm leading-tight pr-5">{plan.name}</span>
+    <span className="text-primary font-bold text-sm mt-1">
+      <NairaIcon />
+      {plan.price.toLocaleString()}
+      <span className="text-slate-400 font-normal text-xs">/mo</span>
+    </span>
+    {isSelected && (
+      <div className="absolute top-2 right-2 bg-primary rounded-full p-0.5">
+        <Check className="size-3 text-white" />
+      </div>
+    )}
+  </button>
+);
+
+// ─── Plan Builder Sheet ───────────────────────────────────────────────────────
+const PlanBuilderSheet = ({
+  open,
+  onClose,
+  tracks,
+  selectedPlansByTrack,
+  onTogglePlan,
+  selectedRows,
+  discountAmount,
+  finalAmount,
+  isBundle,
+  onCheckout,
+}: {
+  open: boolean;
+  onClose: () => void;
+  tracks: ApiTrack[];
+  selectedPlansByTrack: Record<string, ApiPlan>;
+  onTogglePlan: (trackId: string, plan: ApiPlan) => void;
+  selectedRows: SelectedRow[];
+  subtotal: number;
+  discountAmount: number;
+  finalAmount: number;
+  isBundle: boolean;
+  onCheckout: () => void;
+}) => (
+  <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
+    <SheetContent side="right" className="flex flex-col sm:max-w-130 p-0 gap-0">
+      {/* Header */}
+      <SheetHeader className="flex-none px-6 pt-6 pb-4 border-b">
+        <SheetTitle className="text-xl font-bold">
+          Build Your Package
+        </SheetTitle>
+        <p className="text-sm text-muted-foreground">
+          Pick one plan per track. Select 2+ to unlock a{" "}
+          <span className="font-semibold text-primary">
+            7.5% bundle discount
+          </span>
+          .
+        </p>
+      </SheetHeader>
+
+      {/* Scrollable track list */}
+      <div className="flex-1 overflow-y-auto px-6 py-5 space-y-8">
+        {tracks.map((track) => {
+          const selected = selectedPlansByTrack[track.id];
+          return (
+            <div key={track.id}>
+              <div className="flex items-center gap-2 mb-2 flex-wrap">
+                <Badge
+                  className={cn(
+                    track.color,
+                    "text-[10px] shrink-0 border-none",
+                  )}
+                >
+                  {track.label}
+                </Badge>
+                {selected && (
+                  <span className="text-xs text-emerald-600 font-semibold flex items-center gap-1">
+                    <CheckCircle2 className="size-3.5" />
+                    {selected.name} selected
+                  </span>
+                )}
+              </div>
+              <p className="font-semibold text-sm mb-3">{track.title}</p>
+              <div className="grid grid-cols-3 gap-1">
+                {track.plans.map((plan) => (
+                  <MiniPlanCard
+                    key={plan.id}
+                    plan={plan}
+                    isSelected={selected?.id === plan.id}
+                    onToggle={() => onTogglePlan(track.id, plan)}
+                  />
+                ))}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Sticky pricing footer */}
+      <div className="flex-none border-t bg-white px-6 pt-4 pb-6 space-y-3">
+        {selectedRows.length === 0 ? (
+          <p className="text-sm text-slate-400 text-center py-1">
+            Select a plan above to get started
+          </p>
+        ) : (
+          <div className="space-y-1.5">
+            {isBundle && (
+              <div className="flex items-center gap-1.5 text-primary text-xs font-bold uppercase tracking-wide mb-2">
+                <Zap className="size-3 fill-primary" />
+                Bundle discount active — 7.5% off your total
+              </div>
+            )}
+            {selectedRows.map((row) => (
+              <div
+                key={row.planId}
+                className="flex items-baseline justify-between text-sm"
+              >
+                <div>
+                  <span className="font-medium">{row.planName}</span>
+                  <span className="text-muted-foreground text-xs ml-1.5">
+                    {row.trackTitle}
+                  </span>
+                </div>
+                <span className="font-medium">
+                  ₦{row.price.toLocaleString()}
+                </span>
+              </div>
+            ))}
+            {isBundle && (
+              <div className="flex justify-between text-sm text-emerald-600 font-semibold">
+                <span className="flex items-center gap-1">
+                  <Tag className="size-3.5" /> Bundle discount (7.5%)
+                </span>
+                <span>−₦{discountAmount.toLocaleString()}</span>
+              </div>
+            )}
+            <Separator />
+            <div className="flex justify-between font-bold text-base">
+              <span className="text-sm">Monthly Total</span>
+              <span>
+                ₦{finalAmount.toLocaleString()}
+                <span className="text-slate-400 font-normal text-sm">/mo</span>
+              </span>
+            </div>
+            {isBundle && (
+              <p className="text-xs text-emerald-600 font-medium">
+                You save ₦{discountAmount.toLocaleString()} every month
+              </p>
+            )}
+          </div>
+        )}
+
+        <Button
+          className="w-full"
+          disabled={selectedRows.length === 0}
+          onClick={onCheckout}
+        >
+          {selectedRows.length === 0
+            ? "Select a plan to continue"
+            : `Proceed to Checkout — ₦${finalAmount.toLocaleString()}/mo →`}
+        </Button>
+
+        {!isBundle && selectedRows.length === 1 && (
+          <p className="text-xs text-center text-slate-400">
+            Recurring monthly subscription · Cancel anytime
+          </p>
+        )}
+        {isBundle && (
+          <p className="text-xs text-center text-muted-foreground">
+            One-time bundle payment · No auto-renewal
+          </p>
+        )}
+      </div>
+    </SheetContent>
+  </Sheet>
+);
+
+// ─── Checkout Dialog ──────────────────────────────────────────────────────────
+const CheckoutDialog = ({
+  open,
+  onClose,
+  selectedRows,
+  discountAmount,
+  finalAmount,
+  isBundle,
+  singlePlanPaystackId,
+  onPaymentSuccess,
+}: {
+  open: boolean;
+  onClose: () => void;
+  selectedRows: SelectedRow[];
+  subtotal: number;
+  discountAmount: number;
+  finalAmount: number;
+  isBundle: boolean;
+  singlePlanPaystackId?: string | null;
+  onPaymentSuccess: (data: SuccessInfo) => void;
+}) => {
+  const { user, setUser } = useAuth();
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [paystackRef, setPaystackRef] = useState(generateRef);
+  // When true the Dialog (and its overlay) is mounted; set to false just before
+  // opening Paystack so the overlay doesn't block the payment iframe.
+  const [dialogVisible, setDialogVisible] = useState(true);
+
+  // Re-show dialog whenever checkout is (re-)opened
+  useEffect(() => {
+    if (open) setDialogVisible(true);
+  }, [open]);
+
+  // Inline login state (shown when not authenticated)
+  const [loginEmail, setLoginEmail] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [loginLoading, setLoginLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [loginError, setLoginError] = useState("");
+
+  const isLoggedIn = !!user;
+
+  // Pre-fill name & email whenever the user changes (login or initial load)
+  useEffect(() => {
+    if (user) {
+      setName(`${user.firstName} ${user.lastName}`.trim());
+      setEmail(user.email);
+    }
+  }, [user]);
+
+  const handleInlineLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoginError("");
+    setLoginLoading(true);
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const data = await postData<{ user: any }>("/auth/login", {
+        email: loginEmail,
+        password: loginPassword,
+      });
+      setUser(data.user);
+    } catch (err: any) {
+      const message =
+        err?.response?.data?.message ??
+        "Invalid credentials. Please try again.";
+      setLoginError(Array.isArray(message) ? message[0] : message);
+    } finally {
+      setLoginLoading(false);
+    }
+  };
+
+  const config = {
+    reference: paystackRef,
+    email,
+    amount: finalAmount * 100,
+    publicKey: env.NEXT_PUBLIC_PAYSTACK_KEY ?? "",
+    currency: "NGN",
+    ...(singlePlanPaystackId && !isBundle
+      ? { plan: singlePlanPaystackId }
+      : {}),
+  };
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const initializePayment = usePaystackPayment(config as any);
+
+  const handlePay = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name || !email) return;
+    setLoading(true);
+    // Hide the Dialog overlay so the Paystack iframe is fully interactive
+    setDialogVisible(false);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (initializePayment as any)({
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      onSuccess: async (response: any) => {
+        const reference = response?.reference ?? paystackRef;
+        // Verify with our backend — saves the transaction and activates subscription
+        try {
+          await postData("/payment/verify", {
+            reference,
+            selectedPlans: selectedRows.map((r) => r.planId),
+            amount: finalAmount,
+            isBundle,
+            discountAmount,
+          });
+        } catch (err: any) {
+          const msg =
+            err?.response?.data?.message ??
+            "Payment went through but verification failed. Please contact support.";
+          toast.error(Array.isArray(msg) ? msg[0] : msg);
+        }
+        setLoading(false);
+        onPaymentSuccess({
+          name,
+          email,
+          reference,
+          planNames: selectedRows.map((r) => r.planName).join(" + "),
+          total: finalAmount,
+          isAuthenticated: isLoggedIn,
+          date: new Date().toLocaleDateString("en-NG", {
+            year: "numeric",
+            month: "long",
+            day: "numeric",
+          }),
+        });
+      },
+      onClose: () => {
+        // User cancelled — bring the checkout dialog back
+        setLoading(false);
+        setDialogVisible(true);
+        setPaystackRef(generateRef());
+      },
+    });
+  };
+
+  return (
+    <Dialog
+      open={open && dialogVisible}
+      onOpenChange={(o) => {
+        if (!o && !loading) onClose();
+      }}
+    >
+      <DialogContent className="max-w-lg max-h-[90vh] flex flex-col gap-4">
+        <DialogHeader>
+          <DialogTitle>Complete Your Order</DialogTitle>
+          <DialogDescription>
+            {isLoggedIn
+              ? "Review your selection and proceed to payment."
+              : "Sign in to your Care+ account to continue."}
+          </DialogDescription>
+        </DialogHeader>
+
+        {/* Order summary */}
+        <div className="rounded-xl border border-slate-100 bg-slate-50 px-4 py-3 space-y-1.5 text-sm">
+          {selectedRows.map((row) => (
+            <div
+              key={row.planId}
+              className="flex justify-between text-muted-foreground"
+            >
+              <span>
+                {row.planName}{" "}
+                <span className="text-slate-400 text-xs">
+                  ({row.trackTitle})
+                </span>
+              </span>
+              <span className="font-medium text-black dark:text-white">
+                ₦{formatMoneyInput(row.price)}
+              </span>
+            </div>
+          ))}
+          {isBundle && (
+            <div className="flex justify-between text-emerald-600 font-semibold">
+              <span className="flex items-center gap-1">
+                <Tag className="size-3" /> Bundle discount (7.5%)
+              </span>
+              <span>−₦{discountAmount.toLocaleString()}</span>
+            </div>
+          )}
+          <Separator className="my-1" />
+          <div className="flex justify-between font-bold text-base">
+            <span>Monthly Total</span>
+            <span>₦{finalAmount.toLocaleString()}</span>
+          </div>
+        </div>
+
+        {/* ── Auth gate: not logged in ─────────────────────────────────────── */}
+        {!isLoggedIn ? (
+          <div className="space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="h-px flex-1 bg-slate-100" />
+              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-widest">
+                Sign in to continue
+              </span>
+              <div className="h-px flex-1 bg-slate-100" />
+            </div>
+
+            <form onSubmit={handleInlineLogin} className="space-y-3">
+              <div className="space-y-1.5">
+                <Label htmlFor="il-email">Email</Label>
+                <Input
+                  id="il-email"
+                  type="email"
+                  value={loginEmail}
+                  onChange={(e) => setLoginEmail(e.target.value)}
+                  placeholder="name@company.com"
+                  required
+                  autoComplete="email"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="il-password">Password</Label>
+                <div className="relative">
+                  <Input
+                    id="il-password"
+                    type={showPassword ? "text" : "password"}
+                    value={loginPassword}
+                    onChange={(e) => setLoginPassword(e.target.value)}
+                    placeholder="••••••••"
+                    required
+                    className="pe-9"
+                    autoComplete="current-password"
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="absolute top-1/2 -translate-y-1/2 end-1 text-muted-foreground/80"
+                    onClick={() => setShowPassword((p) => !p)}
+                  >
+                    {showPassword ? (
+                      <IconEyeClosed className="size-4" />
+                    ) : (
+                      <IconEye className="size-4" />
+                    )}
+                  </Button>
+                </div>
+              </div>
+              {loginError && (
+                <p className="text-xs text-rose-600 font-medium">
+                  {loginError}
+                </p>
+              )}
+              <Button type="submit" className="w-full" disabled={loginLoading}>
+                {loginLoading ? <Loader text="Signing in…" /> : "Sign in"}
+              </Button>
+            </form>
+
+            <p className="text-xs text-center text-slate-500">
+              No account yet?{" "}
+              <a
+                href="/register"
+                className="text-primary font-semibold hover:underline"
+              >
+                Create one
+              </a>{" "}
+              · it&apos;s free to register.
+            </p>
+          </div>
+        ) : (
+          /* ── Logged-in checkout ───────────────────────────────────────────── */
+          <form onSubmit={handlePay} className="space-y-4">
+            {/* "Signed in as" badge */}
+            <div className="flex items-center gap-2.5 rounded-lg bg-emerald-50 border border-emerald-100 px-3 py-2.5">
+              <CheckCircle2 className="size-4 text-emerald-500 shrink-0" />
+              <p className="text-xs text-emerald-800 leading-snug">
+                Signed in as{" "}
+                <strong>
+                  {user.firstName} {user.lastName}
+                </strong>{" "}
+                <span className="text-emerald-600">({user.email})</span>
+              </p>
+            </div>
+
+            <p className="text-xs text-slate-500 bg-slate-50 rounded-lg px-3 py-2.5 leading-relaxed">
+              {isBundle
+                ? "One-time bundle payment. Your subscription will be activated immediately on your dashboard."
+                : "Recurring monthly subscription via Paystack. You may cancel anytime from your dashboard."}
+            </p>
+
+            <Button
+              type="submit"
+              className="w-full"
+              size="lg"
+              disabled={loading || !email}
+            >
+              {loading
+                ? "Opening payment…"
+                : `Pay ₦${finalAmount.toLocaleString()} with Paystack`}
+            </Button>
+          </form>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+// ─── Success Dialog ───────────────────────────────────────────────────────────
+const SuccessDialog = ({
+  open,
+  onClose,
+  data,
+}: {
+  open: boolean;
+  onClose: () => void;
+  data: SuccessInfo | null;
+}) => {
+  if (!data) return null;
+
+  const rows = [
+    {
+      icon: <CreditCard className="size-4 text-slate-400 shrink-0" />,
+      label: "Plan(s)",
+      value: data.planNames,
+      mono: false,
+    },
+    {
+      icon: <Receipt className="size-4 text-slate-400 shrink-0" />,
+      label: "Reference",
+      value: data.reference,
+      mono: true,
+    },
+    {
+      icon: <Calendar className="size-4 text-slate-400 shrink-0" />,
+      label: "Date",
+      value: data.date,
+      mono: false,
+    },
+  ];
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !o && onClose()}>
+      {/* Success icon */}
+      <DialogContent className="max-w-lg max-h-[90vh] flex flex-col">
+        <DialogHeader className="flex flex-col items-center text-center pt-4 pb-2">
+          <div className="size-20 rounded-full bg-emerald-50 flex items-center justify-center mb-4">
+            <CheckCircle2
+              className="size-10 text-emerald-500"
+              strokeWidth={1.5}
+            />
+          </div>
+          <DialogTitle>Payment Successful!</DialogTitle>
+          <DialogDescription>
+            Welcome, {data.name.split(" ")[0]}! Your Care+ journey starts now.
+          </DialogDescription>
+        </DialogHeader>
+
+        <Separator />
+
+        {/* Details */}
+        <div className="py-2 overflow-y-auto flex-1 space-y-2">
+          <div className="rounded-md border border-slate-100 bg-slate-50 p-4 space-y-3 text-xs">
+            {rows.map(({ icon, label, value, mono }) => (
+              <div
+                key={label}
+                className="flex items-start justify-between gap-4"
+              >
+                <div className="flex items-center gap-2 text-muted-foreground">
+                  {icon}
+                  {label}
+                </div>
+                <span
+                  className={cn(
+                    "text-slate-800 font-medium text-right",
+                    mono && "text-xs break-all",
+                  )}
+                >
+                  {value}
+                </span>
+              </div>
+            ))}
+            <div className="flex items-start justify-between gap-4">
+              <div className="flex items-center gap-2 text-slate-500">
+                <CreditCard className="size-4 text-slate-400 shrink-0" />
+                Total Paid
+              </div>
+              <span className="text-slate-900 font-black text-right">
+                ₦{data.total.toLocaleString()}
+                <span className="font-normal text-slate-400">/mo</span>
+              </span>
+            </div>
+          </div>
+          <div className="rounded-md bg-primary/5 border border-primary/10 px-4 py-3 text-sm text-muted-foreground leading-relaxed">
+            Next step:{" "}
+            {data.isAuthenticated
+              ? "Head to your dashboard to view your active subscription and services."
+              : "Create your Care+ account to access your dashboard and activate your subscription."}
+          </div>
+
+          <div className="grid gap-2">
+            <Button className="w-full" asChild>
+              {data.isAuthenticated ? (
+                <a href="/dashboard">Go to Dashboard →</a>
+              ) : (
+                <a href="/register">Create Your Account →</a>
+              )}
+            </Button>
+            <Button variant="ghost" onClick={onClose} className="w-full">
+              Close
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 };
 
 // ─── Main Export ──────────────────────────────────────────────────────────────
+export const MultiTrackPricing = ({ tracks }: { tracks: ApiTrack[] }) => {
+  const [builderOpen, setBuilderOpen] = useState(false);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [selectedPlansByTrack, setSelectedPlansByTrack] = useState<
+    Record<string, ApiPlan>
+  >({});
+  const [successData, setSuccessData] = useState<SuccessInfo | null>(null);
 
-export const MultiTrackPricing = () => {
-  const [selectedPlan, setSelectedPlan] = useState<Plan | null>(null);
+  const goToWhatsApp = () => window.open(WHATSAPP_LINK, "_blank");
 
-  const goToWhatsApp = () => {
-    window.open(WHATSAPP_LINK, "_blank");
+  const togglePlan = (trackId: string, plan: ApiPlan) => {
+    setSelectedPlansByTrack((prev) => {
+      if (prev[trackId]?.id === plan.id) {
+        const next = { ...prev };
+        delete next[trackId];
+        return next;
+      }
+      return { ...prev, [trackId]: plan };
+    });
   };
 
-  const handleGetStarted = (plan: Plan) => {
-    if (!plan.paystackIds) {
-      goToWhatsApp();
-      return;
-    }
-    setSelectedPlan(plan);
+  const handleGetStarted = (track: ApiTrack, plan: ApiPlan) => {
+    setSelectedPlansByTrack({ [track.id]: plan });
+    setBuilderOpen(true);
   };
 
-  const handleFormSubmit = (name: string, email: string) => {
-    // TODO: wire up your existing PaymentProcessor / Paystack logic here
-    // For now, just log and close
-    console.log("Checkout:", { name, email, plan: selectedPlan });
-    setSelectedPlan(null);
-  };
+  // Derived pricing
+  const selectedRows: SelectedRow[] = Object.entries(selectedPlansByTrack).map(
+    ([trackId, plan]) => ({
+      planId: plan.id,
+      planName: plan.name,
+      trackTitle: tracks.find((t) => t.id === trackId)?.title ?? "",
+      price: plan.price,
+    }),
+  );
 
-  // Track accent colors
-  const trackAccents = [
-    "text-[#8b0000]", // Web & Digital — dark red
-    "text-[#8b0000]", // IT — same
-    "text-violet-600", // Data Intelligence — purple
-  ];
+  const subtotal = selectedRows.reduce((s, r) => s + r.price, 0);
+  const isBundle = selectedRows.length >= 2;
+  const discountAmount = isBundle
+    ? Math.round(subtotal * BUNDLE_DISCOUNT_RATE)
+    : 0;
+  const finalAmount = subtotal - discountAmount;
+  const singlePlanPaystackId =
+    !isBundle && selectedRows.length === 1
+      ? Object.values(selectedPlansByTrack)[0]?.paystackMonthlyId
+      : undefined;
+
+  if (tracks.length === 0) {
+    return (
+      <div
+        id="pricing"
+        className="py-20 flex items-center justify-center text-slate-400 text-sm"
+      >
+        Loading plans…
+      </div>
+    );
+  }
 
   return (
     <>
-      <div className="bg-white">
-        {/* Divider between sections */}
+      {/* ── Main pricing display ───────────────────────────────────────────── */}
+      <div id="pricing" className="bg-white">
         {tracks.map((track, i) => (
-          <React.Fragment key={i}>
+          <React.Fragment key={track.id}>
             {i > 0 && <div className="border-t border-slate-100" />}
             <TrackSection
               track={track}
-              accentColor={trackAccents[i]}
+              accentColor={TRACK_ACCENTS[i] ?? "text-primary"}
               onGetStarted={handleGetStarted}
               onChat={goToWhatsApp}
             />
           </React.Fragment>
         ))}
-
         <div className="border-t border-slate-100" />
-        <BundleSection onChat={goToWhatsApp} />
+        <BundleSection tracks={tracks} onChat={goToWhatsApp} />
       </div>
 
-      <CheckoutModal
-        plan={selectedPlan}
-        onClose={() => setSelectedPlan(null)}
-        onSubmit={handleFormSubmit}
+      {/* ── Plan Builder Sheet ─────────────────────────────────────────────── */}
+      <PlanBuilderSheet
+        open={builderOpen}
+        onClose={() => setBuilderOpen(false)}
+        tracks={tracks}
+        selectedPlansByTrack={selectedPlansByTrack}
+        onTogglePlan={togglePlan}
+        selectedRows={selectedRows}
+        subtotal={subtotal}
+        discountAmount={discountAmount}
+        finalAmount={finalAmount}
+        isBundle={isBundle}
+        onCheckout={() => {
+          setBuilderOpen(false);
+          setCheckoutOpen(true);
+        }}
+      />
+
+      {/* ── Checkout Dialog ────────────────────────────────────────────────── */}
+      <CheckoutDialog
+        open={checkoutOpen}
+        onClose={() => {
+          setCheckoutOpen(false);
+          setBuilderOpen(true); // go back to builder on close/cancel
+        }}
+        selectedRows={selectedRows}
+        subtotal={subtotal}
+        discountAmount={discountAmount}
+        finalAmount={finalAmount}
+        isBundle={isBundle}
+        singlePlanPaystackId={singlePlanPaystackId}
+        onPaymentSuccess={(data) => {
+          setCheckoutOpen(false);
+          setBuilderOpen(false);
+          setSuccessData(data);
+        }}
+      />
+
+      {/* ── Success Dialog ─────────────────────────────────────────────────── */}
+      <SuccessDialog
+        open={successData !== null}
+        onClose={() => {
+          setSuccessData(null);
+          setSelectedPlansByTrack({});
+        }}
+        data={successData}
       />
     </>
   );

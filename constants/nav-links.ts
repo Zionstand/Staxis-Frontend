@@ -43,6 +43,7 @@ import {
   IconUser,
   IconFolder,
   IconDeviceAnalytics,
+  IconPackage,
 } from "@tabler/icons-react";
 
 export const homeNavLinks = [
@@ -96,16 +97,19 @@ export const userNavLinks: NavLinkProps[] = [
     label: "Analytics",
     slug: "/analytics",
     icon: IconDeviceAnalytics,
+    comingSoon: true,
   },
   {
     label: "Support",
     slug: "/support",
     icon: IconFolder,
+    comingSoon: true,
   },
   {
     label: "IT Manager",
     slug: "/it-manager",
     icon: IconUser,
+    comingSoon: true,
   },
 ];
 export const adminNavLinks: NavLinkProps[] = [
@@ -118,6 +122,11 @@ export const adminNavLinks: NavLinkProps[] = [
     label: "Subscribers",
     slug: "/a/subscribers",
     icon: IconUsers,
+  },
+  {
+    label: "Plans",
+    slug: "/a/plans",
+    icon: IconPackage,
   },
   {
     label: "Tickets",

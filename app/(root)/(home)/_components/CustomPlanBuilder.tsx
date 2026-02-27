@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -20,12 +20,7 @@ import {
   Package,
 } from "lucide-react";
 import { usePaystackPayment } from "react-paystack";
-
-const BASE_PLANS = [
-  { id: "starter", name: "Starter", price: 45000 },
-  { id: "growth", name: "Growth", price: 95000 },
-  { id: "business", name: "Business", price: 180000 },
-];
+import type { ApiPlan, ApiTrack } from "../page";
 
 const ADDONS = [
   { id: "chatbot", name: "AI Customer Chatbot", price: 35000 },
@@ -49,6 +44,7 @@ type SuccessData = {
 const CheckoutModal = ({
   total,
   basePlan,
+  basePlanPrice,
   addons,
   isOpen,
   onClose,
@@ -56,6 +52,7 @@ const CheckoutModal = ({
 }: {
   total: number;
   basePlan: string;
+  basePlanPrice: number;
   addons: SelectedAddon[];
   isOpen: boolean;
   onClose: () => void;
@@ -128,12 +125,7 @@ const CheckoutModal = ({
         <div className="rounded-xl border border-slate-100 bg-slate-50 px-4 py-3 space-y-1.5 text-sm">
           <div className="flex justify-between text-slate-600">
             <span>{basePlan} Plan</span>
-            <span className="font-medium">
-              ₦
-              {BASE_PLANS.find(
-                (p) => p.name === basePlan,
-              )?.price.toLocaleString()}
-            </span>
+            <span className="font-medium">₦{basePlanPrice.toLocaleString()}</span>
           </div>
           {addons.map((a) => (
             <div key={a.name} className="flex justify-between text-slate-500">
@@ -233,7 +225,6 @@ const SuccessModal = ({
   return (
     <Dialog open={data !== null} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="sm:max-w-md">
-        {/* Success icon */}
         <div className="flex flex-col items-center text-center pt-4 pb-2">
           <div className="flex items-center justify-center w-16 h-16 rounded-full bg-green-50 mb-4">
             <CheckCircle2
@@ -251,7 +242,6 @@ const SuccessModal = ({
 
         <Separator />
 
-        {/* Summary rows */}
         <div className="rounded-xl border border-slate-100 bg-slate-50 p-4 space-y-3">
           {rows.map(({ icon, label, value, mono }) => (
             <div key={label} className="flex items-start justify-between gap-4">
@@ -268,7 +258,6 @@ const SuccessModal = ({
           ))}
         </div>
 
-        {/* Email note */}
         <p className="text-xs text-center text-slate-400">
           A confirmation will be sent to{" "}
           <span className="font-medium text-slate-600">{data.email}</span>
@@ -285,16 +274,25 @@ const SuccessModal = ({
   );
 };
 
-export const CustomPlanBuilder = () => {
-  const [selectedBase, setSelectedBase] = useState(BASE_PLANS[2]);
+export const CustomPlanBuilder = ({ tracks }: { tracks: ApiTrack[] }) => {
+  const basePlans: ApiPlan[] = tracks[0]?.plans ?? [];
+
+  const [selectedBase, setSelectedBase] = useState<ApiPlan | null>(null);
   const [selectedAddons, setSelectedAddons] = useState<string[]>([]);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [successData, setSuccessData] = useState<SuccessData | null>(null);
 
+  // Default to the last (highest-tier) plan once tracks load
+  useEffect(() => {
+    if (basePlans.length > 0 && !selectedBase) {
+      setSelectedBase(basePlans[basePlans.length - 1]);
+    }
+  }, [basePlans, selectedBase]);
+
   const activeAddons = ADDONS.filter((a) => selectedAddons.includes(a.id));
 
   const total =
-    selectedBase.price +
+    (selectedBase?.price ?? 0) +
     activeAddons.reduce((acc, curr) => acc + curr.price, 0);
 
   return (
@@ -314,29 +312,41 @@ export const CustomPlanBuilder = () => {
                 </span>
                 Choose Your Base Plan
               </h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {BASE_PLANS.map((plan) => (
-                  <div
-                    key={plan.id}
-                    onClick={() => setSelectedBase(plan)}
-                    className={`p-4 rounded-xl border-2 cursor-pointer transition-all ${
-                      selectedBase.id === plan.id
-                        ? "border-primary bg-white shadow-md ring-1 ring-primary/20"
-                        : "border-slate-200 bg-transparent hover:border-slate-300"
-                    }`}
-                  >
-                    <div className="flex justify-between items-center">
-                      <span className="font-bold">{plan.name}</span>
-                      {selectedBase.id === plan.id && (
-                        <div className="w-4 h-4 bg-primary rounded-full shadow-[0_0_10px_rgba(136,8,8,0.3)]" />
-                      )}
+
+              {basePlans.length === 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {[...Array(3)].map((_, i) => (
+                    <div
+                      key={i}
+                      className="p-4 rounded-xl border-2 border-slate-200 bg-slate-100 animate-pulse h-16"
+                    />
+                  ))}
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {basePlans.map((plan) => (
+                    <div
+                      key={plan.id}
+                      onClick={() => setSelectedBase(plan)}
+                      className={`p-4 rounded-xl border-2 cursor-pointer transition-all ${
+                        selectedBase?.id === plan.id
+                          ? "border-primary bg-white shadow-md ring-1 ring-primary/20"
+                          : "border-slate-200 bg-transparent hover:border-slate-300"
+                      }`}
+                    >
+                      <div className="flex justify-between items-center">
+                        <span className="font-bold">{plan.name}</span>
+                        {selectedBase?.id === plan.id && (
+                          <div className="w-4 h-4 bg-primary rounded-full shadow-[0_0_10px_rgba(136,8,8,0.3)]" />
+                        )}
+                      </div>
+                      <div className="text-primary font-bold">
+                        ₦{plan.price.toLocaleString()}/mo
+                      </div>
                     </div>
-                    <div className="text-primary font-bold">
-                      ₦{plan.price.toLocaleString()}/mo
-                    </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </div>
 
             <div>
@@ -384,7 +394,6 @@ export const CustomPlanBuilder = () => {
           {/* RIGHT: ESTIMATE STICKY BOX */}
           <div className="lg:col-span-1">
             <div className="sticky top-24 p-8 border-primary/10 shadow-2xl shadow-primary/5 bg-white overflow-hidden rounded-3xl">
-              {/* Top Accent Bar */}
               <div className="absolute top-0 left-0 w-full h-2 bg-primary" />
 
               <div className="text-primary text-xs font-bold uppercase tracking-widest mb-6">
@@ -393,7 +402,7 @@ export const CustomPlanBuilder = () => {
 
               <div className="mb-8 space-y-1">
                 <div className="text-slate-900 text-xl font-bold">
-                  {selectedBase.name} Plan
+                  {selectedBase?.name ?? "—"} Plan
                 </div>
                 <div className="text-slate-500 text-sm italic">
                   Base subscription + {selectedAddons.length} add-on
@@ -404,7 +413,7 @@ export const CustomPlanBuilder = () => {
               <div className="space-y-4 mb-8 pt-4 border-t border-slate-100">
                 <div className="flex justify-between text-sm text-slate-500">
                   <span>Base Price</span>
-                  <span>₦{selectedBase.price.toLocaleString()}</span>
+                  <span>₦{(selectedBase?.price ?? 0).toLocaleString()}</span>
                 </div>
                 {activeAddons.length > 0 && (
                   <div className="flex justify-between text-sm text-slate-500">
@@ -429,6 +438,7 @@ export const CustomPlanBuilder = () => {
               <Button
                 className="w-full bg-primary hover:bg-primary/90"
                 onClick={() => setCheckoutOpen(true)}
+                disabled={!selectedBase}
               >
                 Proceed to Payment
               </Button>
@@ -437,10 +447,10 @@ export const CustomPlanBuilder = () => {
         </div>
       </div>
 
-      {/* Checkout modal */}
       <CheckoutModal
         total={total}
-        basePlan={selectedBase.name}
+        basePlan={selectedBase?.name ?? ""}
+        basePlanPrice={selectedBase?.price ?? 0}
         addons={activeAddons}
         isOpen={checkoutOpen}
         onClose={() => setCheckoutOpen(false)}
@@ -450,7 +460,6 @@ export const CustomPlanBuilder = () => {
         }}
       />
 
-      {/* Success modal */}
       <SuccessModal data={successData} onClose={() => setSuccessData(null)} />
     </section>
   );

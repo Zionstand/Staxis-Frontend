@@ -5,7 +5,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Progress } from "@/components/ui/progress";
 import { CheckCircle2, ShieldCheck, Clock, Activity, AlertCircle } from "lucide-react";
 import { IconShieldCheck } from "@tabler/icons-react";
-import { tracks } from "@/constants/plans";
 
 interface Transaction {
   id: string;
@@ -15,21 +14,24 @@ interface Transaction {
   date: string;
 }
 
+interface ApiPlan {
+  id: string;
+  name: string;
+  price: number;
+  features: string[];
+  forLabel: string;
+  responseTime: string;
+}
+
 interface DashboardDetailsProps {
   transactions: Transaction[];
-  selectedPlans: string[];
+  plans: ApiPlan[];
   amount: number;
 }
 
-export const DashboardDetails = ({ transactions, selectedPlans, amount }: DashboardDetailsProps) => {
-  const allPlans = tracks.flatMap((t) => t.plans);
-
-  const subscribedPlans = selectedPlans
-    .map((name) => allPlans.find((p) => p.name === name))
-    .filter(Boolean) as typeof allPlans;
-
-  const planDescription = selectedPlans.length > 0
-    ? selectedPlans.join(" + ") + (amount > 0 ? " — ₦" + amount.toLocaleString() + "/mo" : "")
+export const DashboardDetails = ({ transactions, plans, amount }: DashboardDetailsProps) => {
+  const planDescription = plans.length > 0
+    ? plans.map((p) => p.name).join(" + ") + (amount > 0 ? " — ₦" + amount.toLocaleString() + "/mo" : "")
     : "No plan selected";
 
   return (
@@ -68,11 +70,11 @@ export const DashboardDetails = ({ transactions, selectedPlans, amount }: Dashbo
             <CardDescription className="text-gray-300">{planDescription}</CardDescription>
           </CardHeader>
           <CardContent>
-            {subscribedPlans.length === 0 ? (
+            {plans.length === 0 ? (
               <p className="text-sm text-gray-300">No plan features available.</p>
-            ) : subscribedPlans.length === 1 ? (
+            ) : plans.length === 1 ? (
               <ul className="space-y-3">
-                {subscribedPlans[0].features.map((feature, i) => (
+                {plans[0].features.map((feature, i) => (
                   <li key={i} className="flex items-start gap-2 text-sm font-medium">
                     <CheckCircle2 className="w-4 h-4 text-green-400 shrink-0 mt-0.5" />
                     {feature}
@@ -81,8 +83,8 @@ export const DashboardDetails = ({ transactions, selectedPlans, amount }: Dashbo
               </ul>
             ) : (
               <div className="space-y-5">
-                {subscribedPlans.map((plan) => (
-                  <div key={plan.name}>
+                {plans.map((plan) => (
+                  <div key={plan.id}>
                     <p className="text-xs font-bold text-gray-300 uppercase tracking-widest mb-2">{plan.name}</p>
                     <ul className="space-y-2">
                       {plan.features.map((feature, i) => (
@@ -123,7 +125,9 @@ export const DashboardDetails = ({ transactions, selectedPlans, amount }: Dashbo
               </div>
               <div className="bg-blue-50/50 border border-blue-100 p-4 rounded-xl flex gap-3">
                 <AlertCircle className="w-5 h-5 text-blue-500 shrink-0" />
-                <p className="text-xs text-blue-800 leading-relaxed"><span className="font-bold">Note:</span> If we fail to meet our SLA commitments, you may be eligible for service credits.</p>
+                <p className="text-xs text-blue-800 leading-relaxed">
+                  <span className="font-bold">Note:</span> If we fail to meet our SLA commitments, you may be eligible for service credits.
+                </p>
               </div>
             </div>
           </CardContent>
