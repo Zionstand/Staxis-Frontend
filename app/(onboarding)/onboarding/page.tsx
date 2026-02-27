@@ -2,10 +2,14 @@
 
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { PlanForm } from "./_components/PlanForm";
+import dynamic from "next/dynamic";
 import { ProfileForm } from "./_components/ProfileForm";
 import { CompanyForm } from "./_components/CompanyForm";
 import { useRouter } from "next/navigation";
+
+const PlanForm = dynamic(() => import("./_components/PlanForm").then((m) => m.PlanForm), {
+  ssr: false,
+});
 
 const STEP_LABELS = ["Your Profile", "Business Info", "Choose Plans"];
 
