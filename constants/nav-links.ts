@@ -132,11 +132,13 @@ export const adminNavLinks: NavLinkProps[] = [
     label: "Tickets",
     slug: "/a/tickets",
     icon: IconFolder,
+    comingSoon: true,
   },
   {
     label: "Broadcast",
     slug: "/a/broadcast",
     icon: IconMessage,
+    comingSoon: true,
   },
   {
     label: "Content",

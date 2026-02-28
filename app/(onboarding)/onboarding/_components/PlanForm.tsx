@@ -3,10 +3,16 @@
 import { useEffect, useState } from "react";
 import { Check, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
-import { PlanSummary } from "./PlanSummary";
+import { PlanSummary, type BillingCycle } from "./PlanSummary";
 import { toast } from "sonner";
 import api from "@/lib/api";
 import { Loader } from "@/components/Loader";
@@ -14,7 +20,23 @@ import { useAuth } from "@/store/useAuth";
 import { usePaystackPayment } from "react-paystack";
 import { env } from "@/lib/env";
 
-const BUNDLE_DISCOUNT_RATE = 0.075;
+const BILLING_OPTIONS: { value: BillingCycle; label: string; badge?: string }[] = [
+  { value: "monthly", label: "Monthly" },
+  { value: "quarterly", label: "Quarterly", badge: "5% off" },
+  { value: "annually", label: "Annually", badge: "10% off" },
+];
+
+const BILLING_MULTIPLIERS: Record<BillingCycle, number> = {
+  monthly: 1,
+  quarterly: 3,
+  annually: 12,
+};
+
+const BILLING_DISCOUNTS: Record<BillingCycle, number> = {
+  monthly: 0,
+  quarterly: 0.05,
+  annually: 0.1,
+};
 
 const generateRef = () =>
   `REF_${Date.now()}_${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
@@ -51,6 +73,7 @@ export const PlanForm = ({
   const [tracks, setTracks] = useState<ApiTrack[]>([]);
   const [loadingTracks, setLoadingTracks] = useState(true);
   const [activeTrackIndex, setActiveTrackIndex] = useState(0);
+  const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
   // trackId → planId
   const [selectedPlans, setSelectedPlans] = useState<Record<string, string>>({});
   const [pending, setPending] = useState(false);
@@ -77,7 +100,7 @@ export const PlanForm = ({
     });
   };
 
-  // Flat lookup map: planId → plan + trackTitle
+  // Flat lookup: planId → plan + trackTitle
   const planMap: Record<string, ApiPlan & { trackTitle: string }> = {};
   for (const track of tracks) {
     for (const plan of track.plans) {
@@ -86,10 +109,16 @@ export const PlanForm = ({
   }
 
   const selectedPlanIds = Object.values(selectedPlans);
-  const subtotal = selectedPlanIds.reduce((sum, id) => sum + (planMap[id]?.price ?? 0), 0);
-  const isBundle = selectedPlanIds.length >= 2;
-  const discountAmount = isBundle ? Math.round(subtotal * BUNDLE_DISCOUNT_RATE) : 0;
-  const finalAmount = subtotal - discountAmount;
+  const subtotal = selectedPlanIds.reduce(
+    (sum, id) => sum + (planMap[id]?.price ?? 0),
+    0,
+  );
+
+  const multiplier = BILLING_MULTIPLIERS[billingCycle];
+  const discountRate = BILLING_DISCOUNTS[billingCycle];
+  const periodTotal = subtotal * multiplier;
+  const discountAmount = Math.round(periodTotal * discountRate);
+  const finalAmount = periodTotal - discountAmount;
 
   const selectedRows = selectedPlanIds.map((id) => ({
     planId: id,
@@ -98,8 +127,9 @@ export const PlanForm = ({
     price: planMap[id]?.price ?? 0,
   }));
 
+  // Paystack recurring plan only for single monthly subscription
   const singlePlanPaystackId =
-    !isBundle && selectedPlanIds.length === 1
+    billingCycle === "monthly" && selectedPlanIds.length === 1
       ? planMap[selectedPlanIds[0]]?.paystackMonthlyId
       : undefined;
 
@@ -122,7 +152,8 @@ export const PlanForm = ({
         reference: response.reference ?? paystackRef,
         selectedPlans: selectedPlanIds,
         amount: finalAmount,
-        isBundle,
+        discountAmount,
+        billingCycle,
       });
       toast.success("Payment successful! Welcome aboard.");
       onFinish();
@@ -145,10 +176,16 @@ export const PlanForm = ({
     }
     setPending(true);
     try {
-      await api.post("/onboarding/plan", { selectedPlans: selectedPlanIds });
+      await api.post("/onboarding/plan", {
+        selectedPlans: selectedPlanIds,
+        billingCycle,
+      });
       setPending(false);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (initializePayment as any)({ onSuccess: onPaymentSuccess, onClose: onPaymentClose });
+      (initializePayment as any)({
+        onSuccess: onPaymentSuccess,
+        onClose: onPaymentClose,
+      });
     } catch (error: any) {
       setPending(false);
       toast.error(error?.response?.data?.message || "Failed to save plan selection");
@@ -168,11 +205,43 @@ export const PlanForm = ({
       <CardHeader className="text-center">
         <CardTitle>Choose Your Care Level</CardTitle>
         <CardDescription>
-          Pick one plan per track. Select plans from multiple tracks and get{" "}
-          <span className="font-bold text-amber-600">7.5% off</span> your total.
+          Pick one plan per track, then choose your billing cycle below.
         </CardDescription>
       </CardHeader>
       <CardContent>
+        {/* Billing cycle selector */}
+        <div className="flex justify-center mb-8">
+          <div className="inline-flex bg-slate-100 rounded-xl p-1 gap-1">
+            {BILLING_OPTIONS.map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => setBillingCycle(opt.value)}
+                className={cn(
+                  "relative px-4 py-2 rounded-lg text-sm font-semibold transition-all",
+                  billingCycle === opt.value
+                    ? "bg-white shadow-sm text-primary"
+                    : "text-slate-500 hover:text-slate-800",
+                )}
+              >
+                {opt.label}
+                {opt.badge && (
+                  <span
+                    className={cn(
+                      "ml-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full",
+                      billingCycle === opt.value
+                        ? "bg-amber-100 text-amber-700"
+                        : "bg-slate-200 text-slate-500",
+                    )}
+                  >
+                    {opt.badge}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
+
         {/* Track Tabs */}
         <div className="flex flex-wrap justify-center gap-2 mb-8">
           {tracks.map((track, idx) => (
@@ -211,7 +280,7 @@ export const PlanForm = ({
                       "cursor-pointer relative transition-all duration-200",
                       isSelected
                         ? "border-primary ring-2 ring-primary/20"
-                        : "hover:border-slate-300"
+                        : "hover:border-slate-300",
                     )}
                   >
                     <CardHeader className="border-b">
@@ -223,7 +292,9 @@ export const PlanForm = ({
                           </div>
                         )}
                       </div>
-                      <CardDescription className="text-xs">{plan.forLabel}</CardDescription>
+                      <CardDescription className="text-xs">
+                        {plan.forLabel}
+                      </CardDescription>
                     </CardHeader>
                     <CardContent className="flex-1 flex flex-col">
                       <div className="mb-6">
@@ -247,7 +318,10 @@ export const PlanForm = ({
                           Included Features
                         </p>
                         {plan.features.map((f, i) => (
-                          <div key={i} className="flex gap-2 text-xs text-slate-600 font-medium leading-tight">
+                          <div
+                            key={i}
+                            className="flex gap-2 text-xs text-slate-600 font-medium leading-tight"
+                          >
                             <CheckCircle2 className="w-3.5 h-3.5 text-[#880808] shrink-0" />
                             {f}
                           </div>
@@ -266,17 +340,18 @@ export const PlanForm = ({
           subtotal={subtotal}
           discountAmount={discountAmount}
           finalAmount={finalAmount}
-          applyDiscount={isBundle}
+          billingCycle={billingCycle}
         />
 
-        {isBundle && (
-          <p className="text-xs text-center text-amber-600 font-medium mt-3">
-            Bundle selected — one-time payment (no auto-renewal)
-          </p>
-        )}
-        {!isBundle && singlePlanPaystackId && (
+        {billingCycle === "monthly" && singlePlanPaystackId && (
           <p className="text-xs text-center text-emerald-600 font-medium mt-3">
             Recurring — Paystack will auto-renew monthly
+          </p>
+        )}
+        {billingCycle !== "monthly" && selectedPlanIds.length > 0 && (
+          <p className="text-xs text-center text-slate-500 font-medium mt-3">
+            One-time {billingCycle === "quarterly" ? "3-month" : "annual"} payment
+            — no auto-renewal
           </p>
         )}
 
@@ -284,7 +359,10 @@ export const PlanForm = ({
           <Button variant="secondary" onClick={onBack} disabled={pending}>
             Back to Company Info
           </Button>
-          <Button disabled={selectedPlanIds.length === 0 || pending} onClick={handleSubmit}>
+          <Button
+            disabled={selectedPlanIds.length === 0 || pending}
+            onClick={handleSubmit}
+          >
             {pending ? <Loader text="Processing..." /> : "Proceed to Payment"}
           </Button>
         </div>

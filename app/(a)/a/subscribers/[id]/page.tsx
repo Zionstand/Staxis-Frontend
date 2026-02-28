@@ -38,7 +38,9 @@ import { IconDots } from "@tabler/icons-react";
 import api from "@/lib/api";
 import { Loader } from "@/components/Loader";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
+import { cn, formatDate, formatMoneyInput } from "@/lib/utils";
+import { NairaIcon } from "@/components/NairaIcon";
+import { PageHeader } from "@/components/PageHeader";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 interface CompanyDetail {
@@ -152,12 +154,12 @@ const DetailRow = ({
   label: string;
   value: React.ReactNode;
 }) => (
-  <div className="flex items-start justify-between gap-4 py-2 border-b border-slate-50 last:border-0">
-    <div className="flex items-center gap-2 text-xs text-slate-500 shrink-0 min-w-28">
+  <div className="py-2 border-b border-slate-50 last:border-0">
+    <div className="flex items-center gap-1 text-xs text-slate-500 shrink-0 min-w-28">
       {icon}
       {label}
     </div>
-    <div className="text-xs font-medium text-slate-800 text-right break-all">
+    <div className="text-xs font-medium break-all">
       {value ?? <span className="text-slate-300">—</span>}
     </div>
   </div>
@@ -220,23 +222,26 @@ const SubscriberDetailPage = () => {
     : null;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* ── Header ─────────────────────────────────────────────────────────── */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => router.back()}
-            className="shrink-0"
-          >
-            <ArrowLeft className="size-4" />
-          </Button>
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-xl font-black text-slate-900">
-                {company.name}
-              </h1>
+        <PageHeader
+          description={
+            <>
+              <p className="text-xs text-slate-400 mt-0.5">
+                ID: {company.companyID} · Joined{" "}
+                {new Date(company.createdAt).toLocaleDateString("en-GB", {
+                  day: "numeric",
+                  month: "short",
+                  year: "numeric",
+                })}
+              </p>
+            </>
+          }
+          back
+          title={
+            <>
+              {company.name}
               <StatusBadge status={company.status} />
               {company.paymentVerified ? (
                 <Badge className="bg-blue-100 text-blue-700 border-none text-[10px] font-bold px-2 py-0.5">
@@ -247,39 +252,24 @@ const SubscriberDetailPage = () => {
                   UNPAID
                 </Badge>
               )}
-            </div>
-            <p className="text-xs text-slate-400 mt-0.5">
-              ID: {company.companyID} · Joined{" "}
-              {new Date(company.createdAt).toLocaleDateString("en-GB", {
-                day: "numeric",
-                month: "short",
-                year: "numeric",
-              })}
-            </p>
-          </div>
-        </div>
-
-        {/* Action buttons */}
-        <div className="flex items-center gap-2">
+            </>
+          }
+        />
+        <div className="flex items-center w-full sm:w-auto gap-2">
           {contact?.email && (
-            <Button
-              variant="outline"
-              size="sm"
-              asChild
-              className="gap-1.5"
-            >
+            <Button className="flex-1" variant="outline" size="sm" asChild>
               <a href={`mailto:${contact.email}`}>
-                <Mail className="size-3.5" /> Email Client
+                <Mail /> Email Client
               </a>
             </Button>
           )}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
+                className="flex-1 gap-1.5"
                 variant="outline"
                 size="sm"
                 disabled={statusPending}
-                className="gap-1.5"
               >
                 <IconDots className="size-4" />
                 Change Status
@@ -287,18 +277,18 @@ const SubscriberDetailPage = () => {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onClick={() => updateStatus("ACTIVE")}>
-                <CheckCircle2 className="size-3.5 text-emerald-600 mr-2" />
+                <CheckCircle2 className="text-emerald-600" />
                 Activate
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => updateStatus("PAST_DUE")}>
-                <Receipt className="size-3.5 text-amber-600 mr-2" />
+                <Receipt className="text-amber-600" />
                 Mark Past Due
               </DropdownMenuItem>
               <DropdownMenuItem
                 className="text-red-600"
                 onClick={() => updateStatus("CANCELLED")}
               >
-                <XCircle className="size-3.5 mr-2" />
+                <XCircle />
                 Cancel Subscription
               </DropdownMenuItem>
             </DropdownMenuContent>
@@ -312,8 +302,8 @@ const SubscriberDetailPage = () => {
         <div className="lg:col-span-2 space-y-4">
           {/* Plans */}
           <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-bold flex items-center gap-2">
+            <CardHeader className="border-b">
+              <CardTitle className="flex items-center gap-2">
                 <Tag className="size-4 text-primary" />
                 Subscribed Plans
                 {isBundle && (
@@ -380,18 +370,18 @@ const SubscriberDetailPage = () => {
               {plans.length > 0 && (
                 <>
                   <Separator />
-                  <div className="space-y-1">
+                  <div className="space-y-2">
                     {isBundle && company.bundleDiscount > 0 && (
                       <div className="flex justify-between text-xs text-emerald-600 font-semibold">
                         <span>Bundle discount (7.5%)</span>
                         <span>−₦{company.bundleDiscount.toLocaleString()}</span>
                       </div>
                     )}
-                    <div className="flex justify-between text-sm font-black text-slate-900">
+                    <div className="flex justify-between text-sm font-bold">
                       <span>Monthly Total</span>
                       <span>₦{company.amount.toLocaleString()}</span>
                     </div>
-                    <div className="flex justify-between text-xs text-slate-400">
+                    <div className="flex justify-between text-xs text-muted-foreground">
                       <span>Billing type</span>
                       <span className="capitalize">
                         {company.subscriptionType === "one_time"
@@ -400,7 +390,7 @@ const SubscriberDetailPage = () => {
                       </span>
                     </div>
                     {nextBilling && (
-                      <div className="flex justify-between text-xs text-slate-400">
+                      <div className="flex justify-between text-xs text-muted-foreground">
                         <span>Next billing</span>
                         <span>{nextBilling}</span>
                       </div>
@@ -412,18 +402,18 @@ const SubscriberDetailPage = () => {
           </Card>
 
           {/* Transactions */}
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-bold flex items-center gap-2">
+          <Card className="gap-0">
+            <CardHeader className="border-b">
+              <CardTitle className="flex items-center gap-2">
                 <Receipt className="size-4 text-primary" />
                 Transaction History
-                <span className="ml-auto text-xs text-slate-400 font-normal">
+                <span className="ml-auto text-xs text-muted-foreground">
                   {transactions.length} record
                   {transactions.length !== 1 ? "s" : ""}
                 </span>
               </CardTitle>
             </CardHeader>
-            <CardContent className="p-0">
+            <CardContent className="py-0">
               {transactions.length === 0 ? (
                 <p className="text-xs text-slate-400 px-6 pb-4">
                   No transactions yet
@@ -442,16 +432,16 @@ const SubscriberDetailPage = () => {
                   <TableBody>
                     {transactions.map((tx) => (
                       <TableRow key={tx.id}>
-                        <TableCell className="text-xs font-medium max-w-48 truncate">
+                        <TableCell className="max-w-56 truncate">
                           {tx.description}
                         </TableCell>
-                        <TableCell className="font-mono text-[10px] text-slate-400 max-w-32 truncate">
+                        <TableCell className="truncate">
                           {tx.paystackRef ?? "—"}
                         </TableCell>
                         <TableCell>
                           <Badge
                             className={cn(
-                              "border-none text-[10px] font-bold px-2 py-0.5",
+                              "border-none px-2 py-0.5",
                               tx.type === "subscription"
                                 ? "bg-blue-100 text-blue-700"
                                 : "bg-violet-100 text-violet-700",
@@ -462,15 +452,10 @@ const SubscriberDetailPage = () => {
                               : "One-time"}
                           </Badge>
                         </TableCell>
-                        <TableCell className="text-xs text-slate-500">
-                          {new Date(tx.date).toLocaleDateString("en-GB", {
-                            day: "numeric",
-                            month: "short",
-                            year: "numeric",
-                          })}
-                        </TableCell>
-                        <TableCell className="text-right font-bold text-sm">
-                          ₦{tx.amount.toLocaleString()}
+                        <TableCell>{formatDate(tx.date)}</TableCell>
+                        <TableCell className="text-right">
+                          <NairaIcon />
+                          {formatMoneyInput(tx.amount)}
                         </TableCell>
                       </TableRow>
                     ))}
@@ -482,18 +467,18 @@ const SubscriberDetailPage = () => {
 
           {/* Tickets */}
           <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-bold flex items-center gap-2">
+            <CardHeader className="border-b">
+              <CardTitle className="flex items-center gap-2">
                 <TicketCheck className="size-4 text-primary" />
                 Support Tickets
-                <span className="ml-auto text-xs text-slate-400 font-normal">
+                <span className="ml-auto text-xs text-muted-foreground font-normal">
                   {tickets.length} total
                 </span>
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
               {tickets.length === 0 ? (
-                <p className="text-xs text-slate-400 px-6 pb-4">
+                <p className="text-xs text-muted-foreground px-6 pb-4">
                   No tickets raised
                 </p>
               ) : (
@@ -509,15 +494,15 @@ const SubscriberDetailPage = () => {
                   <TableBody>
                     {tickets.map((ticket) => (
                       <TableRow key={ticket.id}>
-                        <TableCell className="text-xs font-medium max-w-56 truncate">
+                        <TableCell className="max-w-56 truncate">
                           {ticket.subject}
                         </TableCell>
                         <TableCell>
                           <Badge
                             className={cn(
                               PRIORITY_STYLES[ticket.priority] ??
-                                "bg-slate-100 text-slate-500",
-                              "border-none text-[10px] font-bold px-2 py-0.5",
+                                "bg-slate-100 text-muted-foreground",
+                              "border-none text-xs px-2 py-0.5",
                             )}
                           >
                             {ticket.priority}
@@ -527,23 +512,14 @@ const SubscriberDetailPage = () => {
                           <Badge
                             className={cn(
                               TICKET_STATUS_STYLES[ticket.status] ??
-                                "bg-slate-100 text-slate-500",
-                              "border-none text-[10px] font-bold px-2 py-0.5",
+                                "bg-slate-100 text-muted-foreground",
+                              "border-none text-xs px-2 py-0.5",
                             )}
                           >
                             {ticket.status.replace("_", " ")}
                           </Badge>
                         </TableCell>
-                        <TableCell className="text-xs text-slate-500">
-                          {new Date(ticket.createdAt).toLocaleDateString(
-                            "en-GB",
-                            {
-                              day: "numeric",
-                              month: "short",
-                              year: "numeric",
-                            },
-                          )}
-                        </TableCell>
+                        <TableCell>{formatDate(ticket.createdAt)}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -556,9 +532,9 @@ const SubscriberDetailPage = () => {
         {/* RIGHT — company + contact info */}
         <div className="space-y-4">
           {/* Company info */}
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-bold flex items-center gap-2">
+          <Card className="gap-2">
+            <CardHeader className="border-b">
+              <CardTitle className="flex items-center gap-2">
                 <Building2 className="size-4 text-primary" />
                 Company Details
               </CardTitle>
@@ -571,7 +547,7 @@ const SubscriberDetailPage = () => {
                 value={
                   company.websiteUrl ? (
                     <a
-                      href={company.websiteUrl}
+                      href={`mailto:${company.websiteUrl}`}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-primary hover:underline"
@@ -587,13 +563,29 @@ const SubscriberDetailPage = () => {
               <DetailRow
                 icon={<Phone className="size-3 text-slate-400" />}
                 label="Phone"
-                value={company.companyPhone}
+                value={
+                  company.companyPhone ? (
+                    <a
+                      href={`tel:${company.companyPhone}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-primary hover:underline"
+                    >
+                      {company.companyPhone}
+                    </a>
+                  ) : null
+                }
               />
               <DetailRow
                 icon={<MapPin className="size-3 text-slate-400" />}
                 label="Address"
                 value={
-                  [company.address, company.city, company.state, company.country]
+                  [
+                    company.address,
+                    company.city,
+                    company.state,
+                    company.country,
+                  ]
                     .filter(Boolean)
                     .join(", ") || null
                 }
@@ -602,9 +594,9 @@ const SubscriberDetailPage = () => {
           </Card>
 
           {/* Contact / users */}
-          <Card>
-            <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-bold flex items-center gap-2">
+          <Card className="gap-4">
+            <CardHeader className="border-b">
+              <CardTitle className="flex items-center gap-2">
                 <User className="size-4 text-primary" />
                 Account Contact{users.length > 1 ? "s" : ""}
               </CardTitle>
@@ -628,10 +620,13 @@ const SubscriberDetailPage = () => {
                         {u.email}
                       </a>
                       {u.phoneNumber && (
-                        <p className="text-xs text-slate-500 flex items-center gap-1">
+                        <a
+                          href={`tel:${u.phoneNumber}`}
+                          className="text-xs text-slate-500 hover:underline flex items-center gap-1"
+                        >
                           <Phone className="size-3" />
                           {u.phoneNumber}
-                        </p>
+                        </a>
                       )}
                       <div className="flex items-center gap-2 pt-1">
                         <Badge
@@ -648,12 +643,7 @@ const SubscriberDetailPage = () => {
                         </Badge>
                       </div>
                       <p className="text-[10px] text-slate-400 pt-0.5">
-                        Joined{" "}
-                        {new Date(u.createdAt).toLocaleDateString("en-GB", {
-                          day: "numeric",
-                          month: "short",
-                          year: "numeric",
-                        })}
+                        Joined {formatDate(u.createdAt)}
                       </p>
                     </div>
                   </div>
@@ -664,11 +654,9 @@ const SubscriberDetailPage = () => {
 
           {/* Paystack technical info */}
           {(company.paystackCustomerCode || company.paystackSubCode) && (
-            <Card>
-              <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-bold">
-                  Paystack Details
-                </CardTitle>
+            <Card className="gap-2">
+              <CardHeader className="border-b">
+                <CardTitle>Paystack Details</CardTitle>
               </CardHeader>
               <CardContent>
                 <DetailRow

@@ -32,8 +32,10 @@ import Link from "next/link";
 import { DEFAULT_PROFILE_IMAGE } from "@/constants";
 import {
   IconDeviceAnalytics,
+  IconFileDescription,
   IconFolder,
   IconHome,
+  IconMessage,
   IconUser,
 } from "@tabler/icons-react";
 
@@ -79,70 +81,36 @@ const ROLE_CONFIG: Record<string, RoleConfig> = {
       },
     ],
   },
-  PROFESSIONAL: {
-    label: "Professional",
-    badgeClass: "bg-primary/10 text-primary",
-    links: [
-      {
-        href: "/dashboard",
-        label: "Dashboard",
-        icon: <LayoutDashboardIcon size={15} />,
-      },
-      {
-        href: "/dashboard/services",
-        label: "My Services",
-        icon: <ClipboardListIcon size={15} />,
-      },
-      {
-        href: "/dashboard/bookings",
-        label: "Bookings",
-        icon: <CalendarCheckIcon size={15} />,
-      },
-      { href: "/account", label: "My Account", icon: <UserIcon size={15} /> },
-    ],
-  },
-  BRAND: {
-    label: "Brand",
-    badgeClass:
-      "bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300",
-    links: [
-      {
-        href: "/dashboard",
-        label: "Dashboard",
-        icon: <LayoutDashboardIcon size={15} />,
-      },
-      {
-        href: "/dashboard/products",
-        label: "My Products",
-        icon: <PackageIcon size={15} />,
-      },
-      {
-        href: "/dashboard/orders",
-        label: "Orders",
-        icon: <ShoppingBagIcon size={15} />,
-      },
-      { href: "/account", label: "My Account", icon: <UserIcon size={15} /> },
-    ],
-  },
-  ADMINISTRATOR: {
+  ADMIN: {
     label: "Admin",
     badgeClass: "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300",
     links: [
       {
-        href: "/admin",
+        href: "/a/dashboard",
         label: "Admin Panel",
         icon: <ShieldCheckIcon size={15} />,
       },
-      { href: "/admin/users", label: "Users", icon: <UsersIcon size={15} /> },
       {
-        href: "/admin/orders",
-        label: "Orders",
-        icon: <ShoppingBagIcon size={15} />,
+        href: "/a/subscribers",
+        label: "Subscribers",
+        icon: <UsersIcon size={15} />,
       },
       {
-        href: "/admin/services",
-        label: "Services",
-        icon: <ClipboardListIcon size={15} />,
+        href: "/a/plans",
+        label: "Plans",
+        icon: <IconFolder size={15} />,
+      },
+      {
+        href: "/a/broadcast",
+        label: "Broadcast",
+        icon: <IconMessage size={15} />,
+        comingSoon: true,
+      },
+      {
+        href: "/a/content",
+        label: "Content",
+        icon: <IconFileDescription size={15} />,
+        comingSoon: true,
       },
     ],
   },

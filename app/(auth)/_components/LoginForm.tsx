@@ -43,7 +43,7 @@ export const LoginForm = () => {
         const data = await postData<{ user: any }>("/auth/login", values);
         setUser(data.user);
         toast.success(`Welcome back, ${data.user?.firstName}!`);
-        router.push("/");
+        router.push(data.user?.role === "ADMIN" ? "/a/dashboard" : "/dashboard");
       } catch (err: any) {
         const message =
           err?.response?.data?.message ??

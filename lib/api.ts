@@ -81,7 +81,7 @@ api.interceptors.response.use(
         // Refresh failed — session fully expired, send to login
         const { clearUser } = useAuth.getState();
         clearUser();
-        if (typeof window !== "undefined") window.location.assign("/login");
+        if (typeof window !== "undefined") window.location.assign("/auth");
 
         return Promise.reject(err);
       }
@@ -93,7 +93,7 @@ api.interceptors.response.use(
     if (message === "Unauthorized" || message === "Forbidden") {
       const { clearUser } = useAuth.getState();
       clearUser();
-      if (typeof window !== "undefined") window.location.assign("/login");
+      if (typeof window !== "undefined") window.location.assign("/auth");
     }
 
     return Promise.reject(error);

@@ -13,7 +13,7 @@ export default function DashboardLayout({
 }) {
   const { isReady } = useAuthGuard();
 
-  // if (!isReady) return null;
+  if (!isReady) return null;
 
   return (
     <SidebarProvider

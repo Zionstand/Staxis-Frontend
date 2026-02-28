@@ -42,7 +42,26 @@ import { IconEye, IconEyeClosed } from "@tabler/icons-react";
 import { toast } from "sonner";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
-const BUNDLE_DISCOUNT_RATE = 0.075;
+type BillingCycle = "monthly" | "quarterly" | "annually";
+
+const BILLING_OPTIONS: { value: BillingCycle; label: string; badge?: string }[] = [
+  { value: "monthly", label: "Monthly" },
+  { value: "quarterly", label: "Quarterly", badge: "5% off" },
+  { value: "annually", label: "Annually", badge: "10% off" },
+];
+
+const BILLING_MULTIPLIERS: Record<BillingCycle, number> = {
+  monthly: 1,
+  quarterly: 3,
+  annually: 12,
+};
+
+const BILLING_DISCOUNTS: Record<BillingCycle, number> = {
+  monthly: 0,
+  quarterly: 0.05,
+  annually: 0.1,
+};
+
 const generateRef = () =>
   `ZDT_${Date.now()}_${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
 const TRACK_ACCENTS = ["text-primary", "text-primary", "text-violet-600"];
@@ -240,16 +259,16 @@ const BundleSection = ({
     .map((webPlan, i) => {
       const itPlan = itTrack.plans[i];
       if (!itPlan) return null;
-      const subtotal = webPlan.price + itPlan.price;
-      const saving = Math.round(subtotal * BUNDLE_DISCOUNT_RATE);
+      const monthlyTotal = webPlan.price + itPlan.price;
+      const annualSaving = Math.round(monthlyTotal * 12 * 0.1);
       return {
         name: `${webPlan.name} Bundle`,
         webPlan: webPlan.name,
         webPrice: `₦${(webPlan.price / 1000).toFixed(0)}k`,
         itPlan: itPlan.name,
         itPrice: `₦${(itPlan.price / 1000).toFixed(0)}k`,
-        saving: `₦${saving.toLocaleString()}`,
-        bundlePrice: `₦${(subtotal - saving).toLocaleString()}/mo`,
+        saving: `₦${annualSaving.toLocaleString()}/yr`,
+        bundlePrice: `₦${monthlyTotal.toLocaleString()}/mo`,
         highlight: webPlan.highlight || itPlan.highlight,
       } satisfies BundleRow;
     })
@@ -260,7 +279,7 @@ const BundleSection = ({
       <div className="container">
         <div className="text-center mb-12">
           <span className="inline-flex items-center gap-2 rounded-full bg-rose-50 border border-rose-200 text-rose-700 px-4 py-1 text-[11px] font-bold tracking-widest uppercase">
-            <Link2 className="h-3 w-3" /> BUNDLE — GET BOTH TRACKS & SAVE
+            <Link2 className="h-3 w-3" /> BUNDLE — COMPLETE COVERAGE
           </span>
           <h2 className="mt-4 text-3xl md:text-4xl font-black text-slate-900 tracking-tight">
             Complete Coverage, Better Value
@@ -282,8 +301,8 @@ const BundleSection = ({
                 <th className="py-4 px-6 text-left font-bold">
                   {itTrack.title}
                 </th>
-                <th className="py-4 px-6 text-left font-bold">Saving</th>
-                <th className="py-4 px-6 text-left font-bold">Bundle Price</th>
+                <th className="py-4 px-6 text-left font-bold">Annual Saving (10%)</th>
+                <th className="py-4 px-6 text-left font-bold">Monthly Total</th>
               </tr>
             </thead>
             <tbody>
@@ -399,7 +418,8 @@ const PlanBuilderSheet = ({
   selectedRows,
   discountAmount,
   finalAmount,
-  isBundle,
+  billingCycle,
+  onBillingCycleChange,
   onCheckout,
 }: {
   open: boolean;
@@ -411,7 +431,8 @@ const PlanBuilderSheet = ({
   subtotal: number;
   discountAmount: number;
   finalAmount: number;
-  isBundle: boolean;
+  billingCycle: BillingCycle;
+  onBillingCycleChange: (cycle: BillingCycle) => void;
   onCheckout: () => void;
 }) => (
   <Sheet open={open} onOpenChange={(o) => !o && onClose()}>
@@ -422,12 +443,40 @@ const PlanBuilderSheet = ({
           Build Your Package
         </SheetTitle>
         <p className="text-sm text-muted-foreground">
-          Pick one plan per track. Select 2+ to unlock a{" "}
-          <span className="font-semibold text-primary">
-            7.5% bundle discount
-          </span>
-          .
+          Pick one plan per track and choose your billing cycle.
         </p>
+        {/* Billing cycle selector */}
+        <div className="flex mt-2">
+          <div className="inline-flex bg-slate-100 rounded-xl p-1 gap-1">
+            {BILLING_OPTIONS.map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                onClick={() => onBillingCycleChange(opt.value)}
+                className={cn(
+                  "relative px-3 py-1.5 rounded-lg text-xs font-semibold transition-all",
+                  billingCycle === opt.value
+                    ? "bg-white shadow-sm text-primary"
+                    : "text-slate-500 hover:text-slate-800",
+                )}
+              >
+                {opt.label}
+                {opt.badge && (
+                  <span
+                    className={cn(
+                      "ml-1 text-[9px] font-bold px-1.5 py-0.5 rounded-full",
+                      billingCycle === opt.value
+                        ? "bg-amber-100 text-amber-700"
+                        : "bg-slate-200 text-slate-500",
+                    )}
+                  >
+                    {opt.badge}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
       </SheetHeader>
 
       {/* Scrollable track list */}
@@ -476,10 +525,10 @@ const PlanBuilderSheet = ({
           </p>
         ) : (
           <div className="space-y-1.5">
-            {isBundle && (
-              <div className="flex items-center gap-1.5 text-primary text-xs font-bold uppercase tracking-wide mb-2">
-                <Zap className="size-3 fill-primary" />
-                Bundle discount active — 7.5% off your total
+            {discountAmount > 0 && (
+              <div className="flex items-center gap-1.5 text-amber-600 text-xs font-bold uppercase tracking-wide mb-2">
+                <Zap className="size-3 fill-amber-600" />
+                {BILLING_OPTIONS.find((o) => o.value === billingCycle)?.badge} discount active
               </div>
             )}
             {selectedRows.map((row) => (
@@ -494,29 +543,34 @@ const PlanBuilderSheet = ({
                   </span>
                 </div>
                 <span className="font-medium">
-                  ₦{row.price.toLocaleString()}
+                  ₦{row.price.toLocaleString()}/mo
                 </span>
               </div>
             ))}
-            {isBundle && (
+            {discountAmount > 0 && (
               <div className="flex justify-between text-sm text-emerald-600 font-semibold">
                 <span className="flex items-center gap-1">
-                  <Tag className="size-3.5" /> Bundle discount (7.5%)
+                  <Tag className="size-3.5" />{" "}
+                  {BILLING_OPTIONS.find((o) => o.value === billingCycle)?.label} discount
                 </span>
                 <span>−₦{discountAmount.toLocaleString()}</span>
               </div>
             )}
             <Separator />
             <div className="flex justify-between font-bold text-base">
-              <span className="text-sm">Monthly Total</span>
-              <span>
-                ₦{finalAmount.toLocaleString()}
-                <span className="text-slate-400 font-normal text-sm">/mo</span>
+              <span className="text-sm">
+                {billingCycle === "monthly"
+                  ? "Monthly Total"
+                  : billingCycle === "quarterly"
+                    ? "Quarterly Total"
+                    : "Annual Total"}
               </span>
+              <span>₦{finalAmount.toLocaleString()}</span>
             </div>
-            {isBundle && (
+            {discountAmount > 0 && (
               <p className="text-xs text-emerald-600 font-medium">
-                You save ₦{discountAmount.toLocaleString()} every month
+                You save ₦{discountAmount.toLocaleString()} per{" "}
+                {billingCycle === "quarterly" ? "quarter" : "year"}
               </p>
             )}
           </div>
@@ -529,17 +583,17 @@ const PlanBuilderSheet = ({
         >
           {selectedRows.length === 0
             ? "Select a plan to continue"
-            : `Proceed to Checkout — ₦${finalAmount.toLocaleString()}/mo →`}
+            : `Proceed to Checkout — ₦${finalAmount.toLocaleString()} →`}
         </Button>
 
-        {!isBundle && selectedRows.length === 1 && (
+        {billingCycle === "monthly" && selectedRows.length > 0 && (
           <p className="text-xs text-center text-slate-400">
             Recurring monthly subscription · Cancel anytime
           </p>
         )}
-        {isBundle && (
+        {billingCycle !== "monthly" && selectedRows.length > 0 && (
           <p className="text-xs text-center text-muted-foreground">
-            One-time bundle payment · No auto-renewal
+            One-time {billingCycle === "quarterly" ? "3-month" : "annual"} payment · No auto-renewal
           </p>
         )}
       </div>
@@ -554,7 +608,7 @@ const CheckoutDialog = ({
   selectedRows,
   discountAmount,
   finalAmount,
-  isBundle,
+  billingCycle,
   singlePlanPaystackId,
   onPaymentSuccess,
 }: {
@@ -564,7 +618,7 @@ const CheckoutDialog = ({
   subtotal: number;
   discountAmount: number;
   finalAmount: number;
-  isBundle: boolean;
+  billingCycle: BillingCycle;
   singlePlanPaystackId?: string | null;
   onPaymentSuccess: (data: SuccessInfo) => void;
 }) => {
@@ -626,7 +680,7 @@ const CheckoutDialog = ({
     amount: finalAmount * 100,
     publicKey: env.NEXT_PUBLIC_PAYSTACK_KEY ?? "",
     currency: "NGN",
-    ...(singlePlanPaystackId && !isBundle
+    ...(singlePlanPaystackId && billingCycle === "monthly"
       ? { plan: singlePlanPaystackId }
       : {}),
   };
@@ -651,8 +705,8 @@ const CheckoutDialog = ({
             reference,
             selectedPlans: selectedRows.map((r) => r.planId),
             amount: finalAmount,
-            isBundle,
             discountAmount,
+            billingCycle,
           });
         } catch (err: any) {
           const msg =
@@ -719,17 +773,25 @@ const CheckoutDialog = ({
               </span>
             </div>
           ))}
-          {isBundle && (
+          {discountAmount > 0 && (
             <div className="flex justify-between text-emerald-600 font-semibold">
               <span className="flex items-center gap-1">
-                <Tag className="size-3" /> Bundle discount (7.5%)
+                <Tag className="size-3" />{" "}
+                {billingCycle === "quarterly" ? "Quarterly" : "Annual"} discount (
+                {billingCycle === "quarterly" ? "5%" : "10%"})
               </span>
               <span>−₦{discountAmount.toLocaleString()}</span>
             </div>
           )}
           <Separator className="my-1" />
           <div className="flex justify-between font-bold text-base">
-            <span>Monthly Total</span>
+            <span>
+              {billingCycle === "monthly"
+                ? "Monthly Total"
+                : billingCycle === "quarterly"
+                  ? "Quarterly Total"
+                  : "Annual Total"}
+            </span>
             <span>₦{finalAmount.toLocaleString()}</span>
           </div>
         </div>
@@ -823,9 +885,11 @@ const CheckoutDialog = ({
             </div>
 
             <p className="text-xs text-slate-500 bg-slate-50 rounded-lg px-3 py-2.5 leading-relaxed">
-              {isBundle
-                ? "One-time bundle payment. Your subscription will be activated immediately on your dashboard."
-                : "Recurring monthly subscription via Paystack. You may cancel anytime from your dashboard."}
+              {billingCycle === "monthly"
+                ? "Recurring monthly subscription via Paystack. You may cancel anytime from your dashboard."
+                : billingCycle === "quarterly"
+                  ? "One-time 3-month payment. Renew manually when your period ends."
+                  : "One-time annual payment. Renew manually when your period ends."}
             </p>
 
             <Button
@@ -962,6 +1026,7 @@ export const MultiTrackPricing = ({ tracks }: { tracks: ApiTrack[] }) => {
   const [selectedPlansByTrack, setSelectedPlansByTrack] = useState<
     Record<string, ApiPlan>
   >({});
+  const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
   const [successData, setSuccessData] = useState<SuccessInfo | null>(null);
 
   const goToWhatsApp = () => window.open(WHATSAPP_LINK, "_blank");
@@ -993,13 +1058,13 @@ export const MultiTrackPricing = ({ tracks }: { tracks: ApiTrack[] }) => {
   );
 
   const subtotal = selectedRows.reduce((s, r) => s + r.price, 0);
-  const isBundle = selectedRows.length >= 2;
-  const discountAmount = isBundle
-    ? Math.round(subtotal * BUNDLE_DISCOUNT_RATE)
-    : 0;
-  const finalAmount = subtotal - discountAmount;
+  const multiplier = BILLING_MULTIPLIERS[billingCycle];
+  const discountRate = BILLING_DISCOUNTS[billingCycle];
+  const periodTotal = subtotal * multiplier;
+  const discountAmount = Math.round(periodTotal * discountRate);
+  const finalAmount = periodTotal - discountAmount;
   const singlePlanPaystackId =
-    !isBundle && selectedRows.length === 1
+    billingCycle === "monthly" && selectedRows.length === 1
       ? Object.values(selectedPlansByTrack)[0]?.paystackMonthlyId
       : undefined;
 
@@ -1044,7 +1109,8 @@ export const MultiTrackPricing = ({ tracks }: { tracks: ApiTrack[] }) => {
         subtotal={subtotal}
         discountAmount={discountAmount}
         finalAmount={finalAmount}
-        isBundle={isBundle}
+        billingCycle={billingCycle}
+        onBillingCycleChange={setBillingCycle}
         onCheckout={() => {
           setBuilderOpen(false);
           setCheckoutOpen(true);
@@ -1062,7 +1128,7 @@ export const MultiTrackPricing = ({ tracks }: { tracks: ApiTrack[] }) => {
         subtotal={subtotal}
         discountAmount={discountAmount}
         finalAmount={finalAmount}
-        isBundle={isBundle}
+        billingCycle={billingCycle}
         singlePlanPaystackId={singlePlanPaystackId}
         onPaymentSuccess={(data) => {
           setCheckoutOpen(false);

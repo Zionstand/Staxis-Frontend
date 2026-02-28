@@ -43,12 +43,6 @@ export const AuthContainer = () => {
             <RegisterForm />
           </TabsContent>
         </Tabs>
-
-        <div className="mt-8 text-center">
-          <Button variant={"ghost"} className="w-full" asChild>
-            <Link href="/">Admin? Click here to login</Link>
-          </Button>
-        </div>
       </CardContent>
     </Card>
   );

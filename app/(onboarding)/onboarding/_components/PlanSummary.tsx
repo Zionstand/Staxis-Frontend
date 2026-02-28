@@ -1,9 +1,11 @@
 "use client";
 
-import { Zap, ShoppingCart, Tag } from "lucide-react";
+import { ShoppingCart, Tag } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+
+export type BillingCycle = "monthly" | "quarterly" | "annually";
 
 interface SelectedPlanRow {
   planId: string;
@@ -14,19 +16,32 @@ interface SelectedPlanRow {
 
 interface PlanSummaryProps {
   selectedRows: SelectedPlanRow[];
-  subtotal: number;
-  discountAmount: number;
-  finalAmount: number;
-  applyDiscount: boolean;
+  subtotal: number;       // sum of monthly plan prices
+  discountAmount: number; // discount applied to the period total
+  finalAmount: number;    // amount actually charged
+  billingCycle: BillingCycle;
 }
+
+const BILLING_CONFIG: Record<
+  BillingCycle,
+  { label: string; multiplier: number; discountRate: number; periodSuffix: string }
+> = {
+  monthly:   { label: "Monthly",   multiplier: 1,  discountRate: 0,    periodSuffix: "/mo" },
+  quarterly: { label: "Quarterly", multiplier: 3,  discountRate: 0.05, periodSuffix: "/3 mo" },
+  annually:  { label: "Annually",  multiplier: 12, discountRate: 0.10, periodSuffix: "/yr" },
+};
 
 export const PlanSummary = ({
   selectedRows,
   subtotal,
   discountAmount,
   finalAmount,
-  applyDiscount,
+  billingCycle,
 }: PlanSummaryProps) => {
+  const config = BILLING_CONFIG[billingCycle];
+  const hasDiscount = config.discountRate > 0;
+  const periodTotal = subtotal * config.multiplier;
+
   return (
     <div className="mt-10 space-y-4">
       <div className="flex items-center gap-3">
@@ -38,9 +53,9 @@ export const PlanSummary = ({
           <p className="text-sm text-slate-500">
             {selectedRows.length === 0
               ? "No plans selected yet. Pick from the tracks above."
-              : selectedRows.length >= 2
-              ? "Multi-plan bundle discount (7.5%) applied!"
-              : "Select plans from 2 or more tracks to unlock a 7.5% bundle discount."}
+              : hasDiscount
+              ? `${config.label} billing — ${config.discountRate * 100}% discount applied!`
+              : "Monthly billing — no discount."}
           </p>
         </div>
       </div>
@@ -55,13 +70,15 @@ export const PlanSummary = ({
         <Card
           className={cn(
             "overflow-hidden transition-all",
-            applyDiscount ? "border-amber-300 ring-2 ring-amber-100" : "border-slate-200"
+            hasDiscount
+              ? "border-amber-300 ring-2 ring-amber-100"
+              : "border-slate-200"
           )}
         >
-          {applyDiscount && (
+          {hasDiscount && (
             <div className="bg-amber-500 text-white text-[10px] font-black uppercase tracking-widest text-center py-1 flex items-center justify-center gap-1.5">
-              <Zap className="size-3 fill-white" />
-              Bundle discount active — 7.5% off
+              <Tag className="size-3" />
+              {config.label} billing — {config.discountRate * 100}% off
             </div>
           )}
 
@@ -75,40 +92,54 @@ export const PlanSummary = ({
                   <p className="font-semibold text-slate-800">{row.planName}</p>
                   <p className="text-[11px] text-slate-400">{row.trackTitle}</p>
                 </div>
-                <span className="font-bold text-slate-900">₦{row.price.toLocaleString()}/mo</span>
+                <span className="font-bold text-slate-900">
+                  ₦{row.price.toLocaleString()}/mo
+                </span>
               </div>
             ))}
 
             <div className="pt-3 space-y-2 border-t border-slate-100">
               <div className="flex justify-between text-sm text-slate-500">
-                <span>Subtotal</span>
+                <span>Monthly base</span>
                 <span>₦{subtotal.toLocaleString()}/mo</span>
               </div>
 
-              {applyDiscount && (
+              {config.multiplier > 1 && (
+                <div className="flex justify-between text-sm text-slate-500">
+                  <span>
+                    {config.label} total (×{config.multiplier})
+                  </span>
+                  <span>₦{periodTotal.toLocaleString()}</span>
+                </div>
+              )}
+
+              {hasDiscount && (
                 <div className="flex justify-between text-sm text-emerald-600 font-semibold">
                   <span className="flex items-center gap-1">
                     <Tag className="size-3.5" />
-                    Bundle discount (7.5%)
+                    {config.label} discount ({config.discountRate * 100}%)
                   </span>
                   <span>− ₦{discountAmount.toLocaleString()}</span>
                 </div>
               )}
 
               <div className="flex justify-between text-base font-black text-slate-900 pt-1">
-                <span>Total</span>
+                <span>Total charged</span>
                 <span>
                   ₦{finalAmount.toLocaleString()}
-                  <span className="text-sm font-normal text-slate-400">/mo</span>
+                  <span className="text-sm font-normal text-slate-400">
+                    {config.periodSuffix}
+                  </span>
                 </span>
               </div>
 
-              {applyDiscount && (
+              {hasDiscount && (
                 <Badge
                   variant="outline"
                   className="border-emerald-200 bg-emerald-50 text-emerald-700 font-bold text-xs"
                 >
-                  You save ₦{discountAmount.toLocaleString()} every month
+                  You save ₦{discountAmount.toLocaleString()} per{" "}
+                  {config.label.toLowerCase()} period
                 </Badge>
               )}
             </div>

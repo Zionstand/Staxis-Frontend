@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/PageHeader";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -26,6 +27,7 @@ interface Subscriber {
 }
 
 const SubscriberManagement = () => {
+  const router = useRouter();
   const [subscribers, setSubscribers] = useState<Subscriber[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -90,7 +92,11 @@ const SubscriberManagement = () => {
                       ? new Date(sub.nextBilling).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })
                       : "—";
                     return (
-                      <TableRow key={sub.id}>
+                      <TableRow
+                        key={sub.id}
+                        className="cursor-pointer hover:bg-slate-50"
+                        onClick={() => router.push(`/a/subscribers/${sub.id}`)}
+                      >
                         <TableCell className="font-medium">{sub.name}</TableCell>
                         <TableCell>
                           {contact ? (
@@ -110,7 +116,7 @@ const SubscriberManagement = () => {
                         <TableCell><StatusBadge status={sub.status} /></TableCell>
                         <TableCell className="font-medium">{sub.amount > 0 ? ("₦" + sub.amount.toLocaleString()) : "—"}</TableCell>
                         <TableCell>{nextBilling}</TableCell>
-                        <TableCell className="flex items-end justify-end">
+                        <TableCell className="flex items-end justify-end" onClick={(e) => e.stopPropagation()}>
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                               <Button size="icon" variant="ghost"><IconDots /></Button>
