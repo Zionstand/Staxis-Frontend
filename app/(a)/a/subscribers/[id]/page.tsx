@@ -242,16 +242,18 @@ const SubscriberDetailPage = () => {
           title={
             <>
               {company.name}
-              <StatusBadge status={company.status} />
-              {company.paymentVerified ? (
-                <Badge className="bg-blue-100 text-blue-700 border-none text-[10px] font-bold px-2 py-0.5">
-                  PAID
-                </Badge>
-              ) : (
-                <Badge className="bg-amber-100 text-amber-700 border-none text-[10px] font-bold px-2 py-0.5">
-                  UNPAID
-                </Badge>
-              )}
+              <div className="ml-2 inline-flex items-center justify-start gap-1">
+                <StatusBadge status={company.status} />
+                {company.paymentVerified ? (
+                  <Badge className="bg-blue-100 text-blue-700 border-none text-[10px] font-bold px-2 py-0.5">
+                    PAID
+                  </Badge>
+                ) : (
+                  <Badge className="bg-amber-100 text-amber-700 border-none text-[10px] font-bold px-2 py-0.5">
+                    UNPAID
+                  </Badge>
+                )}
+              </div>
             </>
           }
         />
@@ -320,11 +322,11 @@ const SubscriberDetailPage = () => {
                 plans.map((plan) => (
                   <div
                     key={plan.id}
-                    className="flex items-start gap-3 p-3 rounded-lg border border-slate-100 bg-slate-50/50"
+                    className="flex items-start gap-3 p-3 rounded-lg border border-slate-100 bg-slate-50/50 dark:bg-gray-900/50"
                   >
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap mb-1">
-                        <span className="font-bold text-sm text-slate-900">
+                        <span className="font-bold text-sm text-slate-900 dark:text-white">
                           {plan.name}
                         </span>
                         <Badge
@@ -336,14 +338,14 @@ const SubscriberDetailPage = () => {
                           {plan.track.label}
                         </Badge>
                       </div>
-                      <p className="text-xs text-slate-500 mb-2">
+                      <p className="text-xs text-slate-500 dark:text-muted-foreground mb-2">
                         {plan.forLabel}
                       </p>
                       <div className="flex flex-wrap gap-x-3 gap-y-0.5">
                         {plan.features.slice(0, 4).map((f, i) => (
                           <span
                             key={i}
-                            className="text-[10px] text-slate-500 flex items-center gap-1"
+                            className="text-[10px] text-slate-500 dark:text-muted-foreground flex items-center gap-1"
                           >
                             <CheckCircle2 className="size-2.5 text-primary shrink-0" />
                             {f}

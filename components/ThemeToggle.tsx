@@ -13,13 +13,19 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { cn } from "@/lib/utils";
 
-export function ThemeToggle({ hide = true }: { hide?: boolean }) {
+export function ThemeToggle({
+  hide = true,
+  className = "text-white",
+}: {
+  hide?: boolean;
+  className?: string;
+}) {
   const { setTheme } = useTheme();
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger className={hide ? "hidden md:flex" : "flex"} asChild>
-        <Button variant="ghost" className="text-white" size="icon">
+        <Button variant="ghost" className={className} size="icon">
           <Sun className="h-[1.2rem] w-[1.2rem] scale-100 rotate-0 transition-all dark:scale-0 dark:-rotate-90" />
           <Moon className="absolute h-[1.2rem] w-[1.2rem] scale-0 rotate-90 transition-all dark:scale-100 dark:rotate-0" />
           <span className="sr-only">Toggle theme</span>

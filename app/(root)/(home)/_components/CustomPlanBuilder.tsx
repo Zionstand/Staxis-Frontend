@@ -125,7 +125,9 @@ const CheckoutModal = ({
         <div className="rounded-xl border border-slate-100 bg-slate-50 px-4 py-3 space-y-1.5 text-sm">
           <div className="flex justify-between text-slate-600">
             <span>{basePlan} Plan</span>
-            <span className="font-medium">₦{basePlanPrice.toLocaleString()}</span>
+            <span className="font-medium">
+              ₦{basePlanPrice.toLocaleString()}
+            </span>
           </div>
           {addons.map((a) => (
             <div key={a.name} className="flex justify-between text-slate-500">
@@ -296,9 +298,9 @@ export const CustomPlanBuilder = ({ tracks }: { tracks: ApiTrack[] }) => {
     activeAddons.reduce((acc, curr) => acc + curr.price, 0);
 
   return (
-    <section className="py-16 md:py-24 bg-slate-50">
+    <section className="py-16 md:py-24 bg-slate-50 dark:text-black">
       <div className="container">
-        <h2 className="text-4xl font-bold text-center mb-12 tracking-tight">
+        <h2 className="text-4xl font-bold text-center dark:text-black mb-12 tracking-tight">
           Build Your <span className="text-primary">Custom Plan</span>
         </h2>
 

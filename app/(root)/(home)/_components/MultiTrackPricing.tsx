@@ -11,7 +11,7 @@ import {
   Receipt,
   Calendar,
 } from "lucide-react";
-import { WHATSAPP_LINK } from "@/constants";
+import { CUSTOM_EMAIL, WHATSAPP_LINK } from "@/constants";
 import type { ApiPlan, ApiTrack } from "../page";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -42,9 +42,14 @@ import { IconEye, IconEyeClosed } from "@tabler/icons-react";
 import { toast } from "sonner";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
+
 type BillingCycle = "monthly" | "quarterly" | "annually";
 
-const BILLING_OPTIONS: { value: BillingCycle; label: string; badge?: string }[] = [
+const BILLING_OPTIONS: {
+  value: BillingCycle;
+  label: string;
+  badge?: string;
+}[] = [
   { value: "monthly", label: "Monthly" },
   { value: "quarterly", label: "Quarterly", badge: "5% off" },
   { value: "annually", label: "Annually", badge: "10% off" },
@@ -64,7 +69,7 @@ const BILLING_DISCOUNTS: Record<BillingCycle, number> = {
 
 const generateRef = () =>
   `ZDT_${Date.now()}_${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
-const TRACK_ACCENTS = ["text-primary", "text-primary", "text-violet-600"];
+const TRACK_ACCENTS = ["text-primary", "text-primary", "text-primary"];
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 interface SelectedRow {
@@ -112,28 +117,48 @@ const PlanCard = ({
 }) => (
   <div
     className={`relative flex flex-col rounded-2xl p-8 transition-all duration-300 ${
-      plan.highlight
-        ? "border-2 border-primary bg-white shadow-2xl shadow-primary/10 scale-[1.02] z-10"
-        : "border border-slate-200 bg-white hover:border-slate-300 hover:shadow-lg"
+      plan.isCustom
+        ? "border-2 border-primary/20 bg-primary/10"
+        : plan.highlight
+          ? "border-2 border-primary bg-white shadow-2xl shadow-primary/10 scale-[1.02] z-10"
+          : "border border-slate-200 bg-white hover:border-slate-300 hover:shadow-lg"
     }`}
   >
-    {plan.highlight && (
+    {plan.highlight && !plan.isCustom && (
       <div className="absolute -top-4 left-1/2 -translate-x-1/2 whitespace-nowrap">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-1.5 text-xs font-bold text-white shadow-lg">
           <Star className="h-3 w-3 fill-white" /> Most Popular
         </span>
       </div>
     )}
+    {plan.isCustom && (
+      <div className="absolute -top-4 left-1/2 -translate-x-1/2 whitespace-nowrap">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-1.5 text-xs font-bold text-white shadow-lg">
+          Custom Engagement
+        </span>
+      </div>
+    )}
     <h3 className="text-base font-black tracking-wide text-slate-900 mb-1">
       {plan.name}
     </h3>
-    <div className="mb-1">
-      <span className={`text-3xl font-extrabold ${accentColor}`}>
-        ₦{plan.price.toLocaleString()}
-      </span>
-      <span className="text-sm text-slate-500 font-medium"> /month</span>
-    </div>
-    {plan.setupFee != null && (
+    {plan.isCustom ? (
+      <div className="mb-1">
+        <span className="text-2xl font-extrabold text-primary">
+          Custom Pricing
+        </span>
+        <p className="text-xs text-slate-500 font-medium mt-1">
+          Scoped per engagement
+        </p>
+      </div>
+    ) : (
+      <div className="mb-1">
+        <span className={`text-3xl font-extrabold ${accentColor}`}>
+          ₦{plan.price.toLocaleString()}
+        </span>
+        <span className="text-sm text-slate-500 font-medium"> /month</span>
+      </div>
+    )}
+    {!plan.isCustom && plan.setupFee != null && (
       <p className={`text-xs font-semibold mb-1 ${accentColor}`}>
         Setup fee: ₦{plan.setupFee.toLocaleString()} (one-time)
       </p>
@@ -150,7 +175,11 @@ const PlanCard = ({
         <li key={i} className="flex items-start gap-2.5 text-sm">
           <Check
             className={`h-4 w-4 shrink-0 mt-0.5 ${
-              plan.highlight ? accentColor : "text-primary"
+              plan.isCustom
+                ? "text-primary"
+                : plan.highlight
+                  ? accentColor
+                  : "text-primary"
             }`}
           />
           <span
@@ -168,26 +197,38 @@ const PlanCard = ({
     {plan.responseTime && (
       <p
         className={`text-xs font-medium mb-4 px-3 py-2 rounded-lg ${
-          plan.highlight
-            ? "bg-rose-50 text-primary"
-            : "bg-slate-50 text-slate-500"
+          plan.isCustom
+            ? "bg-primary/50 text-primary/70"
+            : plan.highlight
+              ? "bg-rose-50 text-primary"
+              : "bg-slate-50 text-slate-500"
         }`}
       >
         {plan.responseTime}
       </p>
     )}
     <div className="grid gap-2">
+      {plan.isCustom ? (
+        <Button asChild>
+          <a href={`mailto:${CUSTOM_EMAIL}`}>Request Custom Proposal</a>
+        </Button>
+      ) : (
+        <Button
+          variant={plan.highlight ? "default" : "black"}
+          onClick={() => onGetStarted(plan)}
+          className="w-full"
+        >
+          Get Started
+          {plan.highlight && (
+            <span className="text-[#ff6b6b] ml-1 font-black">↗</span>
+          )}
+        </Button>
+      )}
       <Button
-        variant={plan.highlight ? "default" : "black"}
-        onClick={() => onGetStarted(plan)}
-        className="w-full"
+        onClick={onChat}
+        variant="outline"
+        className="w-full dark:text-black"
       >
-        Get Started
-        {plan.highlight && (
-          <span className="text-[#ff6b6b] ml-1 font-black">↗</span>
-        )}
-      </Button>
-      <Button onClick={onChat} variant="outline" className="w-full">
         Chat with Us First
       </Button>
     </div>
@@ -207,7 +248,7 @@ const TrackSection = ({
   onChat: () => void;
 }) => (
   <section className="py-20">
-    <div className="max-w-6xl mx-auto px-6">
+    <div className="container">
       <div className="text-center mb-14">
         <TrackBadge label={track.label} colorClass={track.color} />
         <h2 className="mt-4 text-3xl md:text-4xl font-black text-slate-900 tracking-tight">
@@ -217,7 +258,7 @@ const TrackSection = ({
           {track.subtitle}
         </p>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-start">
+      <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-4 gap-6 items-start">
         {track.plans.map((plan) => (
           <PlanCard
             key={plan.id}
@@ -256,8 +297,9 @@ const BundleSection = ({
   if (!webTrack || !itTrack) return null;
 
   const bundleRows: BundleRow[] = webTrack.plans
+    .filter((p) => !p.isCustom)
     .map((webPlan, i) => {
-      const itPlan = itTrack.plans[i];
+      const itPlan = itTrack.plans.filter((p) => !p.isCustom)[i];
       if (!itPlan) return null;
       const monthlyTotal = webPlan.price + itPlan.price;
       const annualSaving = Math.round(monthlyTotal * 12 * 0.1);
@@ -301,7 +343,9 @@ const BundleSection = ({
                 <th className="py-4 px-6 text-left font-bold">
                   {itTrack.title}
                 </th>
-                <th className="py-4 px-6 text-left font-bold">Annual Saving (10%)</th>
+                <th className="py-4 px-6 text-left font-bold">
+                  Annual Saving (10%)
+                </th>
                 <th className="py-4 px-6 text-left font-bold">Monthly Total</th>
               </tr>
             </thead>
@@ -378,35 +422,56 @@ const MiniPlanCard = ({
   plan: ApiPlan;
   isSelected: boolean;
   onToggle: () => void;
-}) => (
-  <button
-    type="button"
-    onClick={onToggle}
-    className={cn(
-      "relative flex flex-col rounded-xl border p-3 text-left transition-all duration-200 w-full",
-      isSelected
-        ? "border-primary bg-primary/5 shadow-sm"
-        : "border-slate-200 hover:border-primary/40 hover:bg-slate-50/80 bg-white",
-    )}
-  >
-    {plan.highlight && (
-      <span className="text-[8px] font-bold text-primary mb-0.5 uppercase tracking-wide">
-        ★ Popular
+}) => {
+  if (plan.isCustom) {
+    return (
+      <a
+        href={`mailto:${CUSTOM_EMAIL}`}
+        className="relative flex flex-col rounded-xl border border-primary/20 bg-primary/10 p-3 text-left transition-all duration-200 w-full hover:bg-primary/20"
+      >
+        <span className="text-[8px] font-bold text-primary mb-0.5 uppercase tracking-wide">
+          Custom
+        </span>
+        <span className="font-bold text-sm leading-tight text-slate-900">
+          {plan.name}
+        </span>
+        <span className="text-primary font-bold text-xs mt-1">
+          Request Proposal
+        </span>
+      </a>
+    );
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      className={cn(
+        "relative flex flex-col rounded-xl border p-3 text-left dark:text-black transition-all duration-200 w-full",
+        isSelected
+          ? "border-primary bg-primary/5 dark:text-white shadow-sm"
+          : "border-slate-200 hover:border-primary/40 hover:bg-slate-50/80 bg-white dark:bg-gray-200",
+      )}
+    >
+      {plan.highlight && (
+        <span className="text-[8px] font-bold text-primary mb-0.5 uppercase tracking-wide">
+          ★ Popular
+        </span>
+      )}
+      <span className="font-bold text-sm leading-tight pr-5">{plan.name}</span>
+      <span className="text-primary font-bold text-sm mt-1">
+        <NairaIcon />
+        {plan.price.toLocaleString()}
+        <span className="text-slate-400 font-normal text-xs">/mo</span>
       </span>
-    )}
-    <span className="font-bold text-sm leading-tight pr-5">{plan.name}</span>
-    <span className="text-primary font-bold text-sm mt-1">
-      <NairaIcon />
-      {plan.price.toLocaleString()}
-      <span className="text-slate-400 font-normal text-xs">/mo</span>
-    </span>
-    {isSelected && (
-      <div className="absolute top-2 right-2 bg-primary rounded-full p-0.5">
-        <Check className="size-3 text-white" />
-      </div>
-    )}
-  </button>
-);
+      {isSelected && (
+        <div className="absolute top-2 right-2 bg-primary rounded-full p-0.5">
+          <Check className="size-3 text-white" />
+        </div>
+      )}
+    </button>
+  );
+};
 
 // ─── Plan Builder Sheet ───────────────────────────────────────────────────────
 const PlanBuilderSheet = ({
@@ -518,7 +583,7 @@ const PlanBuilderSheet = ({
       </div>
 
       {/* Sticky pricing footer */}
-      <div className="flex-none border-t bg-white px-6 pt-4 pb-6 space-y-3">
+      <div className="flex-none border-t bg-white dark:bg-gray-900 px-6 pt-4 pb-6 space-y-3">
         {selectedRows.length === 0 ? (
           <p className="text-sm text-slate-400 text-center py-1">
             Select a plan above to get started
@@ -528,7 +593,10 @@ const PlanBuilderSheet = ({
             {discountAmount > 0 && (
               <div className="flex items-center gap-1.5 text-amber-600 text-xs font-bold uppercase tracking-wide mb-2">
                 <Zap className="size-3 fill-amber-600" />
-                {BILLING_OPTIONS.find((o) => o.value === billingCycle)?.badge} discount active
+                {
+                  BILLING_OPTIONS.find((o) => o.value === billingCycle)?.badge
+                }{" "}
+                discount active
               </div>
             )}
             {selectedRows.map((row) => (
@@ -551,7 +619,8 @@ const PlanBuilderSheet = ({
               <div className="flex justify-between text-sm text-emerald-600 font-semibold">
                 <span className="flex items-center gap-1">
                   <Tag className="size-3.5" />{" "}
-                  {BILLING_OPTIONS.find((o) => o.value === billingCycle)?.label} discount
+                  {BILLING_OPTIONS.find((o) => o.value === billingCycle)?.label}{" "}
+                  discount
                 </span>
                 <span>−₦{discountAmount.toLocaleString()}</span>
               </div>
@@ -593,7 +662,8 @@ const PlanBuilderSheet = ({
         )}
         {billingCycle !== "monthly" && selectedRows.length > 0 && (
           <p className="text-xs text-center text-muted-foreground">
-            One-time {billingCycle === "quarterly" ? "3-month" : "annual"} payment · No auto-renewal
+            One-time {billingCycle === "quarterly" ? "3-month" : "annual"}{" "}
+            payment · No auto-renewal
           </p>
         )}
       </div>
@@ -751,12 +821,12 @@ const CheckoutDialog = ({
           <DialogDescription>
             {isLoggedIn
               ? "Review your selection and proceed to payment."
-              : "Sign in to your Care+ account to continue."}
+              : "Sign in to your Staxis account to continue."}
           </DialogDescription>
         </DialogHeader>
 
         {/* Order summary */}
-        <div className="rounded-xl border border-slate-100 bg-slate-50 px-4 py-3 space-y-1.5 text-sm">
+        <div className="rounded-xl border border-slate-100 bg-slate-50 dark:bg-gray-900 px-4 py-3 space-y-1.5 text-sm">
           {selectedRows.map((row) => (
             <div
               key={row.planId}
@@ -777,8 +847,8 @@ const CheckoutDialog = ({
             <div className="flex justify-between text-emerald-600 font-semibold">
               <span className="flex items-center gap-1">
                 <Tag className="size-3" />{" "}
-                {billingCycle === "quarterly" ? "Quarterly" : "Annual"} discount (
-                {billingCycle === "quarterly" ? "5%" : "10%"})
+                {billingCycle === "quarterly" ? "Quarterly" : "Annual"} discount
+                ({billingCycle === "quarterly" ? "5%" : "10%"})
               </span>
               <span>−₦{discountAmount.toLocaleString()}</span>
             </div>
@@ -800,7 +870,7 @@ const CheckoutDialog = ({
         {!isLoggedIn ? (
           <div className="space-y-4">
             <div className="flex items-center gap-3">
-              <div className="h-px flex-1 bg-slate-100" />
+              <div className="h-px flex-1 bg-slate-100 dark:bg-gray-800" />
               <span className="text-[11px] font-bold text-slate-400 uppercase tracking-widest">
                 Sign in to continue
               </span>
@@ -884,7 +954,7 @@ const CheckoutDialog = ({
               </p>
             </div>
 
-            <p className="text-xs text-slate-500 bg-slate-50 rounded-lg px-3 py-2.5 leading-relaxed">
+            <p className="text-xs text-slate-500 dark:text-muted-foreground bg-slate-50 dark:bg-gray-800 rounded-lg px-3 py-2.5 leading-relaxed">
               {billingCycle === "monthly"
                 ? "Recurring monthly subscription via Paystack. You may cancel anytime from your dashboard."
                 : billingCycle === "quarterly"
@@ -955,7 +1025,7 @@ const SuccessDialog = ({
           </div>
           <DialogTitle>Payment Successful!</DialogTitle>
           <DialogDescription>
-            Welcome, {data.name.split(" ")[0]}! Your Care+ journey starts now.
+            Welcome, {data.name.split(" ")[0]}! Your Staxis journey starts now.
           </DialogDescription>
         </DialogHeader>
 
@@ -963,7 +1033,7 @@ const SuccessDialog = ({
 
         {/* Details */}
         <div className="py-2 overflow-y-auto flex-1 space-y-2">
-          <div className="rounded-md border border-slate-100 bg-slate-50 p-4 space-y-3 text-xs">
+          <div className="rounded-md border border-slate-100 dark:border-slate-900 bg-slate-50 dark:bg-gray-800 p-4 space-y-3 text-xs">
             {rows.map(({ icon, label, value, mono }) => (
               <div
                 key={label}
@@ -975,7 +1045,7 @@ const SuccessDialog = ({
                 </div>
                 <span
                   className={cn(
-                    "text-slate-800 font-medium text-right",
+                    "text-slate-800 dark:text-white font-medium text-right",
                     mono && "text-xs break-all",
                   )}
                 >
@@ -988,17 +1058,17 @@ const SuccessDialog = ({
                 <CreditCard className="size-4 text-slate-400 shrink-0" />
                 Total Paid
               </div>
-              <span className="text-slate-900 font-black text-right">
+              <span className="text-slate-900 dark:text-white font-black text-right">
                 ₦{data.total.toLocaleString()}
                 <span className="font-normal text-slate-400">/mo</span>
               </span>
             </div>
           </div>
-          <div className="rounded-md bg-primary/5 border border-primary/10 px-4 py-3 text-sm text-muted-foreground leading-relaxed">
+          <div className="rounded-md bg-primary/5 dark:bg-primary/20 border border-primary/10 px-4 py-3 text-sm text-muted-foreground dark:text-white leading-relaxed">
             Next step:{" "}
             {data.isAuthenticated
               ? "Head to your dashboard to view your active subscription and services."
-              : "Create your Care+ account to access your dashboard and activate your subscription."}
+              : "Create your Staxis account to access your dashboard and activate your subscription."}
           </div>
 
           <div className="grid gap-2">
@@ -1009,7 +1079,7 @@ const SuccessDialog = ({
                 <a href="/register">Create Your Account →</a>
               )}
             </Button>
-            <Button variant="ghost" onClick={onClose} className="w-full">
+            <Button variant="secondary" onClick={onClose} className="w-full">
               Close
             </Button>
           </div>
@@ -1032,6 +1102,7 @@ export const MultiTrackPricing = ({ tracks }: { tracks: ApiTrack[] }) => {
   const goToWhatsApp = () => window.open(WHATSAPP_LINK, "_blank");
 
   const togglePlan = (trackId: string, plan: ApiPlan) => {
+    if (plan.isCustom) return; // custom plans are not selectable
     setSelectedPlansByTrack((prev) => {
       if (prev[trackId]?.id === plan.id) {
         const next = { ...prev };
@@ -1043,6 +1114,10 @@ export const MultiTrackPricing = ({ tracks }: { tracks: ApiTrack[] }) => {
   };
 
   const handleGetStarted = (track: ApiTrack, plan: ApiPlan) => {
+    if (plan.isCustom) {
+      window.location.href = `mailto:${CUSTOM_EMAIL}`;
+      return;
+    }
     setSelectedPlansByTrack({ [track.id]: plan });
     setBuilderOpen(true);
   };

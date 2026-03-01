@@ -4,6 +4,7 @@ import "./globals.css";
 import { Header } from "@/components/Header";
 import { Footer } from "@/components/Footer";
 import Head from "next/head";
+import Script from "next/script";
 import { Toaster } from "sonner";
 import { ThemeProvider } from "@/components/ThemeProvider";
 
@@ -14,7 +15,7 @@ const outfits = Outfit({
 
 export const metadata: Metadata = {
   title: {
-    default: "Zionstand Care+ | Zionstand Digital Technologies",
+    default: "Zionstand Staxis | Zionstand Digital Technologies",
     template: "%s | Zionstand Digital Technologies",
   },
   description:
@@ -29,14 +30,14 @@ export const metadata: Metadata = {
     "Tomiwa",
     "Adelae",
   ],
-  metadataBase: new URL("https://care.zionstand.com"), // Update to your actual domain
+  metadataBase: new URL("https://staxis.zionstand.com"), // Update to your actual domain
   authors: [{ name: "Zionstand Digital Technologies" }],
   openGraph: {
     type: "website",
     locale: "en_NG",
-    url: "https://care.zionstand.com",
+    url: "https://staxis.zionstand.com",
     siteName: "Zionstand Digital Technologies",
-    title: "Zionstand Care+ | Zionstand Digital Technologies",
+    title: "Zionstand Staxis | Zionstand Digital Technologies",
     description:
       "In a world where digital transformation is no longer optional, we empower organizations to thrive in the digital age. At ZDT, we transform complex technological challenges into seamless solutions that drive meaningful business outcomes. Partner with us to unlock your organization's full potential in the digital landscape.",
     images: [
@@ -70,16 +71,9 @@ export default function RootLayout({
     <html lang="en">
       <Head>
         <meta property="og:image" content="/assets/images/og-image.png" />
-        <meta property="og:image" content="/assets/images/og-image.png" />
         <meta
           name="viewport"
           content="width=device-width, initial-scale=1.0, user-scalable=no"
-        />
-        <meta
-          data-n-head="ssr"
-          data-hid="viewport"
-          name="viewport"
-          content="width=device-width, initial-scale=1, shrink-to-fit=no, maximum-scale=1"
         />
       </Head>
       <body className={`${outfits.className} antialiased`}>
@@ -92,6 +86,10 @@ export default function RootLayout({
           {children}
           <Toaster position="bottom-center" />
         </ThemeProvider>
+        <Script
+          src="https://cdn.jotfor.ms/agent/embedjs/019aacf3345079379037295422ca8896025f/embed.js"
+          strategy="afterInteractive"
+        />
       </body>
     </html>
   );

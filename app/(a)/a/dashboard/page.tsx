@@ -1,9 +1,29 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { IconCurrencyNaira, IconUsers, IconTicket, IconTrendingUp, IconAlertCircle } from "@tabler/icons-react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, ResponsiveContainer, Tooltip } from "recharts";
+import {
+  IconCurrencyNaira,
+  IconUsers,
+  IconTicket,
+  IconTrendingUp,
+  IconAlertCircle,
+} from "@tabler/icons-react";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import {
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+} from "recharts";
 import { PageHeader } from "@/components/PageHeader";
 import api from "@/lib/api";
 import { Loader } from "@/components/Loader";
@@ -26,7 +46,8 @@ const AdminOverview = () => {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    api.get("/admin/stats")
+    api
+      .get("/admin/stats")
       .then((res) => setStats(res.data))
       .catch(() => {})
       .finally(() => setLoading(false));
@@ -52,7 +73,10 @@ const AdminOverview = () => {
 
   return (
     <div className="space-y-4">
-      <PageHeader title="Overview" description="Manage your platform and subscribers" />
+      <PageHeader
+        title="Overview"
+        description="Manage your platform and subscribers"
+      />
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
         <OverviewCard
           title="Total Revenue"
@@ -82,16 +106,45 @@ const AdminOverview = () => {
           <Card>
             <CardHeader className="border-b">
               <CardTitle>Revenue Overview</CardTitle>
-              <CardDescription>Recent transactions (thousands NGN)</CardDescription>
+              <CardDescription>
+                Recent transactions (thousands NGN)
+              </CardDescription>
             </CardHeader>
             <CardContent className="h-[350px]">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chartData.length > 0 ? chartData : [{ month: "—", revenue: 0 }]}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                  <XAxis dataKey="month" axisLine={false} tickLine={false} tick={{ fill: "#94a3b8" }} />
-                  <YAxis axisLine={false} tickLine={false} tick={{ fill: "#94a3b8" }} />
-                  <Tooltip cursor={{ fill: "#f8fafc" }} contentStyle={{ borderRadius: "12px", border: "none" }} />
-                  <Bar dataKey="revenue" fill="#880808" radius={[4, 4, 0, 0]} barSize={50} />
+                <BarChart
+                  data={
+                    chartData.length > 0
+                      ? chartData
+                      : [{ month: "—", revenue: 0 }]
+                  }
+                >
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    vertical={false}
+                    stroke="#f1f5f9"
+                  />
+                  <XAxis
+                    dataKey="month"
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fill: "#94a3b8" }}
+                  />
+                  <YAxis
+                    axisLine={false}
+                    tickLine={false}
+                    tick={{ fill: "#94a3b8" }}
+                  />
+                  <Tooltip
+                    cursor={{ fill: "#f8fafc" }}
+                    contentStyle={{ borderRadius: "12px", border: "none" }}
+                  />
+                  <Bar
+                    dataKey="revenue"
+                    fill="#880808"
+                    radius={[4, 4, 0, 0]}
+                    barSize={50}
+                  />
                 </BarChart>
               </ResponsiveContainer>
             </CardContent>
@@ -105,21 +158,33 @@ const AdminOverview = () => {
             </CardHeader>
             <CardContent>
               {recentTx.length === 0 ? (
-                <p className="text-sm text-muted-foreground py-6 text-center">No transactions yet</p>
+                <p className="text-sm text-muted-foreground py-6 text-center">
+                  No transactions yet
+                </p>
               ) : (
                 recentTx.map((tx) => (
-                  <div key={tx.id} className="flex justify-between border-b last:border-0 py-4 items-start gap-4">
+                  <div
+                    key={tx.id}
+                    className="flex justify-between border-b last:border-0 py-4 items-start gap-4"
+                  >
                     <div className="flex gap-3">
                       <div className="mt-1.5 size-2 rounded-full bg-primary" />
                       <div>
                         <p className="text-sm font-bold">{tx.description}</p>
-                        <p className="text-xs text-muted-foreground">{tx.company.name}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {tx.company.name}
+                        </p>
                       </div>
                     </div>
                     <div className="text-right shrink-0">
-                      <p className="text-sm font-bold">₦{tx.amount.toLocaleString()}</p>
+                      <p className="text-sm font-bold">
+                        ₦{tx.amount.toLocaleString()}
+                      </p>
                       <span className="text-xs text-slate-300">
-                        {new Date(tx.date).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
+                        {new Date(tx.date).toLocaleDateString("en-GB", {
+                          day: "numeric",
+                          month: "short",
+                        })}
                       </span>
                     </div>
                   </div>
@@ -140,9 +205,15 @@ const OverviewCard = ({ title, value, sub, subColor, icon }: any) => (
         <p className="text-sm font-medium text-muted-foreground">{title}</p>
         {icon}
       </div>
-      <h3 className="text-2xl font-bold text-slate-900 mb-1">{value}</h3>
-      <div className={"flex items-center gap-1 text-xs font-medium " + subColor}>
-        {subColor === "text-emerald-500" && <IconTrendingUp className="size-3" />}
+      <h3 className="text-2xl font-bold text-slate-900 dark:text-white mb-1">
+        {value}
+      </h3>
+      <div
+        className={"flex items-center gap-1 text-xs font-medium " + subColor}
+      >
+        {subColor === "text-emerald-500" && (
+          <IconTrendingUp className="size-3" />
+        )}
         {sub}
       </div>
     </CardContent>

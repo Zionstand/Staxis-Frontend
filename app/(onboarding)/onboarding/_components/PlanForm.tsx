@@ -20,7 +20,11 @@ import { useAuth } from "@/store/useAuth";
 import { usePaystackPayment } from "react-paystack";
 import { env } from "@/lib/env";
 
-const BILLING_OPTIONS: { value: BillingCycle; label: string; badge?: string }[] = [
+const BILLING_OPTIONS: {
+  value: BillingCycle;
+  label: string;
+  badge?: string;
+}[] = [
   { value: "monthly", label: "Monthly" },
   { value: "quarterly", label: "Quarterly", badge: "5% off" },
   { value: "annually", label: "Annually", badge: "10% off" },
@@ -41,6 +45,8 @@ const BILLING_DISCOUNTS: Record<BillingCycle, number> = {
 const generateRef = () =>
   `REF_${Date.now()}_${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
 
+const CUSTOM_EMAIL = "proposals@zionstand.com";
+
 interface ApiPlan {
   id: string;
   name: string;
@@ -49,6 +55,7 @@ interface ApiPlan {
   forLabel: string;
   features: string[];
   highlight: boolean;
+  isCustom: boolean;
   responseTime: string;
   paystackMonthlyId?: string;
 }
@@ -75,7 +82,9 @@ export const PlanForm = ({
   const [activeTrackIndex, setActiveTrackIndex] = useState(0);
   const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
   // trackId → planId
-  const [selectedPlans, setSelectedPlans] = useState<Record<string, string>>({});
+  const [selectedPlans, setSelectedPlans] = useState<Record<string, string>>(
+    {},
+  );
   const [pending, setPending] = useState(false);
   const [paystackRef, setPaystackRef] = useState(generateRef);
 
@@ -158,7 +167,9 @@ export const PlanForm = ({
       toast.success("Payment successful! Welcome aboard.");
       onFinish();
     } catch (error: any) {
-      toast.error(error?.response?.data?.message || "Payment verification failed");
+      toast.error(
+        error?.response?.data?.message || "Payment verification failed",
+      );
     } finally {
       setPending(false);
     }
@@ -188,7 +199,9 @@ export const PlanForm = ({
       });
     } catch (error: any) {
       setPending(false);
-      toast.error(error?.response?.data?.message || "Failed to save plan selection");
+      toast.error(
+        error?.response?.data?.message || "Failed to save plan selection",
+      );
     }
   };
 
@@ -265,13 +278,73 @@ export const PlanForm = ({
             <CardHeader>
               <CardTitle className="flex items-center justify-start gap-2">
                 {activeTrack.title}
-                <Badge className={cn(activeTrack.color)}>{activeTrack.label}</Badge>
+                <Badge className={cn(activeTrack.color)}>
+                  {activeTrack.label}
+                </Badge>
               </CardTitle>
               <CardDescription>{activeTrack.subtitle}</CardDescription>
             </CardHeader>
-            <CardContent className="grid grid-cols-1 md:grid-cols-3 gap-2">
+            <CardContent className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-4 gap-2">
               {activeTrack.plans.map((plan) => {
                 const isSelected = selectedPlans[activeTrack.id] === plan.id;
+
+                if (plan.isCustom) {
+                  return (
+                    <Card
+                      key={plan.id}
+                      className="relative border-primary/20 bg-violet-50/30 dark:bg-primary/30"
+                    >
+                      <CardHeader className="border-b">
+                        <div className="flex justify-between items-start">
+                          <CardTitle className="text-base">
+                            {plan.name}
+                          </CardTitle>
+                          <Badge className="bg-primary/10 text-primary text-[10px] border border-primary/20 font-semibold">
+                            Custom
+                          </Badge>
+                        </div>
+                        <CardDescription className="text-xs">
+                          {plan.forLabel}
+                        </CardDescription>
+                      </CardHeader>
+                      <CardContent className="flex-1 flex flex-col">
+                        <div className="mb-6">
+                          <p className="text-lg font-bold text-primary">
+                            Custom Pricing
+                          </p>
+                          <p className="text-xs text-slate-500 dark:text-white mt-1">
+                            Scoped per engagement
+                          </p>
+                          {plan.responseTime && (
+                            <p className="text-[10px] text-slate-500 mt-2 font-medium">
+                              {plan.responseTime}
+                            </p>
+                          )}
+                        </div>
+                        <div className="space-y-3 mb-8">
+                          <p className="text-[10px] font-black text-slate-300 uppercase tracking-widest">
+                            Included Features
+                          </p>
+                          {plan.features.map((f, i) => (
+                            <div
+                              key={i}
+                              className="flex gap-2 text-xs dark:text-white text-slate-600 font-medium leading-tight"
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5 text-primary shrink-0" />
+                              {f}
+                            </div>
+                          ))}
+                        </div>
+                        <Button asChild>
+                          <a href={`mailto:${CUSTOM_EMAIL}`}>
+                            Request Custom Proposal
+                          </a>
+                        </Button>
+                      </CardContent>
+                    </Card>
+                  );
+                }
+
                 return (
                   <Card
                     key={plan.id}
@@ -298,9 +371,11 @@ export const PlanForm = ({
                     </CardHeader>
                     <CardContent className="flex-1 flex flex-col">
                       <div className="mb-6">
-                        <h3 className="text-2xl font-bold text-slate-900">
+                        <h3 className="text-2xl font-bold text-slate-900 dark:text-white">
                           ₦{plan.price.toLocaleString()}
-                          <span className="text-sm font-normal text-slate-400">/mo</span>
+                          <span className="text-sm font-normal text-slate-400">
+                            /mo
+                          </span>
                         </h3>
                         {plan.setupFee && (
                           <p className="text-xs font-bold text-rose-600 mt-1 italic">
@@ -308,7 +383,7 @@ export const PlanForm = ({
                           </p>
                         )}
                         {plan.responseTime && (
-                          <p className="text-[10px] text-slate-500 mt-2 font-medium">
+                          <p className="text-[10px] text-slate-500 dark:text-muted-foreground mt-2 font-medium">
                             {plan.responseTime}
                           </p>
                         )}
@@ -320,9 +395,9 @@ export const PlanForm = ({
                         {plan.features.map((f, i) => (
                           <div
                             key={i}
-                            className="flex gap-2 text-xs text-slate-600 font-medium leading-tight"
+                            className="flex gap-2 text-xs text-slate-600 dark:text-white font-medium leading-tight"
                           >
-                            <CheckCircle2 className="w-3.5 h-3.5 text-[#880808] shrink-0" />
+                            <CheckCircle2 className="w-3.5 h-3.5 text-primary shrink-0" />
                             {f}
                           </div>
                         ))}
@@ -350,8 +425,8 @@ export const PlanForm = ({
         )}
         {billingCycle !== "monthly" && selectedPlanIds.length > 0 && (
           <p className="text-xs text-center text-slate-500 font-medium mt-3">
-            One-time {billingCycle === "quarterly" ? "3-month" : "annual"} payment
-            — no auto-renewal
+            One-time {billingCycle === "quarterly" ? "3-month" : "annual"}{" "}
+            payment — no auto-renewal
           </p>
         )}
 

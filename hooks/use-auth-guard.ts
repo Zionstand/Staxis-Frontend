@@ -19,6 +19,8 @@ export function useAuthGuard() {
     }
 
     const isAdminArea = pathname.startsWith("/a");
+    // Paths accessible by both admins and clients
+    const isSharedPath = pathname.startsWith("/settings");
 
     // Client trying to access admin area
     if (isAdminArea && user.role !== "ADMIN") {
@@ -26,8 +28,8 @@ export function useAuthGuard() {
       return;
     }
 
-    // Admin trying to access client area
-    if (!isAdminArea && user.role === "ADMIN") {
+    // Admin trying to access client area (shared paths are exempt)
+    if (!isAdminArea && !isSharedPath && user.role === "ADMIN") {
       router.push("/a/dashboard");
     }
   }, [user, _hasHydrated, router, pathname]);

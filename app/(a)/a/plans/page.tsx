@@ -45,6 +45,7 @@ interface ApiPlan {
   highlight: boolean;
   responseTime: string;
   paystackMonthlyId?: string | null;
+  isCustom: boolean;
   order: number;
   isActive: boolean;
 }
@@ -158,6 +159,7 @@ const blankPlan = () => ({
   forLabel: "",
   features: "",
   highlight: false,
+  isCustom: false,
   responseTime: "",
   paystackMonthlyId: "",
   order: 0,
@@ -273,6 +275,7 @@ export default function AdminPlansPage() {
       forLabel: plan.forLabel,
       features: plan.features.join("\n"),
       highlight: plan.highlight,
+      isCustom: plan.isCustom ?? false,
       responseTime: plan.responseTime ?? "",
       paystackMonthlyId: plan.paystackMonthlyId ?? "",
       order: plan.order,
@@ -285,7 +288,7 @@ export default function AdminPlansPage() {
     try {
       const payload = {
         name: planForm.name,
-        price: Number(planForm.price),
+        price: planForm.isCustom ? 0 : Number(planForm.price),
         setupFee:
           planForm.setupFee !== "" ? Number(planForm.setupFee) : undefined,
         forLabel: planForm.forLabel,
@@ -294,8 +297,11 @@ export default function AdminPlansPage() {
           .map((f) => f.trim())
           .filter(Boolean),
         highlight: planForm.highlight,
+        isCustom: planForm.isCustom,
         responseTime: planForm.responseTime || "",
-        paystackMonthlyId: planForm.paystackMonthlyId || undefined,
+        paystackMonthlyId: planForm.isCustom
+          ? undefined
+          : planForm.paystackMonthlyId || undefined,
         order: Number(planForm.order),
       };
 
@@ -416,17 +422,29 @@ export default function AdminPlansPage() {
                       >
                         <div className="flex items-center gap-3">
                           <div>
-                            <p className="font-semibold text-sm">
-                              {plan.name}{" "}
+                            <p className="font-semibold text-sm flex items-center gap-1.5 flex-wrap">
+                              {plan.name}
                               {plan.highlight && (
                                 <Badge className="bg-amber-100 text-amber-700 border-none text-[10px]">
                                   Popular
                                 </Badge>
                               )}
+                              {plan.isCustom && (
+                                <Badge className="bg-violet-100 text-violet-700 border-none text-[10px]">
+                                  Custom
+                                </Badge>
+                              )}
                             </p>
                             <p className="text-xs text-muted-foreground">
-                              <NairaIcon />
-                              {plan.price.toLocaleString()}/mo ·{" "}
+                              {plan.isCustom ? (
+                                "Custom pricing — scoped per engagement"
+                              ) : (
+                                <>
+                                  <NairaIcon />
+                                  {plan.price.toLocaleString()}/mo
+                                </>
+                              )}
+                              {" · "}
                               {plan.features.length} features
                             </p>
                           </div>
@@ -577,17 +595,43 @@ export default function AdminPlansPage() {
                 placeholder="e.g. STARTER"
               />
             </Field>
+            {/* Custom pricing toggle */}
+            <div className="flex items-center gap-2 p-3 rounded-lg border border-primary/20 bg-primary/10">
+              <Checkbox
+                id="isCustom"
+                checked={planForm.isCustom}
+                onCheckedChange={(v) =>
+                  setPlanForm((p) => ({ ...p, isCustom: !!v }))
+                }
+              />
+              <Label
+                htmlFor="isCustom"
+                className="text-sm flex flex-col items-start gap-0 cursor-pointer"
+              >
+                <span className="font-semibold text-primary">
+                  Custom pricing
+                </span>
+                <span className="text-slate-500 dark:text-muted-foreground">
+                  No fixed price, shows &quot;Request Custom Proposal&quot;
+                  button
+                </span>
+              </Label>
+            </div>
+
             <div className="grid grid-cols-2 gap-4">
               <Field label="Monthly Price (₦)">
                 <Input
                   type="number"
-                  value={planForm.price}
+                  disabled={planForm.isCustom}
+                  value={planForm.isCustom ? "" : planForm.price}
                   onChange={(e) =>
                     setPlanForm((p) => ({
                       ...p,
                       price: Number(e.target.value),
                     }))
                   }
+                  placeholder={planForm.isCustom ? "N/A — custom plan" : ""}
+                  className={planForm.isCustom ? "opacity-40" : ""}
                 />
               </Field>
               <Field label="Setup Fee (₦) — optional">

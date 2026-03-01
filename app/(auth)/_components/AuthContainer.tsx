@@ -21,7 +21,7 @@ export const AuthContainer = () => {
           <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center font-bold text-xl">
             <SmallLogo />
           </div>
-          <span className="text-2xl font-bold">Care+</span>
+          <span className="text-2xl font-bold">Staxis</span>
         </Link>
         <p className="text-slate-500 text-sm">
           Sign in to your account or create a new one

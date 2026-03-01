@@ -35,6 +35,7 @@ export interface ApiPlan {
   forLabel: string;
   features: string[];
   highlight: boolean;
+  isCustom: boolean;
   responseTime: string;
   paystackMonthlyId?: string | null;
   order: number;
@@ -55,7 +56,10 @@ const page = () => {
   const [tracks, setTracks] = useState<ApiTrack[]>([]);
 
   useEffect(() => {
-    api.get("/plans").then((res) => setTracks(res.data)).catch(() => {});
+    api
+      .get("/plans")
+      .then((res) => setTracks(res.data))
+      .catch(() => {});
   }, []);
 
   return (
@@ -65,7 +69,7 @@ const page = () => {
       <SolutionGrid tracks={tracks} />
       <AISection />
       <MultiTrackPricing tracks={tracks} />
-      <CustomPlanBuilder tracks={tracks} />
+      {/* <CustomPlanBuilder tracks={tracks} /> */}
       <BuildAndProtect />
       <Commitments />
       <OnboardingSteps />

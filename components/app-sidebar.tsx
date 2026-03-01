@@ -44,7 +44,7 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
               <a href="/">
                 <SmallLogo size="h-10" />
                 <div className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-bold uppercase">Care+</span>
+                  <span className="truncate font-bold uppercase">Staxis</span>
                   <span className="truncate text-xs text-muted-foreground">
                     {user?.role === "ADMINISTRATOR"
                       ? "Administrator"

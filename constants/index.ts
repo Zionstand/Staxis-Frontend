@@ -274,3 +274,5 @@ export const industries = [
   "Transportation",
   "Other",
 ];
+
+export const CUSTOM_EMAIL = "proposals@zionstand.com";

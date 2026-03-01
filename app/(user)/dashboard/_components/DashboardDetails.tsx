@@ -180,9 +180,9 @@ export const DashboardDetails = ({
                     value="Real-time system health tracking"
                   />
                 </div>
-                <div className="bg-blue-50/50 border border-blue-100 p-4 rounded-xl flex gap-3">
+                <div className="bg-blue-50/50 dark:bg-blue-950/50 border border-blue-100 dark:border-blue-950 p-4 rounded-xl flex gap-3">
                   <AlertCircle className="w-5 h-5 text-blue-500 shrink-0" />
-                  <p className="text-xs text-blue-800 leading-relaxed">
+                  <p className="text-xs text-blue-800 dark:text-blue-50 leading-relaxed">
                     <span className="font-bold">Note:</span> If we fail to meet
                     our SLA commitments, you may be eligible for service
                     credits.
