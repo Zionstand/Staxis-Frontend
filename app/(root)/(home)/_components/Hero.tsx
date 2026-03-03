@@ -9,6 +9,7 @@ import {
   ArrowRight,
 } from "lucide-react";
 import { WHATSAPP_LINK } from "@/constants";
+import Link from "next/link";
 
 export const Hero = () => {
   return (
@@ -42,24 +43,24 @@ export const Hero = () => {
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
             </span>
-            Zionstand Digital Technologies — Staxis
+            Digital Operations & Infrastructure Assurance
           </Badge>
         </div>
 
-        <h1 className="text-4xl md:text-7xl font-bold tracking-tight text-white mb-6">
-          Beyond Building. <br />
-          <span className="text-red-600">Total Performance.</span>
+        <h1 className="text-4xl md:text-6xl font-bold tracking-tight text-white mb-6">
+          Digital Infrastructure <br />
+          <span className="text-red-600">Should Never Be Your Weak Point</span>
         </h1>
 
         <p className="max-w-2xl mx-auto text-[#c9a0a0] text-lg md:text-xl mb-10 leading-relaxed">
-          STAXIS is ZDT's managed IT infrastructure and digital operations
-          service — built for businesses that need enterprise-grade technology
+          STAXIS by ZDT is a managed IT infrastructure and digital operations
+          service built for businesses that need enterprise-grade technology
           management without the cost of building an in-house team.
         </p>
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-2 mb-10">
           <Button size="lg" className="w-full md:w-auto">
-            View Plans <ArrowRight />
+            Book Free Infrastructure Assessment
           </Button>
           <Button
             size="lg"
@@ -67,9 +68,7 @@ export const Hero = () => {
             variant="outline"
             className="border-[#3d1010] bg-[#1a0505]/60 text-white hover:bg-[#2a0808] backdrop-blur-sm w-full md:w-auto hover:text-white transition-colors"
           >
-            <a target="_blank" href={WHATSAPP_LINK}>
-              <MessageCircle /> Chat on WhatsApp
-            </a>
+            <Link href="">View Prices</Link>
           </Button>
         </div>
 

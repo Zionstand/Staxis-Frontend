@@ -16,7 +16,7 @@ export const AuthContainer = () => {
       <CardHeader className="flex flex-col items-center pt-4">
         <Link
           href="/"
-          className="flex items-center hover:text-primary text-slate-900 mb-4"
+          className="flex items-center hover:text-primary text-slate-900 dark:text-white mb-4"
         >
           <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center font-bold text-xl">
             <SmallLogo />

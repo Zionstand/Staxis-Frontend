@@ -67,7 +67,7 @@ const page = () => {
       <Hero />
       <AwarenessSection />
       <SolutionGrid tracks={tracks} />
-      <AISection />
+      {/* <AISection /> */}
       <MultiTrackPricing tracks={tracks} />
       {/* <CustomPlanBuilder tracks={tracks} /> */}
       <BuildAndProtect />

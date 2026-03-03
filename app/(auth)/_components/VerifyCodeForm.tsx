@@ -109,7 +109,7 @@ export function VerifyCodeForm({ email }: Props) {
         <div className="space-y-3 text-center">
           <Link
             href="/"
-            className="flex items-center justify-center hover:text-primary text-slate-900 mb-4"
+            className="flex items-center justify-center hover:text-primary text-slate-900 dark:text-white mb-4"
           >
             <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center font-bold text-xl">
               <SmallLogo />

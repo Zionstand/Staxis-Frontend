@@ -1,103 +1,99 @@
 import {
-  Globe,
-  Settings,
-  BarChart3,
-  CheckCircle2,
-  ArrowRight,
-} from "lucide-react";
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Badge } from "../../../../components/ui/badge";
-import { Button } from "../../../../components/ui/button";
 import type { ApiTrack } from "../page";
 
-const TRACK_ICONS = [
-  <Globe key="globe" className="w-6 h-6" />,
-  <Settings key="settings" className="w-6 h-6" />,
-  <BarChart3 key="bar" className="w-6 h-6" />,
+const PILLARS = [
+  {
+    label: "PILLAR 1",
+    title: "STAXIS Infrastructure",
+    description:
+      "The operational foundation. We manage the technology systems your business depends on — ensuring they are secure, available, performant, and properly governed. This is the layer that prevents incidents before they happen.",
+  },
+  {
+    label: "PILLAR 2",
+    title: "STAXIS Intelligence",
+    description:
+      "The strategic layer above infrastructure. We connect your data sources, build your analytics infrastructure, and deliver monthly intelligence that your leadership team can act on.",
+  },
 ];
 
-// Skeleton card shown while API data loads
-const SkeletonCard = () => (
-  <div className="flex flex-col p-8 rounded-[2rem] border border-slate-100 bg-slate-50/50 animate-pulse">
-    <div className="w-14 h-14 rounded-2xl bg-slate-200 mb-6" />
-    <div className="h-6 bg-slate-200 rounded w-3/4 mb-3" />
-    <div className="h-4 bg-slate-200 rounded w-full mb-1" />
-    <div className="h-4 bg-slate-200 rounded w-5/6 mb-8" />
-    <div className="h-px bg-slate-200 mb-6" />
-    {[...Array(6)].map((_, i) => (
-      <div key={i} className="h-4 bg-slate-200 rounded w-full mb-3" />
-    ))}
+const ServiceCardSkeleton = () => (
+  <div className="bg-slate-100 rounded-xl p-6 border border-slate-200 animate-pulse">
+    <div className="h-5 bg-slate-200 rounded w-2/3 mb-3" />
+    <div className="h-3 bg-slate-200 rounded w-full mb-1" />
+    <div className="h-3 bg-slate-200 rounded w-4/5" />
   </div>
 );
 
-export const SolutionGrid = ({ tracks }: { tracks: ApiTrack[] }) => (
-  <section id="services" className="py-24 bg-white text-slate-900">
-    <div className="container mx-auto px-4">
-      <div className="text-center mb-16">
-        <Badge
-          variant="outline"
-          className="bg-primary/5 text-primary border-primary/20 mb-4 px-4 py-1"
-        >
-          SERVICE TRACKS
-        </Badge>
-        <h2 className="text-4xl md:text-6xl font-bold mb-6 tracking-tight text-slate-900">
-          Comprehensive <span className="text-primary">Digital Management</span>
-        </h2>
-        <p className="text-slate-500 max-w-2xl mx-auto text-lg leading-relaxed">
-          Select the track that best fits your business operation needs. Expert
-          support for every layer of your digital stack.
-        </p>
+export const SolutionGrid = ({ tracks }: { tracks: ApiTrack[] }) => {
+  const pillar1Tracks = tracks.slice(0, 2);
+  const pillar2Tracks = tracks.slice(2, 4);
+  const trackGroups = [pillar1Tracks, pillar2Tracks];
+  const isLoading = tracks.length === 0;
+
+  return (
+    <section id="services" className="py-16 bg-slate-50 text-black md:py-24">
+      <div className="container mx-auto px-4">
+        <div className="text-center mb-8">
+          <Badge
+            variant="outline"
+            className="bg-primary/5 text-primary border-primary/20 mb-4 px-4 py-1"
+          >
+            The STAXIS Architecture
+          </Badge>
+          <h2 className="text-4xl md:text-6xl font-bold mb-6 tracking-tight">
+            Two pillars. <span className="text-primary">Four services.</span>{" "}
+            One platform.
+          </h2>
+          <p className="text-muted-foreground max-w-2xl mx-auto text-lg leading-relaxed">
+            STAXIS is structured in two layers — an Infrastructure Layer that
+            keeps your systems operational, secured, and governed, and an
+            Intelligence Layer that turns your operational data into business
+            decisions.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {PILLARS.map((pillar, i) => (
+            <Card key={pillar.label}>
+              <CardHeader className="border-b">
+                <p className="text-[9px] font-semibold tracking-[0.2em] text-primary uppercase">
+                  {pillar.label}
+                </p>
+                <CardTitle>{pillar.title}</CardTitle>
+                <CardDescription>{pillar.description}</CardDescription>
+              </CardHeader>
+
+              <CardContent className="space-y-4">
+                {isLoading ? (
+                  <>
+                    <ServiceCardSkeleton />
+                    <ServiceCardSkeleton />
+                  </>
+                ) : (
+                  trackGroups[i].map((track) => (
+                    <div
+                      key={track.id}
+                      className="bg-slate-50 dark:bg-slate-950 rounded-xl p-6 border border-slate-200 dark:border-slate-700 hover:border-primary/20 hover:bg-white hover:shadow-sm transition-all duration-300"
+                    >
+                      <h4 className="font-bold mb-2">{track.title}</h4>
+                      <p className="text-muted-foreground text-sm leading-relaxed">
+                        {track.subtitle}
+                      </p>
+                    </div>
+                  ))
+                )}
+              </CardContent>
+            </Card>
+          ))}
+        </div>
       </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 max-w-7xl mx-auto">
-        {tracks.length === 0
-          ? [...Array(3)].map((_, i) => <SkeletonCard key={i} />)
-          : tracks.map((track, i) => (
-              <div
-                key={track.id}
-                className="flex flex-col p-8 rounded-[2rem] border border-slate-100 bg-slate-50/50 hover:bg-white hover:border-primary/20 hover:shadow-[0_20px_50px_rgba(136,8,8,0.08)] transition-all duration-500 group relative"
-              >
-                <div className="mb-8">
-                  <div className="w-14 h-14 rounded-2xl bg-white flex items-center justify-center mb-6 text-primary border border-slate-100 shadow-sm group-hover:bg-primary group-hover:text-white group-hover:border-primary transition-all duration-300">
-                    {TRACK_ICONS[i] ?? <Globe className="w-6 h-6" />}
-                  </div>
-                  <h3 className="text-2xl font-bold mb-4 text-slate-900 group-hover:text-primary transition-colors">
-                    {track.title}
-                  </h3>
-                  <p className="text-slate-500 text-sm leading-relaxed">
-                    {track.subtitle}
-                  </p>
-                </div>
-
-                <div className="flex-grow">
-                  <div className="h-px w-full bg-slate-200 mb-6" />
-                  <ul className="space-y-4 mb-10">
-                    {(track.plans[0]?.features ?? [])
-                      .slice(0, 6)
-                      .map((item, idx) => (
-                        <li
-                          key={idx}
-                          className="flex items-start gap-3 text-sm text-slate-600"
-                        >
-                          <CheckCircle2 className="w-4 h-4 text-primary shrink-0 mt-0.5" />
-                          <span className="group-hover:text-slate-900 transition-colors">
-                            {item}
-                          </span>
-                        </li>
-                      ))}
-                  </ul>
-                </div>
-
-                <Button
-                  className="w-full h-12 bg-slate-900 hover:bg-primary text-white font-bold rounded-xl transition-all duration-300 shadow-md hover:shadow-primary/20"
-                  asChild
-                >
-                  <a href="#pricing">
-                    Explore Plans <ArrowRight className="ml-2 w-4 h-4" />
-                  </a>
-                </Button>
-              </div>
-            ))}
-      </div>
-    </div>
-  </section>
-);
+    </section>
+  );
+};

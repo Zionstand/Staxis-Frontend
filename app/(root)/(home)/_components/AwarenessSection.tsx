@@ -3,35 +3,51 @@ import { AlertTriangle, ShieldAlert, ZapOff, Settings2 } from "lucide-react";
 
 const problems = [
   {
-    title: "Website Downtime",
+    title: "Unmanaged Business IT",
     description:
-      "Every minute your site is down, you're losing customers, revenue, and trust. Most businesses don't even know their site is offline until clients complain.",
-    stat: "₦2M+",
-    statDesc: "avg. annual loss from downtime",
+      "Microsoft 365 environments running with default configurations, shared admin credentials, no security baseline, and no governance. A breach waiting to happen.",
+    // stat: "₦2M+",
+    // statDesc: "avg. annual loss from downtime",
     icon: <AlertTriangle className="text-red-500 h-6 w-6" />,
   },
   {
-    title: "Security Vulnerabilities",
+    title: "Unmonitored Digital Infrastructure",
     description:
-      "Unpatched plugins, weak passwords, and outdated themes are an open invitation for hackers. A single breach can wipe out years of work overnight.",
-    stat: "43%",
-    statDesc: "of attacks target small businesses",
+      "Business systems exposed to automated threats, running on outdated software, with backups that have never been tested for restoration. Continuity is an assumption, not a guarantee.",
+    // stat: "43%",
+    // statDesc: "of attacks target small businesses",
     icon: <ShieldAlert className="text-red-500 h-6 w-6" />,
   },
   {
-    title: "Slow Site Speed",
+    title: "Data Collected, Never Used",
     description:
-      "A 1-second delay causes a 7% drop in conversions. Slow websites rank lower on Google and push away impatient users before they even see your offer.",
-    stat: "53%",
-    statDesc: "of users abandon sites > 3s load",
+      "Analytics platforms installed, CRM data accumulating, business intelligence tools connected — all generating data that nobody reads, interprets, or acts on.",
+    // stat: "53%",
+    // statDesc: "of users abandon sites > 3s load",
     icon: <ZapOff className="text-red-500 h-6 w-6" />,
   },
   {
-    title: "No Ongoing Maintenance",
+    title: "The Real Cost of Doing Nothing",
     description:
-      "Websites aren't set-and-forget. Without regular updates, backups, and audits, your digital asset deteriorates — quietly, invisibly, expensively.",
-    stat: "60%",
-    statDesc: "of hacked sites had no maintenance plan",
+      "A single security incident costs more than 12 months of STAXIS. Unplanned downtime, data loss, regulatory penalties, and reputational damage are the cost of unmanaged infrastructure.",
+    // stat: "60%",
+    // statDesc: "of hacked sites had no maintenance plan",
+    icon: <Settings2 className="text-red-500 h-6 w-6" />,
+  },
+  {
+    title: "The Hiring Problem",
+    description:
+      "A mid-level IT Manager in Lagos costs ₦400k–₦700k/month before benefits. A Data Analyst costs ₦200k–₦400k. That is ₦600k–₦1.1M monthly — without tooling, management overhead, or coverage gaps.",
+    // stat: "60%",
+    // statDesc: "of hacked sites had no maintenance plan",
+    icon: <Settings2 className="text-red-500 h-6 w-6" />,
+  },
+  {
+    title: "STAXIS Changes the Equation",
+    description:
+      "Starting at ₦55,000/month, STAXIS delivers the full capability of an IT operations and data intelligence function — with ZDT's team, tooling, and SLA framework behind every commitment.",
+    // stat: "60%",
+    // statDesc: "of hacked sites had no maintenance plan",
     icon: <Settings2 className="text-red-500 h-6 w-6" />,
   },
 ];
@@ -41,27 +57,26 @@ export const AwarenessSection = () => {
     <section className="py-16 md:py-24 bg-white">
       <div className="container">
         {/* Header Section */}
-        <div className="text-center max-w-3xl mx-auto mb-10">
+        <div className="text-center mx-auto mb-10">
           <Badge
             variant="outline"
-            className="text-red-500 border-red-200 bg-red-50 mb-4 px-4 py-1"
+            className="text-red-500 uppercase border-red-200 bg-red-50 mb-4 px-4 py-1"
           >
-            <AlertTriangle className="w-3 h-3 mr-2" />
-            IS YOUR WEBSITE AT RISK?
+            <AlertTriangle className="w-3 h-3" />
+            The problem we solve
           </Badge>
           <h2 className="text-3xl md:text-5xl font-bold text-slate-900 mb-6 tracking-tight">
-            Your Website Is Silently{" "}
+            Organizations are running enterprise-grade systems{" "}
             <span className="text-red-500 underline decoration-red-200 decoration-wavy underline-offset-8">
-              Losing
+              without
             </span>{" "}
             <br />
-            <span className="text-red-500">You Business</span>
+            <span className="text-red-500"> enterprise-grade management</span>
           </h2>
           <p className="text-slate-500 text-lg">
-            Most business owners only find out something is wrong when a client
-            calls to say the website is down — or worse, when a hacker has
-            already done the damage. And most have no idea what their data is
-            telling them. Don't wait for a crisis.
+            The technology your business depends on your cloud infrastructure,
+            your business email, your data is accumulating risk every day it
+            goes unmanaged. STAXIS exists to close that gap.
           </p>
         </div>
 
@@ -83,14 +98,14 @@ export const AwarenessSection = () => {
                   <p className="text-slate-600 leading-relaxed mb-6">
                     {item.description}
                   </p>
-                  <div className="flex items-baseline gap-2">
+                  {/* <div className="flex items-baseline gap-2">
                     <span className="text-2xl font-bold text-red-600">
                       {item.stat}
                     </span>
                     <span className="text-sm text-slate-400 font-medium">
                       {item.statDesc}
                     </span>
-                  </div>
+                  </div> */}
                 </div>
               </div>
             </div>
