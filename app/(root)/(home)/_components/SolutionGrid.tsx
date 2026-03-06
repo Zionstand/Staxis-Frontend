@@ -13,7 +13,7 @@ const PILLARS = [
     label: "PILLAR 1",
     title: "STAXIS Infrastructure",
     description:
-      "The operational foundation. We manage the technology systems your business depends on — ensuring they are secure, available, performant, and properly governed. This is the layer that prevents incidents before they happen.",
+      "The operational foundation. We manage the technology systems your business depends on ensuring they are secure, available, performant, and properly governed. This is the layer that prevents incidents before they happen.",
   },
   {
     label: "PILLAR 2",
@@ -52,7 +52,7 @@ export const SolutionGrid = ({ tracks }: { tracks: ApiTrack[] }) => {
             One platform.
           </h2>
           <p className="text-muted-foreground max-w-2xl mx-auto text-lg leading-relaxed">
-            STAXIS is structured in two layers — an Infrastructure Layer that
+            STAXIS is structured in two layers an Infrastructure Layer that
             keeps your systems operational, secured, and governed, and an
             Intelligence Layer that turns your operational data into business
             decisions.

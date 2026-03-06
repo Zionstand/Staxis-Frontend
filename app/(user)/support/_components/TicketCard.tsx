@@ -30,7 +30,7 @@ export const TicketCard = ({ ticket }: { ticket: any }) => {
               Priority:{" "}
               <span
                 className={
-                  ticket.priority === "High" ? "text-red-500 font-bold" : ""
+                  ticket.priority === "High" ? "text-primary font-bold" : ""
                 }
               >
                 {ticket.priority}

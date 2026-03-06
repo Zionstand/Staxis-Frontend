@@ -59,11 +59,11 @@ export const FinalCTA = () => (
     <div className="container relative z-10 text-center">
       <h2 className="text-4xl md:text-7xl font-bold text-white mb-6 tracking-tight">
         Protect Your Website <br />
-        <span className="text-primary drop-shadow-[0_0_15px_rgba(136,8,8,0.5)]">
+        <span className="text-white drop-shadow-[0_0_20px_rgba(200,20,20,0.8)]">
           Today.
         </span>
       </h2>
-      <p className="text-[#c9a0a0] mb-10 max-w-xl mx-auto text-lg leading-relaxed">
+      <p className="text-white mb-10 max-w-xl mx-auto text-lg leading-relaxed">
         Join 200+ businesses who trust Zionstand with their online presence.
         Professional management starts in minutes.
       </p>
@@ -81,7 +81,7 @@ export const FinalCTA = () => (
           </a>
         </Button>
       </div>
-      <p className="mt-8 text-[#7a4545] text-sm">
+      <p className="mt-8 text-white text-sm">
         No long-term contracts. Cancel or upgrade anytime.
       </p>
     </div>

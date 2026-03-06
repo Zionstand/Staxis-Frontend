@@ -54,7 +54,7 @@ export default function PrivacyPage() {
             Privacy Policy
           </h1>
           <p className="text-slate-400 text-lg">
-            Zionstand Digital Technologies — Staxis
+            Zionstand Digital Technologies | Staxis
           </p>
           <div className="mt-6 flex flex-wrap gap-4 text-sm text-slate-400">
             <span>
@@ -325,7 +325,7 @@ export default function PrivacyPage() {
               </tr>
               <tr>
                 <Td>
-                  Send marketing communications (new features, offers) — opt-out
+                  Send marketing communications (new features, offers) opt-out
                   available
                 </Td>
                 <Td>Legitimate interest / Consent (where required)</Td>

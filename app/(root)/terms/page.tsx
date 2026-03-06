@@ -54,7 +54,7 @@ export default function TermsPage() {
             Terms of Service
           </h1>
           <p className="text-slate-400 text-lg">
-            Zionstand Digital Technologies — Staxis
+            Zionstand Digital Technologies | Staxis
           </p>
           <div className="mt-6 flex flex-wrap gap-4 text-sm text-slate-400">
             <span>
@@ -310,19 +310,19 @@ export default function TermsPage() {
                 <Td>Monthly</Td>
                 <Td>None</Td>
                 <Td>
-                  Recurring — auto-renewed via Paystack (single-plan
-                  subscriptions only)
+                  Recurring auto-renewed via Paystack (single-plan subscriptions
+                  only)
                 </Td>
               </tr>
               <tr>
                 <Td>Quarterly (3 months)</Td>
                 <Td>5% off</Td>
-                <Td>One-time upfront payment — no auto-renewal</Td>
+                <Td>One-time upfront payment no auto-renewal</Td>
               </tr>
               <tr>
                 <Td>Annually (12 months)</Td>
                 <Td>10% off</Td>
-                <Td>One-time upfront payment — no auto-renewal</Td>
+                <Td>One-time upfront payment no auto-renewal</Td>
               </tr>
             </tbody>
           </TableWrapper>
@@ -448,7 +448,7 @@ export default function TermsPage() {
             </li>
             <li>
               Attempt to gain unauthorised access to any system, network, or
-              data — including ZDT&apos;s own infrastructure.
+              data including ZDT&apos;s own infrastructure.
             </li>
             <li>
               Introduce viruses, malware, or any other harmful code into the
@@ -625,8 +625,8 @@ export default function TermsPage() {
           <p>
             The Service is provided on an &quot;as is&quot; and &quot;as
             available&quot; basis. To the fullest extent permitted by law, ZDT
-            expressly disclaims all warranties — whether express, implied,
-            statutory, or otherwise — including any implied warranties of
+            expressly disclaims all warranties whether express, implied,
+            statutory, or otherwise including any implied warranties of
             merchantability, fitness for a particular purpose, and
             non-infringement.
           </p>

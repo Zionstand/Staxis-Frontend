@@ -84,7 +84,7 @@ export const Commitments = () => (
       </div>
 
       {/* Wine-Tinted Dark Footer Bar */}
-      <div className="bg-[#1e0101] rounded-3xl p-8 md:p-12 text-white relative overflow-hidden">
+      <div className="bg-primary rounded-3xl p-8 md:p-12 text-white relative overflow-hidden">
         {/* Subtle decorative glow */}
         <div className="absolute top-0 right-0 w-64 h-64 bg-primary/10 blur-[80px] rounded-full -mr-32 -mt-32" />
 
@@ -93,14 +93,14 @@ export const Commitments = () => (
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-y-6 gap-x-12 max-w-3xl mx-auto relative z-10">
           {[
-            "No hidden fees — ever",
+            "No hidden fees ever",
             "Your data is always yours",
             "Dedicated WhatsApp support",
             "Monthly transparent reporting",
           ].map((text, i) => (
-            <div key={i} className="flex items-center gap-4">
+            <div key={i} className="flex items-center gap-2">
               <div className="h-6 w-6 rounded-full bg-primary/20 flex items-center justify-center shrink-0">
-                <CheckCircle2 className="text-primary h-4 w-4" />
+                <CheckCircle2 className="text-white size-4" />
               </div>
               <span className="text-slate-200 font-medium">{text}</span>
             </div>

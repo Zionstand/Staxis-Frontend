@@ -14,22 +14,24 @@ export const BuildAndProtect = () => {
         <div className="text-center mb-16">
           <Badge
             variant="outline"
-            className="bg-[#1a0505]/60 border-[#3d1010] text-[#c9a0a0] mb-4 px-4 py-1"
+            className="bg-[#1a0505]/60 border-[#3d1010] text-white mb-4 px-4 py-1"
           >
             🚀 DON'T HAVE A WEBSITE YET?
           </Badge>
           <h2 className="text-4xl md:text-6xl font-bold tracking-tight mb-6">
             We Build It. Then We{" "}
-            <span className="text-primary">Protect It.</span>
+            <span className="text-white drop-shadow-[0_0_20px_rgba(200,20,20,0.8)]">
+              Protect It.
+            </span>
           </h2>
-          <p className="text-[#c9a0a0] max-w-3xl mx-auto text-lg leading-relaxed">
+          <p className="text-white max-w-3xl mx-auto text-lg leading-relaxed">
             Staxis is designed to maintain and protect websites that already
-            exist — but if you're still running your business without one,
-            you're invisible to the customers searching for you right now.
+            exist but if you're still running your business without one, you're
+            invisible to the customers searching for you right now.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center max-w-6xl mx-auto">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           {/* Left Column: Capabilities */}
           <div className="lg:col-span-7 space-y-8">
             <div>
@@ -42,10 +44,7 @@ export const BuildAndProtect = () => {
                   "Nonprofit & NGO websites",
                   "Portfolio & personal brand sites",
                 ].map((item, i) => (
-                  <li
-                    key={i}
-                    className="flex items-center gap-3 text-[#c9a0a0]"
-                  >
+                  <li key={i} className="flex items-center gap-3 text-white">
                     <CheckCircle2 className="w-5 h-5 text-primary shrink-0" />
                     <span>{item}</span>
                   </li>
@@ -63,7 +62,7 @@ export const BuildAndProtect = () => {
                   <h4 className="font-bold text-lg mb-2">
                     Why do both with ZDT?
                   </h4>
-                  <p className="text-[#c9a0a0] text-sm leading-relaxed">
+                  <p className="text-white text-sm leading-relaxed">
                     When the same team builds and maintains your website, there
                     are no handoff gaps, no blame games, and no "that wasn't
                     us." You get one accountable partner from launch to
@@ -79,10 +78,10 @@ export const BuildAndProtect = () => {
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
               </span>
-              <p className="text-sm font-medium text-[#c9a0a0]">
+              <p className="text-sm font-medium text-white">
                 <span className="text-primary font-bold">Special offer:</span>{" "}
                 New website projects come with 3 months of Starter Staxis
-                included — no extra charge.
+                included no extra charge.
               </p>
             </div>
           </div>
@@ -94,26 +93,26 @@ export const BuildAndProtect = () => {
                 <h3 className="text-2xl md:text-3xl font-bold mb-4">
                   Ready to Launch Your Website?
                 </h3>
-                <p className="text-[#c9a0a0] mb-8">
+                <p className="text-white mb-8">
                   Get a custom quote for your project. Our team will respond
                   within 24 hours with a detailed proposal tailored to your
                   business needs.
                 </p>
 
                 <div className="space-y-4">
-                  <Button className="w-full h-14 bg-primary hover:bg-primary/90 text-white text-lg font-bold rounded-xl shadow-[0_10px_30px_rgba(136,8,8,0.3)] transition-all">
-                    Get a Website Quote <ArrowRight className="ml-2 w-5 h-5" />
+                  <Button className="w-full">
+                    Get a Website Quote <ArrowRight />
                   </Button>
 
                   <Button
                     variant="outline"
-                    className="w-full h-14 border-[#3d1010] bg-[#1a0505]/40 hover:bg-[#2a0808] text-white rounded-xl transition-colors"
+                    className="w-full border-[#3d1010] bg-[#1a0505]/40 hover:bg-[#2a0808] text-white transition-colors"
                   >
-                    View Our Portfolio <ExternalLink className="ml-2 w-4 h-4" />
+                    View Our Portfolio <ExternalLink />
                   </Button>
                 </div>
 
-                <p className="text-center mt-6 text-[#7a4545] text-sm italic">
+                <p className="text-center mt-6 text-white text-sm italic">
                   Trusted by 200+ businesses
                 </p>
               </div>

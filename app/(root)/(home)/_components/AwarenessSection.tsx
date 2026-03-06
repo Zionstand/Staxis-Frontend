@@ -8,7 +8,7 @@ const problems = [
       "Microsoft 365 environments running with default configurations, shared admin credentials, no security baseline, and no governance. A breach waiting to happen.",
     // stat: "₦2M+",
     // statDesc: "avg. annual loss from downtime",
-    icon: <AlertTriangle className="text-red-500 h-6 w-6" />,
+    icon: <AlertTriangle className="text-primary h-6 w-6" />,
   },
   {
     title: "Unmonitored Digital Infrastructure",
@@ -16,15 +16,15 @@ const problems = [
       "Business systems exposed to automated threats, running on outdated software, with backups that have never been tested for restoration. Continuity is an assumption, not a guarantee.",
     // stat: "43%",
     // statDesc: "of attacks target small businesses",
-    icon: <ShieldAlert className="text-red-500 h-6 w-6" />,
+    icon: <ShieldAlert className="text-primary h-6 w-6" />,
   },
   {
     title: "Data Collected, Never Used",
     description:
-      "Analytics platforms installed, CRM data accumulating, business intelligence tools connected — all generating data that nobody reads, interprets, or acts on.",
+      "Analytics platforms installed, CRM data accumulating, business intelligence tools connected all generating data that nobody reads, interprets, or acts on.",
     // stat: "53%",
     // statDesc: "of users abandon sites > 3s load",
-    icon: <ZapOff className="text-red-500 h-6 w-6" />,
+    icon: <ZapOff className="text-primary h-6 w-6" />,
   },
   {
     title: "The Real Cost of Doing Nothing",
@@ -32,23 +32,23 @@ const problems = [
       "A single security incident costs more than 12 months of STAXIS. Unplanned downtime, data loss, regulatory penalties, and reputational damage are the cost of unmanaged infrastructure.",
     // stat: "60%",
     // statDesc: "of hacked sites had no maintenance plan",
-    icon: <Settings2 className="text-red-500 h-6 w-6" />,
+    icon: <Settings2 className="text-primary h-6 w-6" />,
   },
   {
     title: "The Hiring Problem",
     description:
-      "A mid-level IT Manager in Lagos costs ₦400k–₦700k/month before benefits. A Data Analyst costs ₦200k–₦400k. That is ₦600k–₦1.1M monthly — without tooling, management overhead, or coverage gaps.",
+      "A mid-level IT Manager in Lagos costs ₦400k – ₦700k/month before benefits. A Data Analyst costs ₦200k – ₦400k. That is ₦600k – ₦1.1M monthly without tooling, management overhead, or coverage gaps.",
     // stat: "60%",
     // statDesc: "of hacked sites had no maintenance plan",
-    icon: <Settings2 className="text-red-500 h-6 w-6" />,
+    icon: <Settings2 className="text-primary h-6 w-6" />,
   },
   {
     title: "STAXIS Changes the Equation",
     description:
-      "Starting at ₦55,000/month, STAXIS delivers the full capability of an IT operations and data intelligence function — with ZDT's team, tooling, and SLA framework behind every commitment.",
+      "Starting at ₦55,000/month, STAXIS delivers the full capability of an IT operations and data intelligence function with ZDT's team, tooling, and SLA framework behind every commitment.",
     // stat: "60%",
     // statDesc: "of hacked sites had no maintenance plan",
-    icon: <Settings2 className="text-red-500 h-6 w-6" />,
+    icon: <Settings2 className="text-primary h-6 w-6" />,
   },
 ];
 
@@ -60,18 +60,18 @@ export const AwarenessSection = () => {
         <div className="text-center mx-auto mb-10">
           <Badge
             variant="outline"
-            className="text-red-500 uppercase border-red-200 bg-red-50 mb-4 px-4 py-1"
+            className="text-primary uppercase border-red-200 bg-red-50 mb-4 px-4 py-1"
           >
             <AlertTriangle className="w-3 h-3" />
             The problem we solve
           </Badge>
           <h2 className="text-3xl md:text-5xl font-bold text-slate-900 mb-6 tracking-tight">
             Organizations are running enterprise-grade systems{" "}
-            <span className="text-red-500 underline decoration-red-200 decoration-wavy underline-offset-8">
+            <span className="text-primary underline decoration-red-200 decoration-wavy underline-offset-8">
               without
             </span>{" "}
             <br />
-            <span className="text-red-500"> enterprise-grade management</span>
+            <span className="text-primary"> enterprise-grade management</span>
           </h2>
           <p className="text-slate-500 text-lg">
             The technology your business depends on your cloud infrastructure,

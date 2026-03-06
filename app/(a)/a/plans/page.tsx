@@ -398,7 +398,7 @@ export default function AdminPlansPage() {
                     <Button
                       size="icon"
                       variant="ghost"
-                      className="text-red-500"
+                      className="text-primary"
                       onClick={() => deleteTrack(track)}
                     >
                       <IconTrash />
@@ -437,7 +437,7 @@ export default function AdminPlansPage() {
                             </p>
                             <p className="text-xs text-muted-foreground">
                               {plan.isCustom ? (
-                                "Custom pricing — scoped per engagement"
+                                "Custom pricing, scoped per engagement"
                               ) : (
                                 <>
                                   <NairaIcon />
@@ -460,7 +460,7 @@ export default function AdminPlansPage() {
                           <Button
                             size="icon"
                             variant="ghost"
-                            className="text-red-500"
+                            className="text-primary"
                             onClick={() => deletePlan(plan)}
                           >
                             <IconTrash />
@@ -634,7 +634,7 @@ export default function AdminPlansPage() {
                   className={planForm.isCustom ? "opacity-40" : ""}
                 />
               </Field>
-              <Field label="Setup Fee (₦) — optional">
+              <Field label="Setup Fee (₦) (optional)">
                 <Input
                   type="number"
                   value={planForm.setupFee}

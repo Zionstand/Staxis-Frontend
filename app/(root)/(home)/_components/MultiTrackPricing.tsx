@@ -258,7 +258,7 @@ const TrackSection = ({
           {track.subtitle}
         </p>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-4 gap-6 items-start">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 items-start">
         {track.plans.map((plan) => (
           <PlanCard
             key={plan.id}
@@ -328,8 +328,8 @@ const BundleSection = ({
           </h2>
           <p className="mt-3 text-slate-500 max-w-2xl mx-auto text-sm leading-relaxed">
             When one partner manages your website and your internal IT, the
-            value compounds. Fewer vendors, faster response, deeper context —
-            and a meaningful saving on your combined subscription.
+            value compounds. Fewer vendors, faster response, deeper context and
+            a meaningful saving on your combined subscription.
           </p>
         </div>
         <div className="rounded-2xl overflow-hidden border border-slate-200 shadow-sm">

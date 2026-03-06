@@ -25,7 +25,7 @@ export type Track = {
 
 export const tracks: Track[] = [
   {
-    trackLabel: "TRACK 1 — WEB & DIGITAL CARE PLANS",
+    trackLabel: "Track 40 — WEB & DIGITAL CARE PLANS",
     trackColor: "bg-rose-100 text-rose-700 border border-rose-200",
     title: "Website Management & Security",
     subtitle:

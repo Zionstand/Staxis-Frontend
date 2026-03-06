@@ -426,7 +426,7 @@ export const PlanForm = ({
         {billingCycle !== "monthly" && selectedPlanIds.length > 0 && (
           <p className="text-xs text-center text-slate-500 font-medium mt-3">
             One-time {billingCycle === "quarterly" ? "3-month" : "annual"}{" "}
-            payment — no auto-renewal
+            payment no auto-renewal
           </p>
         )}
 

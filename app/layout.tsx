@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
 import { Outfit } from "next/font/google";
 import "./globals.css";
-import { Header } from "@/components/Header";
-import { Footer } from "@/components/Footer";
 import Head from "next/head";
 import Script from "next/script";
 import { Toaster } from "sonner";
@@ -15,7 +13,7 @@ const outfits = Outfit({
 
 export const metadata: Metadata = {
   title: {
-    default: "Zionstand Staxis | Zionstand Digital Technologies",
+    default: "Staxis by ZDT | Zionstand Digital Technologies",
     template: "%s | Zionstand Digital Technologies",
   },
   description:
