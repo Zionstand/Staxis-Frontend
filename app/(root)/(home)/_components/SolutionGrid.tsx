@@ -6,7 +6,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "../../../../components/ui/badge";
-import type { ApiTrack } from "../page";
+import type { ApiTrack } from "./HomeContent";
 
 const PILLARS = [
   {

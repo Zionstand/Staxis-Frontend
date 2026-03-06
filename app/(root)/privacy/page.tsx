@@ -1,10 +1,16 @@
 import type { Metadata } from "next";
+import { fetchSeo, buildMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
+const FALLBACK: Metadata = {
   title: "Privacy Policy",
   description:
-    "Zionstand Digital Technologies Staxis  Privacy Policy — how we collect, use, and protect your data.",
+    "Zionstand Digital Technologies Staxis Privacy Policy — how we collect, use, and protect your data.",
 };
+
+export async function generateMetadata(): Promise<Metadata> {
+  const seo = await fetchSeo("privacy");
+  return buildMetadata(seo, FALLBACK);
+}
 
 const Section = ({
   number,

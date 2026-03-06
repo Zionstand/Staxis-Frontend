@@ -12,7 +12,7 @@ import {
   Calendar,
 } from "lucide-react";
 import { CUSTOM_EMAIL, WHATSAPP_LINK } from "@/constants";
-import type { ApiPlan, ApiTrack } from "../page";
+import type { ApiPlan, ApiTrack } from "./HomeContent";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";

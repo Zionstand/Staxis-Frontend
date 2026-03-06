@@ -29,7 +29,25 @@ import {
   IconChevronDown,
   IconChevronUp,
   IconCheck,
+  IconGripVertical,
 } from "@tabler/icons-react";
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  useSortable,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import api from "@/lib/api";
 import { Loader } from "@/components/Loader";
 import { toast } from "sonner";
@@ -165,6 +183,281 @@ const blankPlan = () => ({
   order: 0,
 });
 
+// ─── Sortable Track Card ───────────────────────────────────────────────────────
+function SortableTrackCard({
+  track,
+  expanded,
+  onToggle,
+  onEdit,
+  onDelete,
+  onAddPlan,
+  onEditPlan,
+  onDeletePlan,
+}: {
+  track: ApiTrack;
+  expanded: boolean;
+  onToggle: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+  onAddPlan: () => void;
+  onEditPlan: (plan: ApiPlan) => void;
+  onDeletePlan: (plan: ApiPlan) => void;
+}) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: track.id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+  };
+
+  return (
+    <div ref={setNodeRef} style={style}>
+      <Card>
+        <CardHeader>
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex items-center gap-3 flex-1 min-w-0">
+              {/* Drag handle */}
+              <button
+                className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground touch-none shrink-0"
+                {...attributes}
+                {...listeners}
+                aria-label="Drag to reorder track"
+              >
+                <IconGripVertical className="size-5" />
+              </button>
+              <Button
+                size="icon"
+                variant={"ghost"}
+                onClick={onToggle}
+              >
+                {expanded ? (
+                  <IconChevronUp className="size-5" />
+                ) : (
+                  <IconChevronDown className="size-5" />
+                )}
+              </Button>
+              <div className="min-w-0">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <CardTitle>{track.title}</CardTitle>
+                  <Badge className={track.color + " text-[10px] border-none"}>
+                    {track.label}
+                  </Badge>
+                </div>
+                <CardDescription className="mt-1.5 line-clamp-1">
+                  {track.subtitle}
+                </CardDescription>
+              </div>
+            </div>
+            <div className="flex gap-2 shrink-0">
+              <Button size="icon" variant="ghost" onClick={onEdit}>
+                <IconPencil />
+              </Button>
+              <Button
+                size="icon"
+                variant="ghost"
+                className="text-primary"
+                onClick={onDelete}
+              >
+                <IconTrash />
+              </Button>
+            </div>
+          </div>
+        </CardHeader>
+
+        {expanded && (
+          <CardContent className="pt-4 border-t space-y-2">
+            <SortablePlansList
+              plans={track.plans}
+              trackId={track.id}
+              onEditPlan={onEditPlan}
+              onDeletePlan={onDeletePlan}
+            />
+            <Button
+              variant="outline"
+              size="sm"
+              className="w-full mt-2"
+              onClick={onAddPlan}
+            >
+              <IconPlus className="size-4 mr-1" /> Add Plan
+            </Button>
+          </CardContent>
+        )}
+      </Card>
+    </div>
+  );
+}
+
+// ─── Sortable Plans List ───────────────────────────────────────────────────────
+function SortablePlansList({
+  plans,
+  trackId,
+  onEditPlan,
+  onDeletePlan,
+}: {
+  plans: ApiPlan[];
+  trackId: string;
+  onEditPlan: (plan: ApiPlan) => void;
+  onDeletePlan: (plan: ApiPlan) => void;
+}) {
+  const [localPlans, setLocalPlans] = useState(plans);
+
+  useEffect(() => {
+    setLocalPlans(plans);
+  }, [plans]);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    }),
+  );
+
+  const handleDragEnd = async (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+
+    const oldIndex = localPlans.findIndex((p) => p.id === active.id);
+    const newIndex = localPlans.findIndex((p) => p.id === over.id);
+    const reordered = arrayMove(localPlans, oldIndex, newIndex);
+    setLocalPlans(reordered);
+
+    try {
+      await api.patch("/admin/plans/reorder", {
+        items: reordered.map((p, i) => ({ id: p.id, order: i })),
+      });
+    } catch {
+      toast.error("Failed to save plan order");
+      setLocalPlans(plans); // revert
+    }
+  };
+
+  if (localPlans.length === 0) {
+    return (
+      <p className="text-sm text-muted-foreground text-center py-4">
+        No plans yet.
+      </p>
+    );
+  }
+
+  return (
+    <DndContext
+      sensors={sensors}
+      collisionDetection={closestCenter}
+      onDragEnd={handleDragEnd}
+    >
+      <SortableContext
+        items={localPlans.map((p) => p.id)}
+        strategy={verticalListSortingStrategy}
+      >
+        <div className="space-y-2">
+          {localPlans.map((plan) => (
+            <SortablePlanRow
+              key={plan.id}
+              plan={plan}
+              onEdit={() => onEditPlan(plan)}
+              onDelete={() => onDeletePlan(plan)}
+            />
+          ))}
+        </div>
+      </SortableContext>
+    </DndContext>
+  );
+}
+
+// ─── Sortable Plan Row ─────────────────────────────────────────────────────────
+function SortablePlanRow({
+  plan,
+  onEdit,
+  onDelete,
+}: {
+  plan: ApiPlan;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id: plan.id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    opacity: isDragging ? 0.5 : 1,
+  };
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      className="flex items-center justify-between border rounded-lg px-4 py-3"
+    >
+      <div className="flex items-center gap-3">
+        <button
+          className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground touch-none"
+          {...attributes}
+          {...listeners}
+          aria-label="Drag to reorder plan"
+        >
+          <IconGripVertical className="size-4" />
+        </button>
+        <div>
+          <p className="font-semibold text-sm flex items-center gap-1.5 flex-wrap">
+            {plan.name}
+            {plan.highlight && (
+              <Badge className="bg-amber-100 text-amber-700 border-none text-[10px]">
+                Popular
+              </Badge>
+            )}
+            {plan.isCustom && (
+              <Badge className="bg-violet-100 text-violet-700 border-none text-[10px]">
+                Custom
+              </Badge>
+            )}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            {plan.isCustom ? (
+              "Custom pricing, scoped per engagement"
+            ) : (
+              <>
+                <NairaIcon />
+                {plan.price.toLocaleString()}/mo
+              </>
+            )}
+            {" · "}
+            {plan.features.length} features
+          </p>
+        </div>
+      </div>
+      <div className="flex gap-2">
+        <Button size="icon" variant="ghost" onClick={onEdit}>
+          <IconPencil />
+        </Button>
+        <Button
+          size="icon"
+          variant="ghost"
+          className="text-primary"
+          onClick={onDelete}
+        >
+          <IconTrash />
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+// ─── Main Page ─────────────────────────────────────────────────────────────────
 export default function AdminPlansPage() {
   const [tracks, setTracks] = useState<ApiTrack[]>([]);
   const [loading, setLoading] = useState(true);
@@ -189,13 +482,19 @@ export default function AdminPlansPage() {
   const [planForm, setPlanForm] = useState(blankPlan());
   const [planSaving, setPlanSaving] = useState(false);
 
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    }),
+  );
+
   const fetchTracks = () => {
     setLoading(true);
     api
       .get("/plans")
       .then((res) => {
         setTracks(res.data);
-        // Auto-expand all tracks on first load
         const init: Record<string, boolean> = {};
         for (const t of res.data) init[t.id] = true;
         setExpanded((prev) => ({ ...init, ...prev }));
@@ -207,6 +506,26 @@ export default function AdminPlansPage() {
   useEffect(() => {
     fetchTracks();
   }, []);
+
+  // ── Track drag-and-drop ──────────────────────────────────────────────────────
+  const handleTrackDragEnd = async (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+
+    const oldIndex = tracks.findIndex((t) => t.id === active.id);
+    const newIndex = tracks.findIndex((t) => t.id === over.id);
+    const reordered = arrayMove(tracks, oldIndex, newIndex);
+    setTracks(reordered);
+
+    try {
+      await api.patch("/admin/plans/tracks/reorder", {
+        items: reordered.map((t, i) => ({ id: t.id, order: i })),
+      });
+    } catch {
+      toast.error("Failed to save track order");
+      fetchTracks(); // revert
+    }
+  };
 
   // ── Track handlers ──────────────────────────────────────────────────────────
   const openCreateTrack = () => {
@@ -353,135 +672,34 @@ export default function AdminPlansPage() {
           <Loader text="Loading plans..." />
         </div>
       ) : (
-        <div className="space-y-4">
-          {tracks.map((track) => (
-            <Card key={track.id}>
-              {/* Track header */}
-              <CardHeader>
-                <div className="flex items-start justify-between gap-4">
-                  <div className="flex items-center gap-3 flex-1 min-w-0">
-                    <Button
-                      size="icon"
-                      variant={"ghost"}
-                      onClick={() =>
-                        setExpanded((p) => ({ ...p, [track.id]: !p[track.id] }))
-                      }
-                    >
-                      {expanded[track.id] ? (
-                        <IconChevronUp className="size-5" />
-                      ) : (
-                        <IconChevronDown className="size-5" />
-                      )}
-                    </Button>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <CardTitle>{track.title}</CardTitle>
-                        <Badge
-                          className={track.color + " text-[10px] border-none"}
-                        >
-                          {track.label}
-                        </Badge>
-                      </div>
-                      <CardDescription className="mt-1.5 line-clamp-1">
-                        {track.subtitle}
-                      </CardDescription>
-                    </div>
-                  </div>
-                  <div className="flex gap-2 shrink-0">
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      onClick={() => openEditTrack(track)}
-                    >
-                      <IconPencil />
-                    </Button>
-                    <Button
-                      size="icon"
-                      variant="ghost"
-                      className="text-primary"
-                      onClick={() => deleteTrack(track)}
-                    >
-                      <IconTrash />
-                    </Button>
-                  </div>
-                </div>
-              </CardHeader>
-
-              {/* Plans list */}
-              {expanded[track.id] && (
-                <CardContent className="pt-4 border-t space-y-2">
-                  {track.plans.length === 0 ? (
-                    <p className="text-sm text-muted-foreground text-center py-4">
-                      No plans yet.
-                    </p>
-                  ) : (
-                    track.plans.map((plan) => (
-                      <div
-                        key={plan.id}
-                        className="flex items-center justify-between border rounded-lg px-4 py-3"
-                      >
-                        <div className="flex items-center gap-3">
-                          <div>
-                            <p className="font-semibold text-sm flex items-center gap-1.5 flex-wrap">
-                              {plan.name}
-                              {plan.highlight && (
-                                <Badge className="bg-amber-100 text-amber-700 border-none text-[10px]">
-                                  Popular
-                                </Badge>
-                              )}
-                              {plan.isCustom && (
-                                <Badge className="bg-violet-100 text-violet-700 border-none text-[10px]">
-                                  Custom
-                                </Badge>
-                              )}
-                            </p>
-                            <p className="text-xs text-muted-foreground">
-                              {plan.isCustom ? (
-                                "Custom pricing, scoped per engagement"
-                              ) : (
-                                <>
-                                  <NairaIcon />
-                                  {plan.price.toLocaleString()}/mo
-                                </>
-                              )}
-                              {" · "}
-                              {plan.features.length} features
-                            </p>
-                          </div>
-                        </div>
-                        <div className="flex gap-2">
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => openEditPlan(plan, track.id)}
-                          >
-                            <IconPencil />
-                          </Button>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            className="text-primary"
-                            onClick={() => deletePlan(plan)}
-                          >
-                            <IconTrash />
-                          </Button>
-                        </div>
-                      </div>
-                    ))
-                  )}
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="w-full mt-2"
-                    onClick={() => openCreatePlan(track.id)}
-                  >
-                    <IconPlus className="size-4 mr-1" /> Add Plan
-                  </Button>
-                </CardContent>
-              )}
-            </Card>
-          ))}
-        </div>
+        <DndContext
+          sensors={sensors}
+          collisionDetection={closestCenter}
+          onDragEnd={handleTrackDragEnd}
+        >
+          <SortableContext
+            items={tracks.map((t) => t.id)}
+            strategy={verticalListSortingStrategy}
+          >
+            <div className="space-y-4">
+              {tracks.map((track) => (
+                <SortableTrackCard
+                  key={track.id}
+                  track={track}
+                  expanded={!!expanded[track.id]}
+                  onToggle={() =>
+                    setExpanded((p) => ({ ...p, [track.id]: !p[track.id] }))
+                  }
+                  onEdit={() => openEditTrack(track)}
+                  onDelete={() => deleteTrack(track)}
+                  onAddPlan={() => openCreatePlan(track.id)}
+                  onEditPlan={(plan) => openEditPlan(plan, track.id)}
+                  onDeletePlan={deletePlan}
+                />
+              ))}
+            </div>
+          </SortableContext>
+        </DndContext>
       )}
 
       {/* ── Track Dialog ──────────────────────────────────────────────────────── */}

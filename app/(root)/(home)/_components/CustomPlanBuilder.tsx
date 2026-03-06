@@ -20,7 +20,7 @@ import {
   Package,
 } from "lucide-react";
 import { usePaystackPayment } from "react-paystack";
-import type { ApiPlan, ApiTrack } from "../page";
+import type { ApiPlan, ApiTrack } from "./HomeContent";
 
 const ADDONS = [
   { id: "chatbot", name: "AI Customer Chatbot", price: 35000 },
