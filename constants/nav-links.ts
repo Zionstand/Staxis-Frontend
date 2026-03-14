@@ -144,7 +144,6 @@ export const adminNavLinks: NavLinkProps[] = [
     label: "Broadcast",
     slug: "/a/broadcast",
     icon: IconMessage,
-    comingSoon: true,
   },
   {
     label: "Content",

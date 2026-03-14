@@ -1,150 +1,170 @@
 "use client";
 
-import React, { useState } from "react";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
-import * as z from "zod";
-import { Send, Loader2 } from "lucide-react";
-
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-} from "@/components/ui/card";
+import React, { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { PageHeader } from "@/components/PageHeader";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { IconPlus, IconSend, IconUsers } from "@tabler/icons-react";
 import { Loader } from "@/components/Loader";
-import { IconSend } from "@tabler/icons-react";
+import { toast } from "sonner";
+import api from "@/lib/api";
 
-const broadcastSchema = z.object({
-  recipient: z.string().min(1, "Please select a recipient group"),
-  subject: z.string().min(5, "Subject must be at least 5 characters"),
-  message: z.string().min(10, "Message must be at least 10 characters"),
-});
+interface Broadcast {
+  id: string;
+  subject: string;
+  recipientCount: number;
+  sentAt: string;
+  sentBy: { firstName: string; lastName: string; email: string } | null;
+  content: string;
+}
 
 const BroadcastPage = () => {
-  const [isLoading, setIsLoading] = useState(false);
+  const router = useRouter();
+  const [broadcasts, setBroadcasts] = useState<Broadcast[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selected, setSelected] = useState<Broadcast | null>(null);
 
-  const form = useForm<z.infer<typeof broadcastSchema>>({
-    resolver: zodResolver(broadcastSchema),
-    defaultValues: {
-      recipient: "all",
-      subject: "Important Maintenance Update",
-      message: "",
-    },
-  });
-
-  async function onSubmit(values: z.infer<typeof broadcastSchema>) {
-    setIsLoading(true);
-    // Simulate API call
-    console.log("Sending Broadcast:", values);
-    await new Promise((resolve) => setTimeout(resolve, 2000));
-    setIsLoading(false);
-    form.reset();
-  }
+  useEffect(() => {
+    api
+      .get("/broadcast")
+      .then((res) => setBroadcasts(res.data.broadcasts))
+      .catch(() => toast.error("Failed to load broadcasts"))
+      .finally(() => setLoading(false));
+  }, []);
 
   return (
-    <div>
-      <PageHeader
-        back
-        title="Broadcast"
-        description={"Send announcements to subscribers"}
-      />
-      <Form {...form}>
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-          {/* Recipient Selection */}
-          <FormField
-            control={form.control}
-            name="recipient"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Recipient</FormLabel>
-                <Select
-                  onValueChange={field.onChange}
-                  defaultValue={field.value}
-                >
-                  <FormControl>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select recipients" />
-                    </SelectTrigger>
-                  </FormControl>
-                  <SelectContent>
-                    <SelectItem value="all">All Subscribers</SelectItem>
-                    <SelectItem value="business">Business Plan Only</SelectItem>
-                    <SelectItem value="growth">Growth Plan Only</SelectItem>
-                    <SelectItem value="starter">Starter Plan Only</SelectItem>
-                  </SelectContent>
-                </Select>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+    <div className="space-y-4">
+      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-2">
+        <PageHeader
+          back
+          title="Broadcast"
+          description="Email announcements sent to your users"
+        />
+        <Button onClick={() => router.push("/a/broadcast/new")}>
+          <IconPlus size={16} className="mr-1.5" />
+          New Broadcast
+        </Button>
+      </div>
 
-          {/* Subject Input */}
-          <FormField
-            control={form.control}
-            name="subject"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Subject</FormLabel>
-                <FormControl>
-                  <Input placeholder="Enter subject" {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          {/* Message Textarea */}
-          <FormField
-            control={form.control}
-            name="message"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Message</FormLabel>
-                <FormControl>
-                  <Textarea
-                    placeholder="Type your message here..."
-                    {...field}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          {/* Submit Button */}
-          <Button type="submit" disabled={isLoading} className="w-full">
-            {isLoading ? (
-              <Loader text="Sending" />
-            ) : (
-              <>
-                <IconSend />
-                Send Broadcast
-              </>
-            )}
+      {loading ? (
+        <div className="flex items-center justify-center h-40">
+          <Loader text="Loading..." />
+        </div>
+      ) : broadcasts.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-20 text-center gap-3">
+          <div className="p-4 rounded-full bg-muted">
+            <IconSend size={28} className="text-muted-foreground" />
+          </div>
+          <p className="text-sm font-medium">No broadcasts sent yet</p>
+          <p className="text-xs text-muted-foreground max-w-xs">
+            Send your first broadcast email to notify all or selected users.
+          </p>
+          <Button
+            size="sm"
+            className="mt-1"
+            onClick={() => router.push("/a/broadcast/new")}
+          >
+            <IconPlus size={14} className="mr-1.5" />
+            Create Broadcast
           </Button>
-        </form>
-      </Form>
+        </div>
+      ) : (
+        <Card className="py-2">
+          <CardContent className="px-2">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Subject</TableHead>
+                  <TableHead>Recipients</TableHead>
+                  <TableHead>Sent by</TableHead>
+                  <TableHead>Date</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {broadcasts.map((b) => (
+                  <TableRow
+                    key={b.id}
+                    className="cursor-pointer hover:bg-muted/40"
+                    onClick={() => setSelected(b)}
+                  >
+                    <TableCell className="font-medium">{b.subject}</TableCell>
+                    <TableCell>
+                      <Badge variant="secondary" className="gap-1.5">
+                        <IconUsers size={12} />
+                        {b.recipientCount.toLocaleString()}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      {b.sentBy
+                        ? `${b.sentBy.firstName} ${b.sentBy.lastName}`
+                        : "—"}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground text-xs">
+                      {new Date(b.sentAt).toLocaleDateString("en-GB", {
+                        day: "numeric",
+                        month: "short",
+                        year: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Broadcast detail dialog */}
+      <Dialog open={!!selected} onOpenChange={() => setSelected(null)}>
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="text-base">{selected?.subject}</DialogTitle>
+            <div className="flex items-center gap-3 pt-1 flex-wrap">
+              <Badge variant="secondary" className="gap-1.5 text-xs">
+                <IconUsers size={11} />
+                {selected?.recipientCount.toLocaleString()} recipients
+              </Badge>
+              {selected?.sentBy && (
+                <span className="text-xs text-muted-foreground">
+                  Sent by {selected.sentBy.firstName} {selected.sentBy.lastName}
+                </span>
+              )}
+              <span className="text-xs text-muted-foreground">
+                {selected &&
+                  new Date(selected.sentAt).toLocaleDateString("en-GB", {
+                    day: "numeric",
+                    month: "long",
+                    year: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+              </span>
+            </div>
+          </DialogHeader>
+          <div
+            className="prose prose-sm dark:prose-invert max-w-none mt-2 text-sm"
+            dangerouslySetInnerHTML={{ __html: selected?.content ?? "" }}
+          />
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
