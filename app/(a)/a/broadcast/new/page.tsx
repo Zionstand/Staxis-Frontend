@@ -44,12 +44,20 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
+interface Track {
+  id: string;
+  label: string;
+  title: string;
+  color: string;
+}
+
 interface Recipient {
   id: string;
   firstName: string;
   lastName: string;
   email: string;
   company: { name: string } | null;
+  tracks: { id: string; label: string; color: string }[];
 }
 
 const schema = z.object({
@@ -58,6 +66,12 @@ const schema = z.object({
 
 const NewBroadcastPage = () => {
   const router = useRouter();
+
+  // Tracks (audience options from DB)
+  const [tracks, setTracks] = useState<Track[]>([]);
+  const [selectedTrackIds, setSelectedTrackIds] = useState<Set<string>>(
+    new Set(),
+  ); // empty = All Users
 
   // Recipients state
   const [recipients, setRecipients] = useState<Recipient[]>([]);
@@ -114,21 +128,33 @@ const NewBroadcastPage = () => {
     immediatelyRender: false,
   });
 
-  // Load all recipients
+  // Load tracks once on mount
   useEffect(() => {
     api
-      .get("/broadcast/recipients")
+      .get("/broadcast/tracks")
+      .then((res) => setTracks(res.data.tracks))
+      .catch(() => toast.error("Failed to load tracks"));
+  }, []);
+
+  // Load recipients whenever the selected tracks change
+  useEffect(() => {
+    setLoadingRecipients(true);
+    const params = new URLSearchParams();
+    selectedTrackIds.forEach((id) => params.append("trackIds", id));
+
+    api
+      .get(`/broadcast/recipients?${params.toString()}`)
       .then((res) => {
-        setRecipients(res.data.users);
-        setFiltered(res.data.users);
-        // Pre-select all
-        setSelected(new Set(res.data.users.map((u: Recipient) => u.id)));
+        const users: Recipient[] = res.data.users;
+        setRecipients(users);
+        setFiltered(users);
+        setSelected(new Set(users.map((u) => u.id)));
       })
       .catch(() => toast.error("Failed to load recipients"))
       .finally(() => setLoadingRecipients(false));
-  }, []);
+  }, [selectedTrackIds]);
 
-  // Filter recipients by search
+  // Filter recipients by search (client-side)
   useEffect(() => {
     const q = recipientSearch.toLowerCase();
     if (!q) {
@@ -145,6 +171,24 @@ const NewBroadcastPage = () => {
       );
     }
   }, [recipientSearch, recipients]);
+
+  const toggleTrack = (trackId: string) => {
+    setSelectedTrackIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(trackId)) {
+        next.delete(trackId);
+      } else {
+        next.add(trackId);
+      }
+      return next;
+    });
+    setRecipientSearch("");
+  };
+
+  const selectAllUsers = () => {
+    setSelectedTrackIds(new Set());
+    setRecipientSearch("");
+  };
 
   const allFilteredSelected =
     filtered.length > 0 && filtered.every((r) => selected.has(r.id));
@@ -205,6 +249,7 @@ const NewBroadcastPage = () => {
         subject: values.subject,
         content: html,
         recipientIds: Array.from(selected),
+        targetTrackIds: Array.from(selectedTrackIds),
         ...(attachmentData.length > 0 && { attachments: attachmentData }),
       });
       toast.success(res.data.message ?? "Broadcast sent!");
@@ -215,6 +260,8 @@ const NewBroadcastPage = () => {
       setSending(false);
     }
   };
+
+  const isAllUsers = selectedTrackIds.size === 0;
 
   return (
     <div className="space-y-6">
@@ -243,6 +290,77 @@ const NewBroadcastPage = () => {
               </FormItem>
             )}
           />
+
+          {/* Audience selector */}
+          <div className="space-y-2">
+            <FormLabel className="text-sm font-medium">Audience</FormLabel>
+            <p className="text-xs text-muted-foreground">
+              Select who should receive this broadcast. Specific tracks target
+              only subscribers of that service.
+            </p>
+            <div className="flex flex-wrap gap-2 pt-1">
+              {/* All Users pill */}
+              <button
+                type="button"
+                onClick={selectAllUsers}
+                className={cn(
+                  "inline-flex items-center gap-1.5 rounded-full border-2 px-3 py-1 text-xs font-medium transition-all",
+                  isAllUsers
+                    ? "border-primary bg-primary text-primary-foreground shadow-sm"
+                    : "border-border bg-background text-foreground hover:border-primary/60",
+                )}
+              >
+                <IconUsers size={12} />
+                All Users
+              </button>
+
+              {/* One pill per DB track */}
+              {tracks.map((track) => {
+                const active = selectedTrackIds.has(track.id);
+                return (
+                  <button
+                    key={track.id}
+                    type="button"
+                    onClick={() => toggleTrack(track.id)}
+                    className={cn(
+                      "inline-flex items-center gap-1.5 rounded-full border-2 px-3 py-1 text-xs font-medium transition-all",
+                      active
+                        ? "border-primary bg-primary text-primary-foreground shadow-sm"
+                        : "bg-background text-foreground",
+                    )}
+                    style={
+                      active
+                        ? {
+                            backgroundColor: track.color,
+                            borderColor: track.color,
+                          }
+                        : { borderColor: track.color }
+                    }
+                  >
+                    <span
+                      className="h-2 w-2 rounded-full shrink-0"
+                      style={{
+                        backgroundColor: active ? "white" : track.color,
+                      }}
+                    />
+                    {track.title}
+                  </button>
+                );
+              })}
+            </div>
+
+            {!isAllUsers && (
+              <p className="text-xs text-muted-foreground pt-0.5">
+                Showing subscribers of:{" "}
+                <span className="font-medium text-foreground">
+                  {tracks
+                    .filter((t) => selectedTrackIds.has(t.id))
+                    .map((t) => t.title)
+                    .join(", ")}
+                </span>
+              </p>
+            )}
+          </div>
 
           {/* Recipients */}
           <div className="space-y-2">
@@ -324,6 +442,9 @@ const NewBroadcastPage = () => {
                           <TableHead className="px-3 py-2 text-left text-xs font-medium text-muted-foreground hidden sm:table-cell">
                             Company
                           </TableHead>
+                          <TableHead className="px-3 py-2 text-left text-xs font-medium text-muted-foreground hidden md:table-cell">
+                            Tracks
+                          </TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
@@ -355,6 +476,25 @@ const NewBroadcastPage = () => {
                             </TableCell>
                             <TableCell className="px-3 py-2 text-xs text-muted-foreground hidden sm:table-cell">
                               {r.company?.name ?? "—"}
+                            </TableCell>
+                            <TableCell className="px-3 py-2 hidden md:table-cell">
+                              {r.tracks.length === 0 ? (
+                                <span className="text-xs text-muted-foreground">
+                                  No plan
+                                </span>
+                              ) : (
+                                <div className="flex flex-wrap gap-1">
+                                  {r.tracks.map((t) => (
+                                    <span
+                                      key={t.id}
+                                      className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium"
+                                      style={{ backgroundColor: t.color }}
+                                    >
+                                      {t.label}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
                             </TableCell>
                           </TableRow>
                         ))}

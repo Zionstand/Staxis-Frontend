@@ -71,9 +71,9 @@ export function MobileNavbar() {
       </SheetTrigger>
 
       <SheetContent className="flex flex-col h-full p-0">
-        <SheetHeader className="p-4 bg-primary border-b">
+        <SheetHeader className="border-b">
           <Link href="/" onClick={handleLinkClick}>
-            <Logo size="h-12" />
+            <Logo type="red" />
           </Link>
         </SheetHeader>
 
@@ -95,7 +95,7 @@ export function MobileNavbar() {
               <Link href="/login">Whatsapp</Link>
             </Button>
             <Button asChild onClick={handleLinkClick}>
-              <Link href="/register">View Plans</Link>
+              <Link href="/auth">Login</Link>
             </Button>
           </div>
         </SheetFooter>

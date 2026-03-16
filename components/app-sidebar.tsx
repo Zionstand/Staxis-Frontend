@@ -15,7 +15,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
-import { SmallLogo } from "./Logo";
+import { Logo, SmallLogo } from "./Logo";
 import { useAuth } from "@/store/useAuth";
 import { getNavByRole } from "@/lib/getNavByRole";
 
@@ -42,19 +42,16 @@ export function AppSidebar(props: React.ComponentProps<typeof Sidebar>) {
               className="hover:bg-transparent"
             >
               <a href="/">
-                <SmallLogo size="h-10" />
-                <div className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-bold uppercase">Staxis</span>
-                  <span className="truncate text-xs text-muted-foreground">
-                    {user?.role === "ADMINISTRATOR"
+                <Logo type="red" size="h-10" />
+                <span className="truncate font-medium text-xs text-muted-foreground block">
+                  {user?.role === "ADMINISTRATOR"
+                    ? "Administrator"
+                    : user?.role === "ADMIN"
                       ? "Administrator"
-                      : user?.role === "ADMIN"
+                      : user?.role === "SUPER_ADMIN"
                         ? "Administrator"
-                        : user?.role === "SUPER_ADMIN"
-                          ? "Administrator"
-                          : "User"}
-                  </span>
-                </div>
+                        : "User"}
+                </span>
               </a>
             </SidebarMenuButton>
           </SidebarMenuItem>

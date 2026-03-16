@@ -11,7 +11,7 @@ import Link from "next/link";
 import { Separator } from "@/components/ui/separator";
 import { FullLogo } from "../../_components/Logo";
 import { maskEmail } from "@/lib/utils";
-import { SmallLogo } from "@/components/Logo";
+import { Logo, SmallLogo } from "@/components/Logo";
 
 type SearchParams = Promise<{
   email: string;
@@ -26,11 +26,9 @@ const page = async ({ searchParams }: { searchParams: SearchParams }) => {
           <div className="space-y-3 text-center">
             <Link
               href="/"
-              className="flex items-center justify-center hover:text-primary text-slate-900 dark:text-white mb-4"
+              className="flex items-center flex-col gap-4 justify-center hover:text-primary text-slate-900 dark:text-white mb-4"
             >
-              <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center font-bold text-xl">
-                <SmallLogo />
-              </div>
+              <Logo type="red" size="h-12" />
               <span className="text-2xl font-bold">
                 Reset Password Complete
               </span>
@@ -67,12 +65,10 @@ const page = async ({ searchParams }: { searchParams: SearchParams }) => {
             </div>
 
             <Button className="w-full" asChild>
-              <Link href="/">
-                Sign in Now <IconArrowRight />
-              </Link>
+              <Link href="/auth">Sign in Now</Link>
             </Button>
             <Separator />
-            <p className="text-center text-sm text-muted-foreground">
+            <p className="text-center hidden text-sm text-muted-foreground">
               Having trouble signing in?{" "}
               <Link
                 href="/contact"

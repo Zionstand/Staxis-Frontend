@@ -27,7 +27,7 @@ import { Loader } from "@/components/Loader";
 import { useAuth } from "@/store/useAuth";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { SmallLogo } from "@/components/Logo";
+import { Logo, SmallLogo } from "@/components/Logo";
 
 export function ForgotPasswordForm() {
   const router = useRouter();
@@ -63,11 +63,9 @@ export function ForgotPasswordForm() {
         <div className="space-y-3 text-center">
           <Link
             href="/"
-            className="flex items-center justify-center hover:text-primary text-slate-900 dark:text-white mb-4"
+            className="flex items-center flex-col gap-4 justify-center hover:text-primary text-slate-900 dark:text-white mb-4"
           >
-            <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center font-bold text-xl">
-              <SmallLogo />
-            </div>
+            <Logo type="red" size="h-12" />
             <span className="text-2xl font-bold">Reset Password</span>
           </Link>
           <div className="space-y-2">

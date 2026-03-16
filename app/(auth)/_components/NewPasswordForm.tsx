@@ -38,7 +38,7 @@ import { useAuth } from "@/store/useAuth";
 import { useRouter } from "next/navigation";
 import { cn, maskEmail } from "@/lib/utils";
 import { Progress } from "@/components/ui/progress";
-import { SmallLogo } from "@/components/Logo";
+import { Logo, SmallLogo } from "@/components/Logo";
 
 interface Props {
   email: string;
@@ -118,11 +118,9 @@ export function NewPasswordForm({ email, otp }: Props) {
         <div className="space-y-3 text-center">
           <Link
             href="/"
-            className="flex items-center justify-center hover:text-primary text-slate-900 dark:text-white mb-4"
+            className="flex items-center flex-col justify-center hover:text-primary text-slate-900 dark:text-white mb-4"
           >
-            <div className="w-10 h-10 bg-white text-white rounded-lg flex items-center justify-center font-bold text-xl">
-              <SmallLogo />
-            </div>
+            <Logo type="red" size="h-12" />
             <span className="text-2xl font-bold">Set New Password</span>
           </Link>
           <div className="space-y-2">

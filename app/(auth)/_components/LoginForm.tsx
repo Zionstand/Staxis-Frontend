@@ -43,11 +43,12 @@ export const LoginForm = () => {
         const data = await postData<{ user: any }>("/auth/login", values);
         setUser(data.user);
         toast.success(`Welcome back, ${data.user?.firstName}!`);
-        router.push(data.user?.role === "ADMIN" ? "/a/dashboard" : "/dashboard");
+        router.push(
+          data.user?.role === "ADMIN" ? "/a/dashboard" : "/dashboard",
+        );
       } catch (err: any) {
         const message =
-          err?.response?.data?.message ??
-          "Invalid credentials. Please try again.";
+          err?.response?.data?.message ?? "Login failed. Please try again.";
         toast.error(Array.isArray(message) ? message[0] : message);
       }
     });

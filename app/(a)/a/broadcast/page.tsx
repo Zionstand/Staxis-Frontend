@@ -20,10 +20,20 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { IconPlus, IconSend, IconUsers } from "@tabler/icons-react";
+import { IconPlus, IconSend, IconTrash, IconUsers } from "@tabler/icons-react";
 import { Loader } from "@/components/Loader";
 import { toast } from "sonner";
 import api from "@/lib/api";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 interface Broadcast {
   id: string;
@@ -32,6 +42,7 @@ interface Broadcast {
   sentAt: string;
   sentBy: { firstName: string; lastName: string; email: string } | null;
   content: string;
+  targetTracks: { id: string; label: string; color: string }[];
 }
 
 const BroadcastPage = () => {
@@ -39,6 +50,8 @@ const BroadcastPage = () => {
   const [broadcasts, setBroadcasts] = useState<Broadcast[]>([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<Broadcast | null>(null);
+  const [toDelete, setToDelete] = useState<Broadcast | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     api
@@ -47,6 +60,21 @@ const BroadcastPage = () => {
       .catch(() => toast.error("Failed to load broadcasts"))
       .finally(() => setLoading(false));
   }, []);
+
+  const handleDelete = async () => {
+    if (!toDelete) return;
+    setDeleting(true);
+    try {
+      await api.delete(`/broadcast/${toDelete.id}`);
+      setBroadcasts((prev) => prev.filter((b) => b.id !== toDelete.id));
+      toast.success("Broadcast deleted");
+      setToDelete(null);
+    } catch {
+      toast.error("Failed to delete broadcast");
+    } finally {
+      setDeleting(false);
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -91,9 +119,11 @@ const BroadcastPage = () => {
               <TableHeader>
                 <TableRow>
                   <TableHead>Subject</TableHead>
+                  <TableHead>Audience</TableHead>
                   <TableHead>Recipients</TableHead>
                   <TableHead>Sent by</TableHead>
                   <TableHead>Date</TableHead>
+                  <TableHead />
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -104,6 +134,26 @@ const BroadcastPage = () => {
                     onClick={() => setSelected(b)}
                   >
                     <TableCell className="font-medium">{b.subject}</TableCell>
+                    <TableCell>
+                      {!b.targetTracks || b.targetTracks.length === 0 ? (
+                        <Badge variant="secondary" className="gap-1 text-xs">
+                          <IconUsers size={11} />
+                          All Users
+                        </Badge>
+                      ) : (
+                        <div className="flex flex-wrap gap-1">
+                          {b.targetTracks.map((t) => (
+                            <span
+                              key={t.id}
+                              className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium text-white"
+                              style={{ backgroundColor: t.color }}
+                            >
+                              {t.label}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+                    </TableCell>
                     <TableCell>
                       <Badge variant="secondary" className="gap-1.5">
                         <IconUsers size={12} />
@@ -124,6 +174,19 @@ const BroadcastPage = () => {
                         minute: "2-digit",
                       })}
                     </TableCell>
+                    <TableCell
+                      className="text-right"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="text-muted-foreground hover:text-destructive"
+                        onClick={() => setToDelete(b)}
+                      >
+                        <IconTrash size={15} />
+                      </Button>
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -131,6 +194,29 @@ const BroadcastPage = () => {
           </CardContent>
         </Card>
       )}
+
+      {/* Delete confirmation */}
+      <AlertDialog open={!!toDelete} onOpenChange={() => setToDelete(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete broadcast?</AlertDialogTitle>
+            <AlertDialogDescription>
+              &ldquo;{toDelete?.subject}&rdquo; will be removed from the list.
+              This cannot be undone.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDelete}
+              disabled={deleting}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {deleting ? "Deleting..." : "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Broadcast detail dialog */}
       <Dialog open={!!selected} onOpenChange={() => setSelected(null)}>

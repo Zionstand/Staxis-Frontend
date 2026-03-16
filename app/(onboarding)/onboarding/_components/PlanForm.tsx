@@ -91,7 +91,34 @@ export const PlanForm = ({
   useEffect(() => {
     api
       .get("/plans")
-      .then((res) => setTracks(res.data))
+      .then((res) => {
+        setTracks(res.data);
+
+        // Pre-fill selections if user came from the home page checkout flow
+        const saved = localStorage.getItem("care_pending_checkout");
+        if (saved) {
+          try {
+            const { selectedPlansByTrack, billingCycle: savedCycle } =
+              JSON.parse(saved) as {
+                selectedPlansByTrack: Record<string, { id: string }>;
+                billingCycle: BillingCycle;
+              };
+            const prefilled: Record<string, string> = {};
+            for (const [trackId, plan] of Object.entries(
+              selectedPlansByTrack,
+            )) {
+              prefilled[trackId] = plan.id;
+            }
+            setSelectedPlans(prefilled);
+            setBillingCycle(savedCycle);
+            toast.info("Your plan selection has been restored.");
+          } catch {
+            // malformed — ignore
+          } finally {
+            localStorage.removeItem("care_pending_checkout");
+          }
+        }
+      })
       .catch(() => toast.error("Failed to load plans"))
       .finally(() => setLoadingTracks(false));
   }, []);
@@ -221,7 +248,7 @@ export const PlanForm = ({
           Pick one plan per track, then choose your billing cycle below.
         </CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="p-0">
         {/* Billing cycle selector */}
         <div className="flex justify-center mb-8">
           <div className="inline-flex bg-slate-100 rounded-xl p-1 gap-1">

@@ -11,8 +11,12 @@ import {
   Receipt,
   Calendar,
 } from "lucide-react";
-import { CUSTOM_EMAIL, WHATSAPP_LINK } from "@/constants";
+import { CUSTOM_EMAIL } from "@/constants";
 import type { ApiPlan, ApiTrack } from "./HomeContent";
+import {
+  WhatsAppChatModal,
+  type ChatContext,
+} from "./WhatsAppChatModal";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -113,7 +117,7 @@ const PlanCard = ({
   plan: ApiPlan;
   accentColor: string;
   onGetStarted: (plan: ApiPlan) => void;
-  onChat: () => void;
+  onChat: (plan: ApiPlan) => void;
 }) => (
   <div
     className={`relative flex flex-col rounded-2xl p-8 transition-all duration-300 ${
@@ -225,7 +229,7 @@ const PlanCard = ({
         </Button>
       )}
       <Button
-        onClick={onChat}
+        onClick={() => onChat(plan)}
         variant="outline"
         className="w-full dark:text-black"
       >
@@ -245,7 +249,7 @@ const TrackSection = ({
   track: ApiTrack;
   accentColor: string;
   onGetStarted: (track: ApiTrack, plan: ApiPlan) => void;
-  onChat: () => void;
+  onChat: (track: ApiTrack, plan: ApiPlan) => void;
 }) => (
   <section className="py-20">
     <div className="container">
@@ -265,7 +269,7 @@ const TrackSection = ({
             plan={plan}
             accentColor={accentColor}
             onGetStarted={(p) => onGetStarted(track, p)}
-            onChat={onChat}
+            onChat={(p) => onChat(track, p)}
           />
         ))}
       </div>
@@ -681,6 +685,7 @@ const CheckoutDialog = ({
   billingCycle,
   singlePlanPaystackId,
   onPaymentSuccess,
+  onSaveAndRegister,
 }: {
   open: boolean;
   onClose: () => void;
@@ -691,6 +696,7 @@ const CheckoutDialog = ({
   billingCycle: BillingCycle;
   singlePlanPaystackId?: string | null;
   onPaymentSuccess: (data: SuccessInfo) => void;
+  onSaveAndRegister?: () => void;
 }) => {
   const { user, setUser } = useAuth();
   const [name, setName] = useState("");
@@ -933,6 +939,7 @@ const CheckoutDialog = ({
               <a
                 href="/auth?tab=register"
                 className="text-primary font-semibold hover:underline"
+                onClick={onSaveAndRegister}
               >
                 Create one
               </a>{" "}
@@ -1091,6 +1098,7 @@ const SuccessDialog = ({
 
 // ─── Main Export ──────────────────────────────────────────────────────────────
 export const MultiTrackPricing = ({ tracks }: { tracks: ApiTrack[] }) => {
+  const { user } = useAuth();
   const [builderOpen, setBuilderOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [selectedPlansByTrack, setSelectedPlansByTrack] = useState<
@@ -1098,8 +1106,40 @@ export const MultiTrackPricing = ({ tracks }: { tracks: ApiTrack[] }) => {
   >({});
   const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
   const [successData, setSuccessData] = useState<SuccessInfo | null>(null);
+  const [chatContext, setChatContext] = useState<ChatContext | null>(null);
 
-  const goToWhatsApp = () => window.open(WHATSAPP_LINK, "_blank");
+  // Restore pending checkout state after returning from registration
+  useEffect(() => {
+    const saved = localStorage.getItem("care_pending_checkout");
+    if (!saved) return;
+    try {
+      const { selectedPlansByTrack: savedPlans, billingCycle: savedCycle } =
+        JSON.parse(saved) as {
+          selectedPlansByTrack: Record<string, ApiPlan>;
+          billingCycle: BillingCycle;
+        };
+      setSelectedPlansByTrack(savedPlans);
+      setBillingCycle(savedCycle);
+      setCheckoutOpen(true);
+    } catch {
+      // malformed — ignore
+    } finally {
+      localStorage.removeItem("care_pending_checkout");
+    }
+  }, []);
+
+  const handleChat = (track: ApiTrack, plan: ApiPlan) => {
+    setChatContext({
+      planName: plan.name,
+      trackName: track.title,
+      trackColor: track.color,
+      isBundle: false,
+    });
+  };
+
+  const handleBundleChat = () => {
+    setChatContext({ planName: null, trackName: null, trackColor: null, isBundle: true });
+  };
 
   const togglePlan = (trackId: string, plan: ApiPlan) => {
     if (plan.isCustom) return; // custom plans are not selectable
@@ -1165,12 +1205,12 @@ export const MultiTrackPricing = ({ tracks }: { tracks: ApiTrack[] }) => {
               track={track}
               accentColor={TRACK_ACCENTS[i] ?? "text-primary"}
               onGetStarted={handleGetStarted}
-              onChat={goToWhatsApp}
+              onChat={handleChat}
             />
           </React.Fragment>
         ))}
         <div className="border-t border-slate-100" />
-        <BundleSection tracks={tracks} onChat={goToWhatsApp} />
+        <BundleSection tracks={tracks} onChat={handleBundleChat} />
       </div>
 
       {/* ── Plan Builder Sheet ─────────────────────────────────────────────── */}
@@ -1210,6 +1250,12 @@ export const MultiTrackPricing = ({ tracks }: { tracks: ApiTrack[] }) => {
           setBuilderOpen(false);
           setSuccessData(data);
         }}
+        onSaveAndRegister={() => {
+          localStorage.setItem(
+            "care_pending_checkout",
+            JSON.stringify({ selectedPlansByTrack, billingCycle }),
+          );
+        }}
       />
 
       {/* ── Success Dialog ─────────────────────────────────────────────────── */}
@@ -1220,6 +1266,14 @@ export const MultiTrackPricing = ({ tracks }: { tracks: ApiTrack[] }) => {
           setSelectedPlansByTrack({});
         }}
         data={successData}
+      />
+
+      {/* ── WhatsApp Chat Modal ────────────────────────────────────────────── */}
+      <WhatsAppChatModal
+        open={chatContext !== null}
+        onClose={() => setChatContext(null)}
+        context={chatContext}
+        userName={user ? `${user.firstName} ${user.lastName}`.trim() : undefined}
       />
     </>
   );

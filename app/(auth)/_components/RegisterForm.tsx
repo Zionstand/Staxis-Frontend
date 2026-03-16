@@ -110,7 +110,12 @@ export const RegisterForm = () => {
       try {
         const data = await postData<{ user: any }>("/auth/register", values);
         setUser(data.user);
-        toast.success("Account created! Let's set up your profile.");
+        const hasPendingCheckout = !!localStorage.getItem("care_pending_checkout");
+        toast.success(
+          hasPendingCheckout
+            ? "Account created! Let's set up your profile before checkout."
+            : "Account created! Let's set up your profile.",
+        );
         router.push("/onboarding");
       } catch (err: any) {
         const message =

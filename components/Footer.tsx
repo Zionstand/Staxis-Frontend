@@ -16,7 +16,7 @@ export const Footer = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12 mb-16">
           {/* Brand Column */}
           <div className="space-y-2">
-            <Logo type="white" />
+            <Logo type="red" />
             <div className="space-y-3">
               <p className="text-[#c9a0a0] text-sm leading-relaxed">
                 STAXIS is ZDT's managed IT infrastructure and digital operations
