@@ -931,7 +931,7 @@ const CheckoutDialog = ({
             <p className="text-xs text-center text-slate-500">
               No account yet?{" "}
               <a
-                href="/register"
+                href="/auth?tab=register"
                 className="text-primary font-semibold hover:underline"
               >
                 Create one

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { LoginForm } from "./LoginForm";
@@ -11,6 +11,9 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 
 export const AuthContainer = () => {
+  const searchParams = useSearchParams();
+  const defaultTab = searchParams.get("tab") === "register" ? "register" : "login";
+
   return (
     <Card className="border-none shadow-2xl overflow-hidden bg-white dark:bg-card">
       <CardHeader className="flex flex-col items-center pt-4">
@@ -29,7 +32,7 @@ export const AuthContainer = () => {
       </CardHeader>
 
       <CardContent className="pb-4">
-        <Tabs defaultValue="login" className="w-full">
+        <Tabs defaultValue={defaultTab} className="w-full">
           <TabsList className="grid w-full grid-cols-2 mb-4">
             <TabsTrigger value="login">Login</TabsTrigger>
             <TabsTrigger value="register">Sign Up</TabsTrigger>
