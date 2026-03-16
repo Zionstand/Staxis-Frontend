@@ -104,7 +104,6 @@ const ROLE_CONFIG: Record<string, RoleConfig> = {
         href: "/a/broadcast",
         label: "Broadcast",
         icon: <IconMessage size={15} />,
-        comingSoon: true,
       },
       {
         href: "/a/content",
