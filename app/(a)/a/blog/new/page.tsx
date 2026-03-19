@@ -54,7 +54,7 @@ const schema = z.object({
   title: z.string().min(3, "Title must be at least 3 characters"),
   excerpt: z.string().optional(),
   body: z.string().min(10, "Content is required"),
-  category: z.enum(["NEWS", "BLOG", "LIFESTYLE", "MUSIC", "EVENTS", "OTHER"]),
+  category: z.enum(["NEWS", "BLOG", "LIFESTYLE", "GUIDES", "EVENTS", "OTHER"]),
   tags: z.string().optional(),
   coverImage: z.string().optional().nullable(),
 });
