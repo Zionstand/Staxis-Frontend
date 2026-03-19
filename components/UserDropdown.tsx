@@ -38,12 +38,13 @@ import {
   IconMessage,
   IconUser,
 } from "@tabler/icons-react";
+import { adminNavLinks } from "@/constants/nav-links";
 
 type RoleConfig = {
   label: string;
   badgeClass: string;
   links: {
-    href: string;
+    slug: string;
     label: string;
     icon: React.ReactNode;
     comingSoon?: boolean;
@@ -57,24 +58,24 @@ const ROLE_CONFIG: Record<string, RoleConfig> = {
       "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
     links: [
       {
-        href: "/dashboard",
+        slug: "/dashboard",
         label: "My Dashboard",
         icon: <IconHome size={15} />,
       },
       {
-        href: "/analytics",
+        slug: "/analytics",
         label: "My Analytics",
         icon: <IconDeviceAnalytics size={15} />,
         comingSoon: true,
       },
       {
-        href: "/support",
+        slug: "/support",
         label: "Support",
         icon: <IconFolder size={15} />,
         comingSoon: true,
       },
       {
-        href: "/it-manager",
+        slug: "/it-manager",
         label: "IT Manager",
         icon: <IconUser size={15} />,
         comingSoon: true,
@@ -84,34 +85,7 @@ const ROLE_CONFIG: Record<string, RoleConfig> = {
   ADMIN: {
     label: "Admin",
     badgeClass: "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300",
-    links: [
-      {
-        href: "/a/dashboard",
-        label: "Admin Panel",
-        icon: <ShieldCheckIcon size={15} />,
-      },
-      {
-        href: "/a/subscribers",
-        label: "Subscribers",
-        icon: <UsersIcon size={15} />,
-      },
-      {
-        href: "/a/plans",
-        label: "Plans",
-        icon: <IconFolder size={15} />,
-      },
-      {
-        href: "/a/broadcast",
-        label: "Broadcast",
-        icon: <IconMessage size={15} />,
-      },
-      {
-        href: "/a/content",
-        label: "Content",
-        icon: <IconFileDescription size={15} />,
-        comingSoon: true,
-      },
-    ],
+    links: adminNavLinks,
   },
 };
 
@@ -185,9 +159,9 @@ export function UserDropdown() {
 
         {/* Role-specific links */}
         <DropdownMenuGroup>
-          {role.links.map(({ href, label, icon, comingSoon }) => {
+          {role.links.map(({ slug, label, icon, comingSoon }) => {
             return (
-              <DropdownMenuItem key={href} asChild={comingSoon}>
+              <DropdownMenuItem key={slug} asChild={comingSoon}>
                 {comingSoon ? (
                   <div className="flex items-center justify-start opacity-50 ">
                     <span className="text-muted-foreground">{icon}</span>
@@ -197,7 +171,7 @@ export function UserDropdown() {
                     </Badge>
                   </div>
                 ) : (
-                  <Link href={href} className="flex items-center gap-2.5">
+                  <Link href={slug} className="flex items-center gap-2.5">
                     <span className="text-muted-foreground">{icon}</span>
                     <span>{label}</span>
                   </Link>
