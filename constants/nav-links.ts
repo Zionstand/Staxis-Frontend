@@ -53,6 +53,7 @@ export const homeNavLinks = [
   // { label: "AI Add-On", slug: "#ai" },
   { label: "How it Works", slug: "#how-it-works" },
   { label: "FAQ", slug: "#faq" },
+  { label: "Blog", slug: "/blog" },
 ];
 
 export const homeNavLinksMobile = [
@@ -128,6 +129,11 @@ export const adminNavLinks: NavLinkProps[] = [
     label: "Plans",
     slug: "/a/plans",
     icon: IconPackage,
+  },
+  {
+    label: "Blog",
+    slug: "/a/blog",
+    icon: IconFolder,
   },
   {
     label: "SEO",

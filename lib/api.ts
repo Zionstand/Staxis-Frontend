@@ -121,6 +121,13 @@ export async function deleteData<T>(url: string): Promise<T> {
   return res.data;
 }
 
+export async function uploadFile<T>(url: string, formData: FormData): Promise<T> {
+  const res = await api.post(url, formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
+  return res.data;
+}
+
 // ── Public (unauthenticated) helper ───────────────────────────────────────────
 // Uses a plain fetch so it never triggers the auth interceptor / redirect.
 export async function publicFetch<T>(url: string): Promise<T> {

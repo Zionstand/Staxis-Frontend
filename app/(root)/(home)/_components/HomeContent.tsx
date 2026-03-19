@@ -7,6 +7,7 @@ import { BuildAndProtect } from "@/app/(root)/(home)/_components/BuildAndProtect
 import { Commitments } from "@/app/(root)/(home)/_components/Commitments";
 import { FAQSection } from "@/app/(root)/(home)/_components/FAQSection";
 import { FinalCTA } from "@/app/(root)/(home)/_components/FinalCTA";
+import { BlogPreview } from "@/app/(root)/(home)/_components/BlogPreview";
 import { Hero } from "@/app/(root)/(home)/_components/Hero";
 import { OnboardingSteps } from "@/app/(root)/(home)/_components/OnboardingSteps";
 import { SolutionGrid } from "@/app/(root)/(home)/_components/SolutionGrid";
@@ -75,6 +76,7 @@ export function HomeContent() {
       <Commitments />
       <OnboardingSteps />
       <FAQSection />
+      <BlogPreview />
       <FinalCTA />
     </div>
   );
