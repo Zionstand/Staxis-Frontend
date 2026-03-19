@@ -32,9 +32,17 @@ export async function generateMetadata({
 
   const title = post.title;
   const description = post.excerpt ?? undefined;
-  const images = post.coverImage
-    ? [{ url: post.coverImage, width: 1200, height: 630, alt: post.title }]
-    : [{ url: "/assets/images/og-image.png", width: 1200, height: 630 }];
+  const ogImageUrl = post.coverImage ?? `${BASE_URL}/assets/images/og-image.png`;
+  const images = [
+    {
+      url: ogImageUrl,
+      secureUrl: ogImageUrl,
+      width: 1200,
+      height: 630,
+      alt: post.title,
+      type: "image/jpeg",
+    },
+  ];
 
   return {
     title,
@@ -52,12 +60,13 @@ export async function generateMetadata({
       publishedTime: post.publishedAt ?? undefined,
       authors: [`${post.author.firstName} ${post.author.lastName}`],
       siteName: "Zionstand Digital Technologies",
+      locale: "en_NG",
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: post.coverImage ? [post.coverImage] : undefined,
+      images: [ogImageUrl],
     },
     alternates: {
       canonical: `${BASE_URL}/blog/${post.slug}`,
