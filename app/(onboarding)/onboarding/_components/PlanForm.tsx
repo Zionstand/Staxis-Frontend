@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, CheckCircle2 } from "lucide-react";
+import { Check, CheckCircle2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import Link from "next/link";
 import {
   Card,
   CardContent,
@@ -87,6 +88,7 @@ export const PlanForm = ({
   );
   const [pending, setPending] = useState(false);
   const [paystackRef, setPaystackRef] = useState(generateRef);
+  const [showAuditBanner, setShowAuditBanner] = useState(true);
 
   useEffect(() => {
     api
@@ -116,6 +118,30 @@ export const PlanForm = ({
             // malformed — ignore
           } finally {
             localStorage.removeItem("care_pending_checkout");
+          }
+        }
+
+        // Pre-fill from audit recommendations
+        const auditRaw = localStorage.getItem("auditRecommendedPlans");
+        if (auditRaw && !saved) {
+          try {
+            const recommendedPlanIds: string[] = JSON.parse(auditRaw);
+            const prefilled: Record<string, string> = {};
+            for (const track of res.data as ApiTrack[]) {
+              const match = track.plans.find((p) =>
+                recommendedPlanIds.includes(p.id),
+              );
+              if (match) prefilled[track.id] = match.id;
+            }
+            if (Object.keys(prefilled).length > 0) {
+              setSelectedPlans(prefilled);
+              setShowAuditBanner(false);
+              toast.info("Plans pre-selected based on your audit results.");
+            }
+          } catch {
+            // malformed — ignore
+          } finally {
+            localStorage.removeItem("auditRecommendedPlans");
           }
         }
       })
@@ -249,6 +275,38 @@ export const PlanForm = ({
         </CardDescription>
       </CardHeader>
       <CardContent className="p-0">
+        {/* Audit banner — shown when user hasn't done the audit yet */}
+        {showAuditBanner && (
+          <div className="mx-4 mb-4 flex items-center justify-between gap-3 rounded-lg border border-primary/20 bg-primary/5 px-4 py-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <span className="relative flex h-2 w-2 shrink-0">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-60" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-primary" />
+              </span>
+              <p className="text-sm text-muted-foreground">
+                <span className="font-semibold text-foreground">
+                  Not sure which plan you need?
+                </span>{" "}
+                Take our free audit first and we'll pre-select the right plans
+                for you.
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <Button size="sm" variant="outline" className="border-primary/30 text-primary hover:bg-primary/10 hover:text-primary text-xs h-7" asChild>
+                <Link href="/audit" target="_blank">
+                  Take the Audit
+                </Link>
+              </Button>
+              <button
+                onClick={() => setShowAuditBanner(false)}
+                className="text-muted-foreground hover:text-foreground transition-colors"
+                aria-label="Dismiss"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+          </div>
+        )}
         {/* Billing cycle selector */}
         <div className="flex justify-center mb-8">
           <div className="inline-flex bg-slate-100 rounded-xl p-1 gap-1">

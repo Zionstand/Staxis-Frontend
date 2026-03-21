@@ -211,10 +211,10 @@ export default function TermsPage() {
             <li>
               Notify us immediately at{" "}
               <a
-                href="mailto:support@zionstand.com"
+                href="mailto:staxis@zionstand.com"
                 className="text-primary underline underline-offset-4"
               >
-                support@zionstand.com
+                staxis@zionstand.com
               </a>{" "}
               if you suspect any unauthorised access to your account.
             </li>
@@ -388,10 +388,10 @@ export default function TermsPage() {
           <p>
             You may cancel your subscription at any time by contacting us at{" "}
             <a
-              href="mailto:support@zionstand.com"
+              href="mailto:staxis@zionstand.com"
               className="text-primary underline underline-offset-4"
             >
-              support@zionstand.com
+              staxis@zionstand.com
             </a>
             . Cancellation takes effect at the end of the current Subscription
             Period; you will continue to have access to the Service until that
@@ -762,10 +762,10 @@ export default function TermsPage() {
           <p>
             Before initiating formal proceedings, you agree to contact us at{" "}
             <a
-              href="mailto:support@zionstand.com"
+              href="mailto:staxis@zionstand.com"
               className="text-primary underline underline-offset-4"
             >
-              support@zionstand.com
+              staxis@zionstand.com
             </a>{" "}
             and give us 30 days to resolve the dispute informally.
           </p>
@@ -837,10 +837,10 @@ export default function TermsPage() {
             <li>
               <strong>Notices:</strong> Notices to ZDT must be sent by email to{" "}
               <a
-                href="mailto:support@zionstand.com"
+                href="mailto:staxis@zionstand.com"
                 className="text-primary underline underline-offset-4"
               >
-                support@zionstand.com
+                staxis@zionstand.com
               </a>
               . Notices to you will be sent to the email address on your Staxis
               account.
@@ -858,10 +858,10 @@ export default function TermsPage() {
             <p className="text-slate-600">RC Number: 7676055, Nigeria</p>
             <div className="flex flex-col gap-1">
               <a
-                href="mailto:support@zionstand.com"
+                href="mailto:staxis@zionstand.com"
                 className="text-primary underline underline-offset-4 font-medium"
               >
-                support@zionstand.com
+                staxis@zionstand.com
               </a>
               <a
                 href="mailto:legal@zionstand.com"

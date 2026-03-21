@@ -91,6 +91,14 @@ export function MobileNavbar() {
 
         <SheetFooter className="p-4 border-t bg-muted/30">
           <div className="flex flex-col w-full gap-2">
+            <Button
+              asChild
+              variant="outline"
+              className="border-primary/40 bg-primary/10 text-primary hover:bg-primary/20 hover:text-primary"
+              onClick={handleLinkClick}
+            >
+              <Link href="/audit">Free Audit</Link>
+            </Button>
             <Button asChild variant="outline" onClick={handleLinkClick}>
               <Link href="/login">Whatsapp</Link>
             </Button>

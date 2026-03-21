@@ -1,5 +1,6 @@
 "use client";
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import {
   Check,
   CheckCircle2,
@@ -13,10 +14,7 @@ import {
 } from "lucide-react";
 import { CUSTOM_EMAIL } from "@/constants";
 import type { ApiPlan, ApiTrack } from "./HomeContent";
-import {
-  WhatsAppChatModal,
-  type ChatContext,
-} from "./WhatsAppChatModal";
+import { WhatsAppChatModal, type ChatContext } from "./WhatsAppChatModal";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Separator } from "@/components/ui/separator";
@@ -1138,7 +1136,12 @@ export const MultiTrackPricing = ({ tracks }: { tracks: ApiTrack[] }) => {
   };
 
   const handleBundleChat = () => {
-    setChatContext({ planName: null, trackName: null, trackColor: null, isBundle: true });
+    setChatContext({
+      planName: null,
+      trackName: null,
+      trackColor: null,
+      isBundle: true,
+    });
   };
 
   const togglePlan = (trackId: string, plan: ApiPlan) => {
@@ -1196,8 +1199,37 @@ export const MultiTrackPricing = ({ tracks }: { tracks: ApiTrack[] }) => {
 
   return (
     <>
+      {/* ── Audit callout ──────────────────────────────────────────────────── */}
+      <div id="pricing" className="bg-white border-t border-slate-100">
+        <div className="container py-6">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-xl border border-primary/20 bg-primary/5 px-5 py-4">
+            <div className="flex items-center gap-3">
+              <span className="relative flex h-2.5 w-2.5 shrink-0">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-60" />
+                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary" />
+              </span>
+              <div>
+                <p className="font-semibold text-sm text-slate-900">
+                  Not sure which plan fits your business?
+                </p>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Take our free 5-minute audit and get a personalized
+                  recommendation.
+                </p>
+              </div>
+            </div>
+            <Link
+              href="/audit"
+              className="shrink-0 inline-flex items-center gap-1.5 rounded-lg border border-primary/30 bg-primary/10 px-4 py-2 text-sm font-semibold text-primary hover:bg-primary/20 transition-colors whitespace-nowrap"
+            >
+              Take the Free Audit
+            </Link>
+          </div>
+        </div>
+      </div>
+
       {/* ── Main pricing display ───────────────────────────────────────────── */}
-      <div id="pricing" className="bg-white">
+      <div className="bg-white">
         {tracks.map((track, i) => (
           <React.Fragment key={track.id}>
             {i > 0 && <div className="border-t border-slate-100" />}
@@ -1273,7 +1305,9 @@ export const MultiTrackPricing = ({ tracks }: { tracks: ApiTrack[] }) => {
         open={chatContext !== null}
         onClose={() => setChatContext(null)}
         context={chatContext}
-        userName={user ? `${user.firstName} ${user.lastName}`.trim() : undefined}
+        userName={
+          user ? `${user.firstName} ${user.lastName}`.trim() : undefined
+        }
       />
     </>
   );

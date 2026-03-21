@@ -45,6 +45,7 @@ import {
   IconDeviceAnalytics,
   IconPackage,
   IconSearch,
+  IconClipboardCheck,
 } from "@tabler/icons-react";
 
 export const homeNavLinks = [
@@ -150,6 +151,11 @@ export const adminNavLinks: NavLinkProps[] = [
     label: "Broadcast",
     slug: "/a/broadcast",
     icon: IconMessage,
+  },
+  {
+    label: "Audit",
+    slug: "/a/audit",
+    icon: IconClipboardCheck,
   },
   {
     label: "Content",

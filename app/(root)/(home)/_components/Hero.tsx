@@ -49,8 +49,8 @@ export const Hero = () => {
             </div>
 
             <div className="flex flex-col sm:flex-row items-center gap-4">
-              <Button size="lg" className="w-full sm:w-auto px-8">
-                Book Free Assessment
+              <Button size="lg" className="w-full sm:w-auto px-8" asChild>
+                <Link href="/audit">Book Free Assessment</Link>
               </Button>
               <Button
                 size="lg"

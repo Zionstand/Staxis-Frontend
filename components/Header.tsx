@@ -43,6 +43,14 @@ export const Header = () => {
               </Link>
             </Button>
           ))}
+          <Button
+            size="sm"
+            asChild
+            variant="outline"
+            className={`border-primary/40 bg-primary/10 text-white hover:bg-primary/20 hover:text-gray-100 ml-1 ${isActive("/audit") ? "bg-primary text-white hover:bg-primary/90 hover:text-white" : ""}`}
+          >
+            <Link href="/audit">Free Audit</Link>
+          </Button>
         </nav>
 
         <div className="flex items-center space-x-1">
