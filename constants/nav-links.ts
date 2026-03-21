@@ -46,6 +46,8 @@ import {
   IconPackage,
   IconSearch,
   IconClipboardCheck,
+  IconTicket,
+  IconHeadset,
 } from "@tabler/icons-react";
 
 export const homeNavLinks = [
@@ -105,8 +107,7 @@ export const userNavLinks: NavLinkProps[] = [
   {
     label: "Support",
     slug: "/support",
-    icon: IconFolder,
-    comingSoon: true,
+    icon: IconHeadset,
   },
   {
     label: "IT Manager",
@@ -144,8 +145,7 @@ export const adminNavLinks: NavLinkProps[] = [
   {
     label: "Tickets",
     slug: "/a/tickets",
-    icon: IconFolder,
-    comingSoon: true,
+    icon: IconTicket,
   },
   {
     label: "Broadcast",

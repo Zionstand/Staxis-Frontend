@@ -71,7 +71,6 @@ const ROLE_CONFIG: Record<string, RoleConfig> = {
         href: "/support",
         label: "Support",
         icon: <IconFolder size={15} />,
-        comingSoon: true,
       },
       {
         href: "/it-manager",
