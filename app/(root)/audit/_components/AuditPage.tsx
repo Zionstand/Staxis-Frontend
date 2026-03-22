@@ -321,7 +321,7 @@ export function AuditPage() {
   // ── Step 3: Get started CTA ─────────────────────────────────────────────────
 
   function handleGetStarted() {
-    router.push("/auth/register");
+    router.push("/auth?tab=register");
   }
 
   // ─── Render ─────────────────────────────────────────────────────────────────

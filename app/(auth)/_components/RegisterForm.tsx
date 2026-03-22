@@ -110,7 +110,9 @@ export const RegisterForm = () => {
       try {
         const data = await postData<{ user: any }>("/auth/register", values);
         setUser(data.user);
-        const hasPendingCheckout = !!localStorage.getItem("care_pending_checkout");
+        const hasPendingCheckout = !!localStorage.getItem(
+          "care_pending_checkout",
+        );
         toast.success(
           hasPendingCheckout
             ? "Account created! Let's set up your profile before checkout."
