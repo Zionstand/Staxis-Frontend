@@ -410,8 +410,7 @@ export default function BillingPage() {
             selectedRows={selectedRows}
             billingCycle={billingCycle}
             subtotal={subtotal}
-            bundleDiscount={bundleDiscount}
-            cycleDiscount={cycleDiscount}
+            discountAmount={totalDiscount}
             finalAmount={finalAmount}
           />
           <Button
