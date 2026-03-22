@@ -81,7 +81,7 @@ export const Hero = () => {
               <div className="flex items-center gap-3">
                 <BarChart3 className="h-5 w-5 text-primary shrink-0" />
                 <div>
-                  <div className="text-white font-bold text-sm">200+</div>
+                  <div className="text-white font-bold text-sm">100+</div>
                   <div className="text-[#c9a0a0] text-xs">Managed</div>
                 </div>
               </div>

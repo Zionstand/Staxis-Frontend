@@ -113,7 +113,7 @@ export const BuildAndProtect = () => {
                 </div>
 
                 <p className="text-center mt-6 text-white text-sm italic">
-                  Trusted by 200+ businesses
+                  Trusted by 100+ businesses
                 </p>
               </div>
             </div>

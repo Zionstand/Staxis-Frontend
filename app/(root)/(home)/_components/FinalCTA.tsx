@@ -64,7 +64,7 @@ export const FinalCTA = () => (
         </span>
       </h2>
       <p className="text-white mb-10 max-w-xl mx-auto text-lg leading-relaxed">
-        Join 200+ businesses who trust Zionstand with their online presence.
+        Join 100+ businesses who trust Zionstand with their online presence.
         Professional management starts in minutes.
       </p>
       <div className="flex flex-col sm:flex-row justify-center items-center gap-4">
