@@ -113,7 +113,6 @@ export const userNavLinks: NavLinkProps[] = [
     label: "IT Manager",
     slug: "/it-manager",
     icon: IconUser,
-    comingSoon: true,
   },
 ];
 export const adminNavLinks: NavLinkProps[] = [
@@ -156,6 +155,12 @@ export const adminNavLinks: NavLinkProps[] = [
     label: "Audit",
     slug: "/a/audit",
     icon: IconClipboardCheck,
+  },
+  {
+    label: "Team",
+    slug: "/a/team",
+    icon: IconUsersGroup,
+    allowedRoles: ["SUPER_ADMIN"],
   },
   {
     label: "Content",

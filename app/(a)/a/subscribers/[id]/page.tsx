@@ -3,17 +3,20 @@
 import React, { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import {
-  ArrowLeft,
   Building2,
   CheckCircle2,
   Globe,
   Mail,
   MapPin,
   Phone,
+  Plus,
   Receipt,
+  ShieldCheck,
   Tag,
   TicketCheck,
+  Trash2,
   User,
+  UserCheck,
   XCircle,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -34,6 +37,30 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { IconDots } from "@tabler/icons-react";
 import api from "@/lib/api";
 import { Loader } from "@/components/Loader";
@@ -107,6 +134,26 @@ interface Ticket {
   createdAt: string;
 }
 
+interface ITManager {
+  id: string;
+  adminId: string;
+  position: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  phoneNumber: string | null;
+  image: string | null;
+  assignedAt: string;
+}
+
+interface AdminTeamMember {
+  id: string;
+  position: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+}
+
 interface DetailData {
   company: CompanyDetail;
   users: SubscriberUser[];
@@ -173,6 +220,14 @@ const SubscriberDetailPage = () => {
   const [loading, setLoading] = useState(true);
   const [statusPending, setStatusPending] = useState(false);
 
+  // IT Manager state
+  const [managers, setManagers] = useState<ITManager[]>([]);
+  const [showAssignDialog, setShowAssignDialog] = useState(false);
+  const [adminTeam, setAdminTeam] = useState<AdminTeamMember[]>([]);
+  const [selectedAdminId, setSelectedAdminId] = useState("");
+  const [assigning, setAssigning] = useState(false);
+  const [removingId, setRemovingId] = useState<string | null>(null);
+
   const fetchDetail = () => {
     setLoading(true);
     api
@@ -182,9 +237,58 @@ const SubscriberDetailPage = () => {
       .finally(() => setLoading(false));
   };
 
+  const fetchManagers = () => {
+    api
+      .get(`/admin/subscribers/${id}/managers`)
+      .then((res) => setManagers(res.data.managers))
+      .catch(() => {});
+  };
+
   useEffect(() => {
-    if (id) fetchDetail();
+    if (id) {
+      fetchDetail();
+      fetchManagers();
+    }
   }, [id]);
+
+  const openAssignDialog = () => {
+    setSelectedAdminId("");
+    api
+      .get("/admin/team")
+      .then((res) => setAdminTeam(res.data.admins))
+      .catch(() => toast.error("Failed to load admin team"));
+    setShowAssignDialog(true);
+  };
+
+  const handleAssign = async () => {
+    if (!selectedAdminId) return;
+    setAssigning(true);
+    try {
+      await api.post(`/admin/subscribers/${id}/managers`, {
+        adminId: selectedAdminId,
+      });
+      toast.success("IT Manager assigned");
+      setShowAssignDialog(false);
+      fetchManagers();
+    } catch (e: any) {
+      toast.error(e?.response?.data?.message ?? "Failed to assign");
+    } finally {
+      setAssigning(false);
+    }
+  };
+
+  const handleRemove = async (adminId: string) => {
+    setRemovingId(adminId);
+    try {
+      await api.delete(`/admin/subscribers/${id}/managers/${adminId}`);
+      toast.success("IT Manager removed");
+      fetchManagers();
+    } catch {
+      toast.error("Failed to remove");
+    } finally {
+      setRemovingId(null);
+    }
+  };
 
   const updateStatus = async (status: string) => {
     setStatusPending(true);
@@ -654,6 +758,98 @@ const SubscriberDetailPage = () => {
             </CardContent>
           </Card>
 
+          {/* IT Managers */}
+          <Card className="gap-2">
+            <CardHeader className="border-b">
+              <CardTitle className="flex items-center gap-2">
+                <UserCheck className="size-4 text-primary" />
+                IT Managers
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="ml-auto h-7 text-xs gap-1"
+                  onClick={openAssignDialog}
+                >
+                  <Plus className="size-3" />
+                  Assign
+                </Button>
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              {managers.length === 0 ? (
+                <p className="text-xs text-slate-400">
+                  No IT Managers assigned
+                </p>
+              ) : (
+                managers.map((m) => (
+                  <div
+                    key={m.id}
+                    className="flex items-start gap-3 py-2 border-b border-slate-50 last:border-0 last:pb-0"
+                  >
+                    <div className="size-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0 text-primary font-bold text-sm">
+                      {m.firstName[0]}
+                      {m.lastName[0]}
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="font-semibold text-sm leading-tight">
+                        {m.firstName} {m.lastName}
+                      </p>
+                      <p className="text-[10px] text-primary font-medium uppercase tracking-wide">
+                        {m.position.replace("_", " ")}
+                      </p>
+                      <a
+                        href={`mailto:${m.email}`}
+                        className="text-[11px] text-slate-500 hover:text-primary flex items-center gap-1 mt-0.5"
+                      >
+                        <Mail className="size-3" />
+                        {m.email}
+                      </a>
+                      {m.phoneNumber && (
+                        <a
+                          href={`tel:${m.phoneNumber}`}
+                          className="text-[11px] text-slate-500 hover:text-primary flex items-center gap-1"
+                        >
+                          <Phone className="size-3" />
+                          {m.phoneNumber}
+                        </a>
+                      )}
+                    </div>
+                    <AlertDialog>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>
+                            Remove IT Manager?
+                          </AlertDialogTitle>
+                          <AlertDialogDescription>
+                            This will unassign {m.firstName} {m.lastName} from{" "}
+                            {company.name}. They can be re-assigned later.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancel</AlertDialogCancel>
+                          <AlertDialogAction
+                            className="bg-red-600 hover:bg-red-700"
+                            onClick={() => handleRemove(m.adminId)}
+                            disabled={removingId === m.adminId}
+                          >
+                            Remove
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                    <button
+                      onClick={() => handleRemove(m.adminId)}
+                      disabled={removingId === m.adminId}
+                      className="text-slate-300 hover:text-red-500 transition-colors mt-0.5 shrink-0"
+                    >
+                      <Trash2 className="size-3.5" />
+                    </button>
+                  </div>
+                ))
+              )}
+            </CardContent>
+          </Card>
+
           {/* Paystack technical info */}
           {(company.paystackCustomerCode || company.paystackSubCode) && (
             <Card className="gap-2">
@@ -684,6 +880,55 @@ const SubscriberDetailPage = () => {
           )}
         </div>
       </div>
+
+      {/* Assign IT Manager Dialog */}
+      <Dialog open={showAssignDialog} onOpenChange={setShowAssignDialog}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <ShieldCheck className="size-4 text-primary" />
+              Assign IT Manager
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            <p className="text-sm text-muted-foreground">
+              Select an admin team member to assign as IT Manager for{" "}
+              <strong>{company.name}</strong>.
+            </p>
+            <Select value={selectedAdminId} onValueChange={setSelectedAdminId}>
+              <SelectTrigger>
+                <SelectValue placeholder="Choose an admin..." />
+              </SelectTrigger>
+              <SelectContent>
+                {adminTeam
+                  .filter((a) => !managers.some((m) => m.adminId === a.id))
+                  .map((a) => (
+                    <SelectItem key={a.id} value={a.id}>
+                      {a.firstName} {a.lastName} —{" "}
+                      <span className="text-xs text-muted-foreground">
+                        {a.position.replace("_", " ")}
+                      </span>
+                    </SelectItem>
+                  ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setShowAssignDialog(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={handleAssign}
+              disabled={!selectedAdminId || assigning}
+            >
+              {assigning ? "Assigning..." : "Assign"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
