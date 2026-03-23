@@ -18,6 +18,7 @@ export type User = {
   country: string | null;
   gender: string | null;
   role: string;
+  adminPosition?: string | null; // SUPER_ADMIN | ADMIN | MODERATOR
 } | null;
 
 type AuthState = {

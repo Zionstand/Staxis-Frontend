@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { useAdminPositionGuard } from "@/hooks/use-admin-position-guard";
 import {
   Building2,
   CheckCircle2,
@@ -214,6 +215,7 @@ const DetailRow = ({
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 const SubscriberDetailPage = () => {
+  useAdminPositionGuard(["SUPER_ADMIN", "ADMIN"]);
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const [data, setData] = useState<DetailData | null>(null);

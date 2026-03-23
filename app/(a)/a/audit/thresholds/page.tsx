@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState, useCallback } from "react";
+import { useAdminPositionGuard } from "@/hooks/use-admin-position-guard";
 import { PageHeader } from "@/components/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -132,6 +133,7 @@ function ScoreRangeBar({ thresholds }: { thresholds: Threshold[] }) {
 // ─── Main Component ──────────────────────────────────────────────────────────
 
 export default function ThresholdsPage() {
+  useAdminPositionGuard(["SUPER_ADMIN", "ADMIN"]);
   const [thresholds, setThresholds] = useState<Threshold[]>([]);
   const [tracks, setTracks] = useState<Track[]>([]);
   const [loading, setLoading] = useState(true);

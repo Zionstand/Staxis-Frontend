@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { useAdminPositionGuard } from "@/hooks/use-admin-position-guard";
 import { PageHeader } from "@/components/PageHeader";
 import {
   Card,
@@ -459,6 +460,7 @@ function SortablePlanRow({
 
 // ─── Main Page ─────────────────────────────────────────────────────────────────
 export default function AdminPlansPage() {
+  useAdminPositionGuard(["SUPER_ADMIN", "ADMIN"]);
   const [tracks, setTracks] = useState<ApiTrack[]>([]);
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});

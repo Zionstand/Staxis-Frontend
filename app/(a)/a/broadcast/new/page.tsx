@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useAdminPositionGuard } from "@/hooks/use-admin-position-guard";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -65,6 +66,7 @@ const schema = z.object({
 });
 
 const NewBroadcastPage = () => {
+  useAdminPositionGuard(["SUPER_ADMIN", "ADMIN"]);
   const router = useRouter();
 
   // Tracks (audience options from DB)

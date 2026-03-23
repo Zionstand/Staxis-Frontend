@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import { useAdminPositionGuard } from "@/hooks/use-admin-position-guard";
 import { PageHeader } from "@/components/PageHeader";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -278,6 +279,7 @@ function SortableQuestion({
 // ─── Main Page ───────────────────────────────────────────────────────────────────
 
 export default function AuditQuestionsPage() {
+  useAdminPositionGuard(["SUPER_ADMIN", "ADMIN"]);
   const router = useRouter();
   const [tracks, setTracks] = useState<Track[]>([]);
   const [questions, setQuestions] = useState<AuditQuestion[]>([]);

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { useAdminPositionGuard } from "@/hooks/use-admin-position-guard";
 import { PageHeader } from "@/components/PageHeader";
 import {
   Card,
@@ -51,6 +52,7 @@ const blankForm = (slug: string, pageLabel: string) => ({
 type SeoRecord = Partial<SeoData> & { slug: string; pageLabel: string };
 
 export default function AdminSeoPage() {
+  useAdminPositionGuard(["SUPER_ADMIN", "ADMIN"]);
   const [records, setRecords] = useState<Record<string, SeoRecord>>({});
   const [loading, setLoading] = useState(true);
 

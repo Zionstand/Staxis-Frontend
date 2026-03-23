@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useAdminPositionGuard } from "@/hooks/use-admin-position-guard";
 import { PageHeader } from "@/components/PageHeader";
 import {
   Table,
@@ -44,6 +45,7 @@ interface Subscriber {
 }
 
 const SubscriberManagement = () => {
+  useAdminPositionGuard(["SUPER_ADMIN", "ADMIN"]);
   const router = useRouter();
   const [subscribers, setSubscribers] = useState<Subscriber[]>([]);
   const [loading, setLoading] = useState(true);

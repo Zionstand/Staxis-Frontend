@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
+import { useAdminPositionGuard } from "@/hooks/use-admin-position-guard";
 import { PageHeader } from "@/components/PageHeader";
 import {
   Table,
@@ -96,6 +97,7 @@ function ScoreBadge({ pct }: { pct: number }) {
 }
 
 export default function AuditSubmissionsPage() {
+  useAdminPositionGuard(["SUPER_ADMIN", "ADMIN"]);
   const router = useRouter();
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [loading, setLoading] = useState(true);
