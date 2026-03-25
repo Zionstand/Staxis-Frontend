@@ -50,6 +50,9 @@ import {
   IconToggleRight,
   IconLoader2,
   IconChartDots,
+  IconCopy,
+  IconUpload,
+  IconDownload,
 } from "@tabler/icons-react";
 import {
   DndContext,
@@ -152,13 +155,17 @@ function SortableQuestion({
   onEdit,
   onDelete,
   onToggle,
+  onDuplicate,
   isToggling,
+  isDuplicating,
 }: {
   question: AuditQuestion;
   onEdit: () => void;
   onDelete: () => void;
   onToggle: () => void;
+  onDuplicate: () => void;
   isToggling: boolean;
+  isDuplicating: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const {
@@ -181,7 +188,7 @@ function SortableQuestion({
   return (
     <div ref={setNodeRef} style={style}>
       <Collapsible open={open} onOpenChange={setOpen}>
-        <div className="flex items-start gap-2 px-4 pb-4 pt-4 border-b last:border-0">
+        <div className="flex flex-col md:flex-row items-start gap-2 px-4 pb-4 pt-4 border-b last:border-0">
           <button
             className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground touch-none shrink-0 mt-0.5"
             {...attributes}
@@ -240,7 +247,6 @@ function SortableQuestion({
             <Button
               size="icon"
               variant="ghost"
-              className="size-8"
               onClick={onToggle}
               disabled={isToggling}
               title={question.isActive ? "Deactivate" : "Activate"}
@@ -256,7 +262,21 @@ function SortableQuestion({
             <Button
               size="icon"
               variant="ghost"
-              className="size-8"
+              className="flex-1"
+              onClick={onDuplicate}
+              disabled={isDuplicating}
+              title="Duplicate question"
+            >
+              {isDuplicating ? (
+                <IconLoader2 className="size-4 animate-spin text-muted-foreground" />
+              ) : (
+                <IconCopy className="size-4" />
+              )}
+            </Button>
+            <Button
+              size="icon"
+              variant="ghost"
+              className="flex-1"
               onClick={onEdit}
             >
               <IconPencil className="size-4" />
@@ -289,6 +309,25 @@ export default function AuditQuestionsPage() {
 
   // Toggle loading state
   const [togglingId, setTogglingId] = useState<string | null>(null);
+
+  // Duplicate loading state
+  const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
+
+  // Bulk import dialog
+  const [importOpen, setImportOpen] = useState(false);
+  const [importPreview, setImportPreview] = useState<
+    Array<{
+      text: string;
+      trackId: string;
+      trackTitle: string;
+      riskLevel: string;
+      optionCount: number;
+      valid: boolean;
+      error?: string;
+    }>
+  >([]);
+  const [importRaw, setImportRaw] = useState<any[]>([]);
+  const [importing, setImporting] = useState(false);
 
   // Delete confirmation
   const [deleteTarget, setDeleteTarget] = useState<AuditQuestion | null>(null);
@@ -538,6 +577,225 @@ export default function AuditQuestionsPage() {
     }
   }
 
+  function downloadTemplate() {
+    const trackNames = tracks.map((t) => t.title).join(", ");
+    const rows = [
+      `# HOW TO USE: Fill in rows below this section. Delete these # comment lines if you like.`,
+      `# AVAILABLE TRACKS (use exact name): ${trackNames}`,
+      `# RISK LEVELS: CRITICAL, HIGH, MEDIUM`,
+      `# ACTIVE: TRUE or FALSE`,
+      `# OPTIONS: write each option as "Answer Text:Score" and separate multiple with a pipe |`,
+      `# Example options cell: Yes, fully implemented:2|Partially implemented:1|Not implemented:0`,
+      `#`,
+      `Question Text,Track,Risk Level,Active,Options`,
+      ...tracks.map(
+        (t) =>
+          `"Sample question for ${t.title}?","${t.title}","HIGH","TRUE","Yes, fully implemented:2|Partially implemented:1|Not implemented:0"`,
+      ),
+    ];
+    const blob = new Blob([rows.join("\r\n")], {
+      type: "text/csv;charset=utf-8;",
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "audit-questions-template.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function parseCSVLine(line: string): string[] {
+    const result: string[] = [];
+    let current = "";
+    let inQuotes = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (ch === '"') {
+        if (inQuotes && line[i + 1] === '"') {
+          current += '"';
+          i++;
+        } else {
+          inQuotes = !inQuotes;
+        }
+      } else if (ch === "," && !inQuotes) {
+        result.push(current.trim());
+        current = "";
+      } else {
+        current += ch;
+      }
+    }
+    result.push(current.trim());
+    return result;
+  }
+
+  function handleImportFile(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const content = ev.target?.result as string;
+        const isCSV =
+          file.name.endsWith(".csv") || file.type === "text/csv";
+
+        // Build lookup maps: title→id (case-insensitive) and id→title
+        const trackByName = new Map(
+          tracks.map((t) => [t.title.toLowerCase(), t]),
+        );
+        const trackById = new Map(tracks.map((t) => [t.id, t.title]));
+
+        let rawList: any[] = [];
+
+        if (isCSV) {
+          const lines = content.split(/\r?\n/);
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed || trimmed.startsWith("#")) continue;
+            const cols = parseCSVLine(trimmed);
+            // Skip header row
+            if (
+              cols[0].toLowerCase() === "question text" ||
+              cols[0].toLowerCase() === "text"
+            )
+              continue;
+            const [text, trackName, riskLevel, active, optionsRaw] = cols;
+            const track = trackByName.get((trackName ?? "").toLowerCase());
+            const optionPairs = (optionsRaw ?? "")
+              .split("|")
+              .map((s) => s.trim())
+              .filter(Boolean)
+              .map((pair) => {
+                const lastColon = pair.lastIndexOf(":");
+                const optText =
+                  lastColon >= 0 ? pair.slice(0, lastColon).trim() : pair;
+                const score =
+                  lastColon >= 0 ? Number(pair.slice(lastColon + 1)) : 0;
+                return { text: optText, score: isNaN(score) ? 0 : score };
+              });
+            rawList.push({
+              text: text ?? "",
+              trackId: track?.id ?? trackName ?? "",
+              _trackName: trackName ?? "",
+              riskLevel: (riskLevel ?? "MEDIUM").toUpperCase(),
+              isActive: (active ?? "TRUE").toUpperCase() !== "FALSE",
+              options: optionPairs,
+            });
+          }
+        } else {
+          // JSON fallback
+          const parsed = JSON.parse(content);
+          rawList = Array.isArray(parsed)
+            ? parsed
+            : Array.isArray(parsed.questions)
+              ? parsed.questions
+              : [];
+          // Normalize: if JSON uses track name instead of id, resolve it
+          rawList = rawList.map((q: any) => {
+            if (q.trackId && !trackById.has(q.trackId)) {
+              const resolved = trackByName.get(
+                (q.trackId ?? "").toLowerCase(),
+              );
+              return resolved ? { ...q, trackId: resolved.id } : q;
+            }
+            return q;
+          });
+        }
+
+        if (rawList.length === 0) {
+          toast.error("No questions found in file");
+          return;
+        }
+
+        const preview = rawList.map((q: any) => {
+          if (!q.text?.trim())
+            return {
+              ...q,
+              valid: false,
+              error: "Missing question text",
+              trackTitle: "",
+              optionCount: 0,
+            };
+          if (!q.trackId || !trackById.has(q.trackId))
+            return {
+              ...q,
+              valid: false,
+              error: `Unknown track: "${q._trackName || q.trackId}"`,
+              trackTitle: "?",
+              optionCount: q.options?.length ?? 0,
+            };
+          if (!Array.isArray(q.options) || q.options.length < 2)
+            return {
+              ...q,
+              valid: false,
+              error: "Needs at least 2 options",
+              trackTitle: trackById.get(q.trackId)!,
+              optionCount: q.options?.length ?? 0,
+            };
+          return {
+            text: q.text,
+            trackId: q.trackId,
+            trackTitle: trackById.get(q.trackId)!,
+            riskLevel: q.riskLevel ?? "MEDIUM",
+            isActive: q.isActive ?? true,
+            options: q.options,
+            optionCount: q.options.length,
+            valid: true,
+          };
+        });
+
+        setImportRaw(rawList);
+        setImportPreview(preview);
+      } catch {
+        toast.error("Could not parse file. Check the format and try again.");
+      }
+    };
+    reader.readAsText(file);
+    // Reset input so the same file can be re-selected
+    e.target.value = "";
+  }
+
+  async function confirmImport() {
+    const validItems = importRaw
+      .filter((_, i) => importPreview[i]?.valid)
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      .map(({ _trackName, ...rest }) => rest);
+    if (validItems.length === 0) return;
+    setImporting(true);
+    try {
+      const res = await api.post("/audit/questions/bulk", {
+        questions: validItems,
+      });
+      toast.success(
+        `${res.data.imported} question${res.data.imported !== 1 ? "s" : ""} imported`,
+      );
+      setImportOpen(false);
+      setImportPreview([]);
+      setImportRaw([]);
+      fetchData();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message ?? "Import failed");
+    } finally {
+      setImporting(false);
+    }
+  }
+
+  async function duplicateQuestion(q: AuditQuestion) {
+    setDuplicatingId(q.id);
+    try {
+      const res = await api.post(`/audit/questions/${q.id}/duplicate`);
+      const created: AuditQuestion = res.data;
+      setQuestions((prev) => [...prev, created]);
+      toast.success(
+        "Question duplicated — it's inactive by default. Edit to review.",
+      );
+      openEditQuestion(created);
+    } catch {
+      toast.error("Failed to duplicate question");
+    } finally {
+      setDuplicatingId(null);
+    }
+  }
+
   async function toggleQuestion(q: AuditQuestion) {
     setTogglingId(q.id);
     try {
@@ -570,6 +828,17 @@ export default function AuditQuestionsPage() {
             onClick={() => router.push("/a/audit/thresholds")}
           >
             <IconChartDots className="size-4" /> Thresholds
+          </Button>
+          <Button
+            variant="outline"
+            className="flex-1 md:flex-none"
+            onClick={() => {
+              setImportPreview([]);
+              setImportRaw([]);
+              setImportOpen(true);
+            }}
+          >
+            <IconUpload className="size-4" /> Import
           </Button>
           <Button
             className="flex-1 md:flex-none"
@@ -667,7 +936,9 @@ export default function AuditQuestionsPage() {
                               onEdit={() => openEditQuestion(q)}
                               onDelete={() => setDeleteTarget(q)}
                               onToggle={() => toggleQuestion(q)}
+                              onDuplicate={() => duplicateQuestion(q)}
                               isToggling={togglingId === q.id}
+                              isDuplicating={duplicatingId === q.id}
                             />
                           ))}
                         </div>
@@ -712,6 +983,129 @@ export default function AuditQuestionsPage() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+
+      {/* ── Bulk Import Dialog ───────────────────────────────────────────────── */}
+      <Dialog
+        open={importOpen}
+        onOpenChange={(o) => {
+          if (!importing) setImportOpen(o);
+        }}
+      >
+        <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col">
+          <DialogHeader>
+            <DialogTitle>Bulk Import Questions</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 overflow-y-auto flex-1 py-2 pr-1">
+            <p className="text-sm text-muted-foreground">
+              Upload a <strong>CSV</strong> or <strong>Excel-exported CSV</strong> file. Download
+              the template to see the correct format. Each row needs a question,
+              track name, risk level, and at least 2 options.
+            </p>
+
+            <div className="flex gap-2">
+              <label className="flex-1">
+                <div className="flex items-center justify-center gap-2 border-2 border-dashed rounded-lg p-4 cursor-pointer hover:border-foreground transition-colors text-sm text-muted-foreground hover:text-foreground">
+                  <IconUpload className="size-4" />
+                  Choose CSV file
+                </div>
+                <input
+                  type="file"
+                  accept=".csv,text/csv,.json,application/json"
+                  className="sr-only"
+                  onChange={handleImportFile}
+                />
+              </label>
+              <Button
+                variant="outline"
+                onClick={downloadTemplate}
+                className="shrink-0"
+              >
+                <IconDownload className="size-4" /> Template
+              </Button>
+            </div>
+
+            {importPreview.length > 0 && (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    Preview — {importPreview.length} question
+                    {importPreview.length !== 1 ? "s" : ""}
+                  </p>
+                  <span className="text-xs text-muted-foreground">
+                    {importPreview.filter((p) => p.valid).length} valid ·{" "}
+                    <span className="text-destructive">
+                      {importPreview.filter((p) => !p.valid).length} invalid
+                    </span>
+                  </span>
+                </div>
+                <div className="border rounded-lg divide-y max-h-64 overflow-y-auto">
+                  {importPreview.map((p, i) => (
+                    <div
+                      key={i}
+                      className={cn(
+                        "px-3 py-2 text-sm",
+                        !p.valid && "bg-destructive/5",
+                      )}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <p
+                          className={cn(
+                            "line-clamp-1 flex-1",
+                            !p.valid && "text-muted-foreground",
+                          )}
+                        >
+                          {p.text || (
+                            <span className="italic text-muted-foreground">
+                              No text
+                            </span>
+                          )}
+                        </p>
+                        {p.valid ? (
+                          <div className="flex items-center gap-2 shrink-0 text-xs text-muted-foreground">
+                            <span>{p.trackTitle}</span>
+                            <span className="font-medium">{p.riskLevel}</span>
+                            <span>{p.optionCount} opts</span>
+                          </div>
+                        ) : (
+                          <span className="text-xs text-destructive shrink-0">
+                            {p.error}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setImportOpen(false)}
+              disabled={importing}
+            >
+              Cancel
+            </Button>
+            <Button
+              onClick={confirmImport}
+              disabled={
+                importing || importPreview.filter((p) => p.valid).length === 0
+              }
+            >
+              {importing ? (
+                <>
+                  <IconLoader2 className="size-4 animate-spin" /> Importing...
+                </>
+              ) : (
+                <>
+                  Import {importPreview.filter((p) => p.valid).length} Question
+                  {importPreview.filter((p) => p.valid).length !== 1 ? "s" : ""}
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* ── Question Dialog ───────────────────────────────────────────────────── */}
       <Dialog

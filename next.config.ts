@@ -1,5 +1,7 @@
 import type { NextConfig } from "next";
 
+const isDev = process.env.NODE_ENV === "development";
+
 const securityHeaders = [
   // Prevent MIME-type sniffing
   {
@@ -28,20 +30,20 @@ const securityHeaders = [
       "default-src 'self'",
       // Next.js requires 'unsafe-inline' for its runtime scripts; Jotform embed also needs its CDN
       "script-src 'self' 'unsafe-inline' https://cdn.jotfor.ms https://www.jotform.com",
-      // Inline styles are used by Tailwind/shadcn; Google Fonts stylesheet
-      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-      // Google Fonts woff2 files
-      "font-src 'self' data: https://fonts.gstatic.com",
-      // Images from self, data URIs, blob, and Cloudflare R2 bucket
-      "img-src 'self' data: blob: https://pub-c989a2aeba6b4b7f9c2951e54dbe8913.r2.dev https://staxis.zionstand.com",
-      // API calls allowed to self and the backend
-      "connect-src 'self' https://api-staxis.zionstand.com https://cdn.jotfor.ms https://www.jotform.com",
+      // Inline styles are used by Tailwind/shadcn; Google Fonts + Jotform load stylesheets
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jotfor.ms",
+      // Google Fonts woff2 files + Jotform fonts
+      "font-src 'self' data: https://fonts.gstatic.com https://cdn.jotfor.ms",
+      // Images from self, data URIs, blob, Cloudflare R2 bucket, and Jotform
+      "img-src 'self' data: blob: https://pub-c989a2aeba6b4b7f9c2951e54dbe8913.r2.dev https://staxis.zionstand.com https://www.jotform.com https://cdn.jotfor.ms",
+      // API calls: prod backend + Jotform + localhost in dev
+      `connect-src 'self' https://api-staxis.zionstand.com https://cdn.jotfor.ms https://www.jotform.com${isDev ? " http://localhost:8000 http://localhost:3000" : ""}`,
       // Jotform may render in a frame
       "frame-src https://www.jotform.com https://form.jotform.com",
       // Prevent this site from being framed anywhere
       "frame-ancestors 'none'",
-      // Only allow HTTPS resources
-      "upgrade-insecure-requests",
+      // Only enforce HTTPS in production
+      ...(isDev ? [] : ["upgrade-insecure-requests"]),
     ].join("; "),
   },
 ];
