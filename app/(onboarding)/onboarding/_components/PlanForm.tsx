@@ -18,6 +18,7 @@ import { toast } from "sonner";
 import api from "@/lib/api";
 import { Loader } from "@/components/Loader";
 import { useAuth } from "@/store/useAuth";
+import type { User } from "@/store/useAuth";
 import { usePaystackPayment } from "react-paystack";
 import { env } from "@/lib/env";
 
@@ -77,7 +78,7 @@ export const PlanForm = ({
   onFinish: () => void;
   onBack: () => void;
 }) => {
-  const { user } = useAuth();
+  const { user, setUser } = useAuth();
   const [tracks, setTracks] = useState<ApiTrack[]>([]);
   const [loadingTracks, setLoadingTracks] = useState(true);
   const [activeTrackIndex, setActiveTrackIndex] = useState(0);
@@ -210,13 +211,14 @@ export const PlanForm = ({
   const onPaymentSuccess = async (response: any) => {
     setPending(true);
     try {
-      await api.post("/payment/verify", {
+      const data = await api.post("/payment/verify", {
         reference: response.reference ?? paystackRef,
         selectedPlans: selectedPlanIds,
         amount: finalAmount,
         discountAmount,
         billingCycle,
       });
+      if (data.data?.user) setUser(data.data.user as User);
       toast.success("Payment successful! Welcome aboard.");
       onFinish();
     } catch (error: any) {
@@ -230,7 +232,11 @@ export const PlanForm = ({
 
   const onPaymentClose = () => {
     setPaystackRef(generateRef());
-    toast.info("Payment cancelled. You can try again.");
+    toast.info(
+      "Payment skipped. You can subscribe anytime from your dashboard.",
+      { duration: 5000 },
+    );
+    onFinish();
   };
 
   const handleSubmit = async () => {
@@ -240,10 +246,11 @@ export const PlanForm = ({
     }
     setPending(true);
     try {
-      await api.post("/onboarding/plan", {
+      const data = await api.post("/onboarding/plan", {
         selectedPlans: selectedPlanIds,
         billingCycle,
       });
+      if (data.data?.user) setUser(data.data.user as User);
       setPending(false);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       (initializePayment as any)({
@@ -255,6 +262,30 @@ export const PlanForm = ({
       toast.error(
         error?.response?.data?.message || "Failed to save plan selection",
       );
+    }
+  };
+
+  const handleSkipPayment = async () => {
+    setPending(true);
+    try {
+      if (selectedPlanIds.length > 0) {
+        // Save plan selection and mark onboarding complete
+        const data = await api.post("/onboarding/plan", {
+          selectedPlans: selectedPlanIds,
+          billingCycle,
+        });
+        if (data.data?.user) setUser(data.data.user as User);
+      } else {
+        // No plan selected — just mark onboarding complete
+        const data = await api.patch("/onboarding/complete");
+        if (data.data?.user) setUser(data.data.user as User);
+      }
+      toast.success("Setup complete! You can subscribe to a plan anytime from your dashboard.");
+      onFinish();
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message || "Failed to complete setup");
+    } finally {
+      setPending(false);
     }
   };
 
@@ -520,16 +551,29 @@ export const PlanForm = ({
           </p>
         )}
 
-        <div className="flex items-center justify-between pt-10 border-t border-slate-100">
-          <Button variant="secondary" onClick={onBack} disabled={pending}>
-            Back to Company Info
-          </Button>
-          <Button
-            disabled={selectedPlanIds.length === 0 || pending}
-            onClick={handleSubmit}
-          >
-            {pending ? <Loader text="Processing..." /> : "Proceed to Payment"}
-          </Button>
+        <div className="flex flex-col gap-3 pt-10 border-t border-slate-100">
+          <div className="flex items-center justify-between">
+            <Button variant="secondary" onClick={onBack} disabled={pending}>
+              Back to Company Info
+            </Button>
+            <Button
+              disabled={selectedPlanIds.length === 0 || pending}
+              onClick={handleSubmit}
+            >
+              {pending ? <Loader text="Processing..." /> : "Proceed to Payment"}
+            </Button>
+          </div>
+          <p className="text-center text-xs text-muted-foreground">
+            Not ready to pay yet?{" "}
+            <button
+              type="button"
+              onClick={handleSkipPayment}
+              disabled={pending}
+              className="text-primary font-semibold hover:underline disabled:opacity-50"
+            >
+              Skip for now and go to dashboard
+            </button>
+          </p>
         </div>
       </CardContent>
     </Card>
