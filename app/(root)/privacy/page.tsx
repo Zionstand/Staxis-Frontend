@@ -132,10 +132,10 @@ export default function PrivacyPage() {
             For all data-protection enquiries, contact our Data Protection
             Officer (DPO) at:{" "}
             <a
-              href="mailto:privacy@zionstand.com"
+              href="mailto:staxis@zionstand.com"
               className="text-primary underline underline-offset-4"
             >
-              privacy@zionstand.com
+              staxis@zionstand.com
             </a>
           </p>
         </Section>
@@ -482,10 +482,10 @@ export default function PrivacyPage() {
             Despite these measures, no internet transmission is 100% secure. If
             you suspect a data breach, contact us immediately at{" "}
             <a
-              href="mailto:privacy@zionstand.com"
+              href="mailto:staxis@zionstand.com"
               className="text-primary underline underline-offset-4"
             >
-              privacy@zionstand.com
+              staxis@zionstand.com
             </a>
             .
           </p>
@@ -650,10 +650,10 @@ export default function PrivacyPage() {
           <p>
             To exercise any of these rights, email{" "}
             <a
-              href="mailto:privacy@zionstand.com"
+              href="mailto:staxis@zionstand.com"
               className="text-primary underline underline-offset-4"
             >
-              privacy@zionstand.com
+              staxis@zionstand.com
             </a>{" "}
             with the subject line <strong>"Data Subject Request"</strong>. We
             will respond within 30 days. We may ask you to verify your identity
@@ -759,10 +759,10 @@ export default function PrivacyPage() {
             </p>
             <p className="text-slate-600">RC Number: 7676055, Nigeria</p>
             <a
-              href="mailto:privacy@zionstand.com"
+              href="mailto:staxis@zionstand.com"
               className="text-primary underline underline-offset-4 font-medium"
             >
-              privacy@zionstand.com
+              staxis@zionstand.com
             </a>
           </div>
           <p className="mt-4">

@@ -20,7 +20,10 @@ import api from "@/lib/api";
 import { useAuth } from "@/store/useAuth";
 import { usePaystackPayment } from "react-paystack";
 import { env } from "@/lib/env";
-import { PlanSummary, type BillingCycle } from "@/app/(onboarding)/onboarding/_components/PlanSummary";
+import {
+  PlanSummary,
+  type BillingCycle,
+} from "@/app/(onboarding)/onboarding/_components/PlanSummary";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -48,7 +51,11 @@ interface ApiTrack {
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
-const BILLING_OPTIONS: { value: BillingCycle; label: string; badge?: string }[] = [
+const BILLING_OPTIONS: {
+  value: BillingCycle;
+  label: string;
+  badge?: string;
+}[] = [
   { value: "monthly", label: "Monthly" },
   { value: "quarterly", label: "Quarterly", badge: "5% off" },
   { value: "annually", label: "Annually", badge: "10% off" },
@@ -69,7 +76,7 @@ const BILLING_DISCOUNTS: Record<BillingCycle, number> = {
 const generateRef = () =>
   `REF_${Date.now()}_${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
 
-const CUSTOM_EMAIL = "proposals@zionstand.com";
+const CUSTOM_EMAIL = "staxis@zionstand.com";
 
 // ── Page ─────────────────────────────────────────────────────────────────────
 
@@ -81,17 +88,16 @@ export default function BillingPage() {
   const [loadingTracks, setLoadingTracks] = useState(true);
   const [activeTrackIndex, setActiveTrackIndex] = useState(0);
   const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
-  const [selectedPlans, setSelectedPlans] = useState<Record<string, string>>({});
+  const [selectedPlans, setSelectedPlans] = useState<Record<string, string>>(
+    {},
+  );
   const [pending, setPending] = useState(false);
   const [paystackRef, setPaystackRef] = useState(generateRef);
   const [currentPlanIds, setCurrentPlanIds] = useState<string[]>([]);
 
   useEffect(() => {
     // Load plans + company's current selection in parallel
-    Promise.all([
-      api.get("/plans"),
-      api.get("/user/dashboard"),
-    ])
+    Promise.all([api.get("/plans"), api.get("/user/dashboard")])
       .then(([plansRes, dashRes]) => {
         const tracksData: ApiTrack[] = plansRes.data;
         setTracks(tracksData);
@@ -99,20 +105,25 @@ export default function BillingPage() {
         // Pre-select company's current plans
         const company = dashRes.data?.company;
         if (company) {
-          const existingPlanIds: string[] = company.plans?.map((p: ApiPlan) => p.id) ?? [];
+          const existingPlanIds: string[] =
+            company.plans?.map((p: ApiPlan) => p.id) ?? [];
           setCurrentPlanIds(existingPlanIds);
 
           // Map planId → trackId for pre-selection
           const prefilled: Record<string, string> = {};
           for (const track of tracksData) {
-            const match = track.plans.find((p) => existingPlanIds.includes(p.id));
+            const match = track.plans.find((p) =>
+              existingPlanIds.includes(p.id),
+            );
             if (match) prefilled[track.id] = match.id;
           }
           setSelectedPlans(prefilled);
 
           // Pre-fill billing cycle from last subscription type
-          if (company.subscriptionType === "annually") setBillingCycle("annually");
-          else if (company.subscriptionType === "quarterly") setBillingCycle("quarterly");
+          if (company.subscriptionType === "annually")
+            setBillingCycle("annually");
+          else if (company.subscriptionType === "quarterly")
+            setBillingCycle("quarterly");
         }
       })
       .catch(() => toast.error("Failed to load plans"))
@@ -148,7 +159,8 @@ export default function BillingPage() {
   const multiplier = BILLING_MULTIPLIERS[billingCycle];
   const discountRate = BILLING_DISCOUNTS[billingCycle];
   const periodTotal = subtotal * multiplier;
-  const bundleDiscount = selectedPlanIds.length >= 2 ? Math.round(periodTotal * 0.075) : 0;
+  const bundleDiscount =
+    selectedPlanIds.length >= 2 ? Math.round(periodTotal * 0.075) : 0;
   const cycleDiscount = Math.round(periodTotal * discountRate);
   const totalDiscount = bundleDiscount + cycleDiscount;
   const finalAmount = periodTotal - totalDiscount;
@@ -350,7 +362,12 @@ export default function BillingPage() {
                               ₦{displayPrice.toLocaleString()}
                             </span>
                             <span className="text-xs text-muted-foreground">
-                              /{billingCycle === "monthly" ? "mo" : billingCycle === "quarterly" ? "qtr" : "yr"}
+                              /
+                              {billingCycle === "monthly"
+                                ? "mo"
+                                : billingCycle === "quarterly"
+                                  ? "qtr"
+                                  : "yr"}
                             </span>
                           </div>
                           <ul className="space-y-1">
@@ -419,7 +436,9 @@ export default function BillingPage() {
             onClick={handleRenew}
             disabled={pending || selectedPlanIds.length === 0}
           >
-            {pending ? "Processing..." : `Pay ₦${finalAmount.toLocaleString()} & Renew`}
+            {pending
+              ? "Processing..."
+              : `Pay ₦${finalAmount.toLocaleString()} & Renew`}
           </Button>
           <p className="text-xs text-muted-foreground text-center">
             Secured by Paystack · Your invoice will be emailed on payment

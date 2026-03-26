@@ -46,7 +46,7 @@ const BILLING_DISCOUNTS: Record<BillingCycle, number> = {
 const generateRef = () =>
   `REF_${Date.now()}_${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
 
-const CUSTOM_EMAIL = "proposals@zionstand.com";
+const CUSTOM_EMAIL = "staxis@zionstand.com";
 
 interface ApiPlan {
   id: string;
@@ -292,7 +292,12 @@ export const PlanForm = ({
               </p>
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              <Button size="sm" variant="outline" className="border-primary/30 text-primary hover:bg-primary/10 hover:text-primary text-xs h-7" asChild>
+              <Button
+                size="sm"
+                variant="outline"
+                className="border-primary/30 text-primary hover:bg-primary/10 hover:text-primary text-xs h-7"
+                asChild
+              >
                 <Link href="/audit" target="_blank">
                   Take the Audit
                 </Link>

@@ -864,10 +864,10 @@ export default function TermsPage() {
                 staxis@zionstand.com
               </a>
               <a
-                href="mailto:legal@zionstand.com"
+                href="mailto:staxis@zionstand.com"
                 className="text-primary underline underline-offset-4 font-medium"
               >
-                legal@zionstand.com
+                staxis@zionstand.com
               </a>
             </div>
           </div>

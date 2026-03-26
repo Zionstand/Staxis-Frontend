@@ -980,7 +980,7 @@ export function AuditPage() {
                       <Button onClick={handleGetStarted}>Get Started</Button>
                       <Button variant={"secondary"} asChild>
                         <a
-                          href={`mailto:info@zionstand.com?subject=STAXIS Demo Request — ${leadData.company}`}
+                          href={`mailto:staxis@zionstand.com?subject=STAXIS Demo Request — ${leadData.company}`}
                         >
                           Book a Free Demo
                         </a>
