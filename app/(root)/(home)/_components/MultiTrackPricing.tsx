@@ -831,7 +831,7 @@ const CheckoutDialog = ({
         if (!o && !loading) onClose();
       }}
     >
-      <DialogContent className="max-w-lg max-h-[90vh] flex flex-col gap-4">
+      <DialogContent className="max-w-lg max-h-[90vh] flex flex-col">
         <DialogHeader>
           <DialogTitle>Complete Your Order</DialogTitle>
           <DialogDescription>
@@ -843,6 +843,7 @@ const CheckoutDialog = ({
           </DialogDescription>
         </DialogHeader>
 
+        <div className="flex-1 overflow-y-auto space-y-4 pr-1">
         {/* Order summary */}
         <div className="rounded-xl border border-slate-100 bg-slate-50 dark:bg-gray-900 px-4 py-3 space-y-1.5 text-sm">
           {selectedRows.map((row) => (
@@ -1035,6 +1036,7 @@ const CheckoutDialog = ({
             </Button>
           </form>
         )}
+        </div>
       </DialogContent>
     </Dialog>
   );
