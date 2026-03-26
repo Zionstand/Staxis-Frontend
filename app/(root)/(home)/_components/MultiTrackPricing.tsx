@@ -1,6 +1,7 @@
 "use client";
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   Check,
   CheckCircle2,
@@ -697,6 +698,7 @@ const CheckoutDialog = ({
   onSaveAndRegister?: () => void;
 }) => {
   const { user, setUser } = useAuth();
+  const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
@@ -718,6 +720,16 @@ const CheckoutDialog = ({
   const [loginError, setLoginError] = useState("");
 
   const isLoggedIn = !!user;
+  const needsOnboarding = isLoggedIn && user?.onboardingCompleted === false;
+
+  const handleCompleteSetup = () => {
+    onSaveAndRegister?.();
+    toast.info("Your plan selection has been saved. Complete your setup to proceed to payment.", {
+      duration: 5000,
+    });
+    onClose();
+    router.push("/onboarding");
+  };
 
   // Pre-fill name & email whenever the user changes (login or initial load)
   useEffect(() => {
@@ -823,9 +835,11 @@ const CheckoutDialog = ({
         <DialogHeader>
           <DialogTitle>Complete Your Order</DialogTitle>
           <DialogDescription>
-            {isLoggedIn
-              ? "Review your selection and proceed to payment."
-              : "Sign in to your Staxis account to continue."}
+            {needsOnboarding
+              ? "One last step before payment."
+              : isLoggedIn
+                ? "Review your selection and proceed to payment."
+                : "Sign in to your Staxis account to continue."}
           </DialogDescription>
         </DialogHeader>
 
@@ -942,6 +956,48 @@ const CheckoutDialog = ({
                 Create one
               </a>{" "}
               · it&apos;s free to register.
+            </p>
+          </div>
+        ) : needsOnboarding ? (
+          /* ── Onboarding gate ─────────────────────────────────────────────── */
+          <div className="space-y-4">
+            <div className="rounded-xl border border-amber-200 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-800 px-4 py-4 space-y-3">
+              <div className="flex items-start gap-3">
+                <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-amber-100 dark:bg-amber-900">
+                  <Zap className="size-4 text-amber-600 dark:text-amber-400" />
+                </span>
+                <div>
+                  <p className="text-sm font-semibold text-amber-900 dark:text-amber-200">
+                    Complete your account setup first
+                  </p>
+                  <p className="mt-1 text-xs text-amber-700 dark:text-amber-400 leading-relaxed">
+                    We need a few details about you and your business before you
+                    can proceed to payment. It only takes about 2 minutes — your
+                    selected plan{selectedRows.length > 1 ? "s" : ""} will be
+                    waiting for you when you&apos;re done.
+                  </p>
+                </div>
+              </div>
+              <div className="pl-11 space-y-1">
+                {selectedRows.map((row) => (
+                  <div key={row.planId} className="flex items-center gap-1.5 text-xs text-amber-800 dark:text-amber-300 font-medium">
+                    <CheckCircle2 className="size-3 shrink-0 text-amber-500" />
+                    {row.planName}
+                    <span className="text-amber-500 font-normal">· {row.trackTitle}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <Button
+              className="w-full"
+              size="lg"
+              onClick={handleCompleteSetup}
+            >
+              Complete Setup &amp; Return to Checkout
+            </Button>
+            <p className="text-center text-xs text-muted-foreground">
+              Your selection will be saved and pre-filled when you reach the
+              plan step.
             </p>
           </div>
         ) : (

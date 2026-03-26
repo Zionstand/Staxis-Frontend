@@ -19,6 +19,7 @@ export type User = {
   gender: string | null;
   role: string;
   adminPosition?: string | null; // SUPER_ADMIN | ADMIN | MODERATOR
+  onboardingCompleted?: boolean;
 } | null;
 
 type AuthState = {

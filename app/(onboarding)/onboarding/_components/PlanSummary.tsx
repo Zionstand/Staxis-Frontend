@@ -16,19 +16,39 @@ interface SelectedPlanRow {
 
 interface PlanSummaryProps {
   selectedRows: SelectedPlanRow[];
-  subtotal: number;       // sum of monthly plan prices
+  subtotal: number; // sum of monthly plan prices
   discountAmount: number; // discount applied to the period total
-  finalAmount: number;    // amount actually charged
+  finalAmount: number; // amount actually charged
   billingCycle: BillingCycle;
 }
 
 const BILLING_CONFIG: Record<
   BillingCycle,
-  { label: string; multiplier: number; discountRate: number; periodSuffix: string }
+  {
+    label: string;
+    multiplier: number;
+    discountRate: number;
+    periodSuffix: string;
+  }
 > = {
-  monthly:   { label: "Monthly",   multiplier: 1,  discountRate: 0,    periodSuffix: "/mo" },
-  quarterly: { label: "Quarterly", multiplier: 3,  discountRate: 0.05, periodSuffix: "/3 mo" },
-  annually:  { label: "Annually",  multiplier: 12, discountRate: 0.10, periodSuffix: "/yr" },
+  monthly: {
+    label: "Monthly",
+    multiplier: 1,
+    discountRate: 0,
+    periodSuffix: "/mo",
+  },
+  quarterly: {
+    label: "Quarterly",
+    multiplier: 3,
+    discountRate: 0.05,
+    periodSuffix: "/3 mo",
+  },
+  annually: {
+    label: "Annually",
+    multiplier: 12,
+    discountRate: 0.1,
+    periodSuffix: "/yr",
+  },
 };
 
 export const PlanSummary = ({
@@ -43,19 +63,21 @@ export const PlanSummary = ({
   const periodTotal = subtotal * config.multiplier;
 
   return (
-    <div className="mt-10 space-y-4">
+    <div className="mt-10 space-y-4 mx-4">
       <div className="flex items-center gap-3">
         <div className="bg-amber-100 p-2 rounded-lg">
           <ShoppingCart className="size-5 text-amber-600" />
         </div>
         <div>
-          <h3 className="text-xl font-black text-slate-900">Your Selection</h3>
+          <h3 className="text-xl font-black text-slate-900 dark:text-white">
+            Your Selection
+          </h3>
           <p className="text-sm text-slate-500">
             {selectedRows.length === 0
               ? "No plans selected yet. Pick from the tracks above."
               : hasDiscount
-              ? `${config.label} billing — ${config.discountRate * 100}% discount applied!`
-              : "Monthly billing — no discount."}
+                ? `${config.label} billing — ${config.discountRate * 100}% discount applied!`
+                : "Monthly billing — no discount."}
           </p>
         </div>
       </div>
@@ -72,7 +94,7 @@ export const PlanSummary = ({
             "overflow-hidden transition-all",
             hasDiscount
               ? "border-amber-300 ring-2 ring-amber-100"
-              : "border-slate-200"
+              : "border-slate-200",
           )}
         >
           {hasDiscount && (

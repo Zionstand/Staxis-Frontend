@@ -267,7 +267,7 @@ export const PlanForm = ({
   }
 
   return (
-    <Card className="border-none p-0 pt-4 shadow-none">
+    <Card className="border-none bg-none p-0 pt-4 shadow-none">
       <CardHeader className="text-center">
         <CardTitle>Choose Your Care Level</CardTitle>
         <CardDescription>

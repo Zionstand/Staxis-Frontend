@@ -43,9 +43,13 @@ export const LoginForm = () => {
         const data = await postData<{ user: any }>("/auth/login", values);
         setUser(data.user);
         toast.success(`Welcome back, ${data.user?.firstName}!`);
-        router.push(
-          data.user?.role === "ADMIN" ? "/a/dashboard" : "/dashboard",
-        );
+        if (data.user?.role !== "ADMIN" && data.user?.onboardingCompleted === false) {
+          router.push("/onboarding");
+        } else {
+          router.push(
+            data.user?.role === "ADMIN" ? "/a/dashboard" : "/dashboard",
+          );
+        }
       } catch (err: any) {
         const message =
           err?.response?.data?.message ?? "Login failed. Please try again.";
