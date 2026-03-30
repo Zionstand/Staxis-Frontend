@@ -3,24 +3,24 @@ import { Quote } from "lucide-react";
 
 const testimonials = [
   {
-    name: "Chukwuemeka Obi",
-    role: "CEO, RetailPlus Lagos",
+    name: "Obitoye Israel",
+    role: "CEO, Leadsage Africa",
     quote:
-      "Care+ completely transformed how we manage our IT. Before them, every server issue cost us hours of downtime. Now we barely notice problems because they're resolved before we even know about them.",
+      "Staxis completely transformed how we manage our IT. Before them, every server issue cost us hours of downtime. Now we barely notice problems because they're resolved before we even know about them.",
     initial: "C",
   },
   {
-    name: "Aisha Bello",
-    role: "Operations Manager, TrustFinance Ltd",
+    name: "Stephen Akinteye",
+    role: "Operations Manager, Overseas Bridge Academy",
     quote:
       "The team is incredibly responsive. We had a critical data issue on a Friday evening and they had us back up within the hour. The peace of mind alone is worth every naira.",
     initial: "A",
   },
   {
-    name: "Femi Adeyemi",
-    role: "Founder, SwiftLogistics NG",
+    name: "Opara Evelyn Olufemi",
+    role: "Founder, Eveluxe Fragrance",
     quote:
-      "We tried managing IT ourselves and it was a nightmare. Switching to Care+ was the best business decision we made this year. Our systems run smoother and our team can focus on what matters.",
+      "We tried managing IT ourselves and it was a nightmare. Switching to Staxis was the best business decision we made this year. Our systems run smoother and our team can focus on what matters.",
     initial: "F",
   },
 ];
@@ -40,7 +40,7 @@ export const Testimonials = () => (
         </h2>
         <p className="text-slate-500 max-w-2xl mx-auto">
           From startups to established enterprises, businesses across Nigeria
-          rely on Care+ to keep their operations running.
+          rely on Staxis to keep their operations running.
         </p>
       </div>
 
