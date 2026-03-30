@@ -29,7 +29,7 @@ const securityHeaders = [
     value: [
       "default-src 'self'",
       // Next.js requires 'unsafe-inline' for its runtime scripts; Jotform embed also needs its CDN
-      "script-src 'self' 'unsafe-inline' https://cdn.jotfor.ms https://www.jotform.com https://js.paystack.co",
+      "script-src 'self' 'unsafe-inline' https://cdn.jotfor.ms https://www.jotform.com https://js.paystack.co https://challenges.cloudflare.com",
       // Inline styles are used by Tailwind/shadcn; Google Fonts + Jotform load stylesheets
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jotfor.ms",
       // Google Fonts woff2 files + Jotform fonts
@@ -37,9 +37,9 @@ const securityHeaders = [
       // Images from self, data URIs, blob, Cloudflare R2 bucket, and Jotform
       "img-src 'self' data: blob: https://pub-c989a2aeba6b4b7f9c2951e54dbe8913.r2.dev https://staxis.zionstand.com https://www.jotform.com https://cdn.jotfor.ms",
       // API calls: prod backend + Jotform + localhost in dev
-      `connect-src 'self' https://api-staxis.zionstand.com https://cdn.jotfor.ms https://www.jotform.com https://api.paystack.co${isDev ? " http://localhost:8000 http://localhost:3000" : ""}`,
-      // Jotform and Paystack may render in a frame
-      "frame-src https://www.jotform.com https://form.jotform.com https://checkout.paystack.com",
+      `connect-src 'self' https://api-staxis.zionstand.com https://cdn.jotfor.ms https://www.jotform.com https://api.paystack.co https://challenges.cloudflare.com${isDev ? " http://localhost:8000 http://localhost:3000" : ""}`,
+      // Jotform, Paystack, and Cloudflare Turnstile may render in a frame
+      "frame-src https://www.jotform.com https://form.jotform.com https://checkout.paystack.com https://challenges.cloudflare.com",
       // Prevent this site from being framed anywhere
       "frame-ancestors 'none'",
       // Only enforce HTTPS in production
@@ -67,6 +67,11 @@ const nextConfig: NextConfig = {
       {
         protocol: "https",
         hostname: "pub-c989a2aeba6b4b7f9c2951e54dbe8913.r2.dev",
+        port: "",
+      },
+      {
+        protocol: "https",
+        hostname: "lh3.googleusercontent.com",
         port: "",
       },
     ],

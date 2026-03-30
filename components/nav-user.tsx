@@ -98,13 +98,6 @@ export function NavUser() {
                 </Badge>
               </DropdownMenuItem>
               <DropdownMenuItem disabled>
-                <IconCreditCard />
-                Billing{" "}
-                <Badge variant="secondary" className="ml-auto">
-                  Soon
-                </Badge>
-              </DropdownMenuItem>
-              <DropdownMenuItem disabled>
                 <IconNotification />
                 Notifications{" "}
                 <Badge variant="secondary" className="ml-auto">

@@ -14,7 +14,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { IconEye, IconEyeClosed } from "@tabler/icons-react";
 import { LoginSchema, LoginSchemaType } from "@/lib/zodSchema";
 import { useRouter } from "next/navigation";
@@ -22,12 +22,16 @@ import { useAuth } from "@/store/useAuth";
 import { toast } from "sonner";
 import { postData } from "@/lib/api";
 import { Loader } from "@/components/Loader";
+import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
+import { env } from "@/lib/env";
 
 export const LoginForm = () => {
   const router = useRouter();
   const { setUser } = useAuth();
 
   const [pending, startTransition] = useTransition();
+  const turnstileRef = useRef<TurnstileInstance>(null);
+  const [turnstileToken, setTurnstileToken] = useState<string>("");
 
   const form = useForm<LoginSchemaType>({
     resolver: zodResolver(LoginSchema),
@@ -38,9 +42,17 @@ export const LoginForm = () => {
   const toggleVisibility = () => setIsVisible((prevState) => !prevState);
 
   const onSubmit = async (values: LoginSchemaType) => {
+    if (!turnstileToken) {
+      toast.error("Please wait for the security check to complete.");
+      return;
+    }
+
     startTransition(async () => {
       try {
-        const data = await postData<{ user: any }>("/auth/login", values);
+        const data = await postData<{ user: any }>("/auth/login", {
+          ...values,
+          turnstileToken,
+        });
         setUser(data.user);
         toast.success(`Welcome back, ${data.user?.firstName}!`);
         if (data.user?.role !== "ADMIN" && data.user?.onboardingCompleted === false) {
@@ -54,6 +66,9 @@ export const LoginForm = () => {
         const message =
           err?.response?.data?.message ?? "Login failed. Please try again.";
         toast.error(Array.isArray(message) ? message[0] : message);
+        // Reset the widget so the user can get a fresh token on retry
+        turnstileRef.current?.reset();
+        setTurnstileToken("");
       }
     });
   };
@@ -117,7 +132,14 @@ export const LoginForm = () => {
         >
           Forgot password?
         </Link>
-        <Button disabled={pending} type="submit" className="w-full">
+        <Turnstile
+          ref={turnstileRef}
+          siteKey={env.NEXT_PUBLIC_TURNSTILE_SITE_KEY}
+          onSuccess={setTurnstileToken}
+          onExpire={() => setTurnstileToken("")}
+          options={{ theme: "auto" }}
+        />
+        <Button disabled={pending || !turnstileToken} type="submit" className="w-full">
           {pending ? <Loader text="Signing in..." /> : "Sign in"}
         </Button>
       </form>

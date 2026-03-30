@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
-import { useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { IconMail, IconSend } from "@tabler/icons-react";
 import Link from "next/link";
 import { Separator } from "@/components/ui/separator";
@@ -24,6 +24,8 @@ import {
 } from "@/lib/zodSchema";
 import api from "@/lib/api";
 import { Loader } from "@/components/Loader";
+import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
+import { env } from "@/lib/env";
 import { useAuth } from "@/store/useAuth";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -34,6 +36,8 @@ export function ForgotPasswordForm() {
   const setUser = useAuth((s) => s.setUser);
 
   const [pending, startTransition] = useTransition();
+  const turnstileRef = useRef<TurnstileInstance>(null);
+  const [turnstileToken, setTurnstileToken] = useState<string>("");
 
   const form = useForm<ForgotPasswordSchemaType>({
     resolver: zodResolver(ForgotPasswordSchema),
@@ -43,9 +47,17 @@ export function ForgotPasswordForm() {
   });
 
   function onSubmit(data: ForgotPasswordSchemaType) {
+    if (!turnstileToken) {
+      toast.error("Please wait for the security check to complete.");
+      return;
+    }
+
     startTransition(async () => {
       try {
-        const res = await api.post("/auth/forgot-password", data);
+        const res = await api.post("/auth/forgot-password", {
+          ...data,
+          turnstileToken,
+        });
         setUser(res?.data?.user);
         toast.success(res?.data?.message);
         router.replace(`/verify-code?email=${data?.email}`);
@@ -53,6 +65,8 @@ export function ForgotPasswordForm() {
         toast.error(
           error?.response?.data?.message || "Oops! An error occurred",
         );
+        turnstileRef.current?.reset();
+        setTurnstileToken("");
       }
     });
   }
@@ -90,7 +104,14 @@ export function ForgotPasswordForm() {
                 </FormItem>
               )}
             />
-            <Button type="submit" className="w-full" disabled={pending}>
+            <Turnstile
+              ref={turnstileRef}
+              siteKey={env.NEXT_PUBLIC_TURNSTILE_SITE_KEY}
+              onSuccess={setTurnstileToken}
+              onExpire={() => setTurnstileToken("")}
+              options={{ theme: "auto" }}
+            />
+            <Button type="submit" className="w-full" disabled={pending || !turnstileToken}>
               {pending ? (
                 <Loader text="Sending..." />
               ) : (

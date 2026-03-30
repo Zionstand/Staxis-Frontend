@@ -24,7 +24,7 @@ import {
 import { RegisterSchema, RegisterSchemaType } from "@/lib/zodSchema";
 import { Checkbox } from "@/components/ui/checkbox";
 import Link from "next/link";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import * as RPNInput from "react-phone-number-input";
 import {
   CountrySelect,
@@ -38,12 +38,16 @@ import { useRouter } from "next/navigation";
 import { Loader } from "@/components/Loader";
 import { postData } from "@/lib/api";
 import { toast } from "sonner";
+import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
+import { env } from "@/lib/env";
 
 export const RegisterForm = () => {
   const router = useRouter();
   const { setUser } = useAuth();
 
   const [pending, startTransition] = useTransition();
+  const turnstileRef = useRef<TurnstileInstance>(null);
+  const [turnstileToken, setTurnstileToken] = useState<string>("");
 
   const form = useForm<RegisterSchemaType>({
     resolver: zodResolver(RegisterSchema),
@@ -106,9 +110,17 @@ export const RegisterForm = () => {
   };
 
   const onSubmit = async (values: RegisterSchemaType) => {
+    if (!turnstileToken) {
+      toast.error("Please wait for the security check to complete.");
+      return;
+    }
+
     startTransition(async () => {
       try {
-        const data = await postData<{ user: any }>("/auth/register", values);
+        const data = await postData<{ user: any }>("/auth/register", {
+          ...values,
+          turnstileToken,
+        });
         setUser(data.user);
         const hasPendingCheckout = !!localStorage.getItem(
           "care_pending_checkout",
@@ -124,6 +136,8 @@ export const RegisterForm = () => {
           err?.response?.data?.message ??
           "Registration failed. Please try again.";
         toast.error(Array.isArray(message) ? message[0] : message);
+        turnstileRef.current?.reset();
+        setTurnstileToken("");
       }
     });
   };
@@ -348,7 +362,14 @@ export const RegisterForm = () => {
             </FormItem>
           )}
         />
-        <Button disabled={pending} type="submit" className="w-full">
+        <Turnstile
+          ref={turnstileRef}
+          siteKey={env.NEXT_PUBLIC_TURNSTILE_SITE_KEY}
+          onSuccess={setTurnstileToken}
+          onExpire={() => setTurnstileToken("")}
+          options={{ theme: "auto" }}
+        />
+        <Button disabled={pending || !turnstileToken} type="submit" className="w-full">
           {pending ? <Loader text="Creating..." /> : "Create Account"}
         </Button>
       </form>
