@@ -46,12 +46,19 @@ export async function GET(req: NextRequest) {
 
     const response = NextResponse.redirect(completeUrl);
 
+    // In production the frontend (staxis.zionstand.com) and backend
+    // (api-staxis.zionstand.com) are on different subdomains. Setting
+    // Domain=.zionstand.com makes these cookies visible to all subdomains,
+    // so the backend receives them on subsequent API calls.
+    const COOKIE_DOMAIN = IS_PROD ? ".zionstand.com" : undefined;
+
     const cookieOptions = {
       httpOnly: true,
       secure: IS_PROD,
       sameSite: (IS_PROD ? "none" : "lax") as "none" | "lax",
       path: "/",
       maxAge: 30 * 24 * 60 * 60, // 30 days in seconds
+      domain: COOKIE_DOMAIN,
     };
 
     // Set the auth cookies directly — reliable and avoids header parsing hacks
@@ -65,6 +72,7 @@ export async function GET(req: NextRequest) {
       sameSite: (IS_PROD ? "none" : "lax") as "none" | "lax",
       path: "/",
       maxAge: 60, // 60 seconds — only needed for one page load
+      domain: COOKIE_DOMAIN,
     });
 
     return response;
