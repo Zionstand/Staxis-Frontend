@@ -277,132 +277,186 @@ const TrackSection = ({
 );
 
 // ─── BundleSection ────────────────────────────────────────────────────────────
-type BundleRow = {
+
+interface ApiBundlePlan {
+  id: string;
   name: string;
-  webPlan: string;
-  webPrice: string;
-  itPlan: string;
-  itPrice: string;
-  saving: string;
-  bundlePrice: string;
+  price: number;
+  track: { id: string; title: string };
+}
+
+interface ApiBundle {
+  id: string;
+  name: string;
+  description: string | null;
+  groupLabel: string;
+  groupTitle: string;
+  groupDesc: string | null;
+  plan1: ApiBundlePlan;
+  plan2: ApiBundlePlan;
+  bundlePrice: number;
   highlight: boolean;
-};
+  order: number;
+}
 
-const BundleSection = ({
-  tracks,
-  onChat,
-}: {
-  tracks: ApiTrack[];
-  onChat: () => void;
-}) => {
-  const webTrack = tracks[0];
-  const itTrack = tracks[1];
-  if (!webTrack || !itTrack) return null;
+interface BundleGroup {
+  groupLabel: string;
+  groupTitle: string;
+  groupDesc: string | null;
+  track1Title: string;
+  track2Title: string;
+  bundles: ApiBundle[];
+}
 
-  const bundleRows: BundleRow[] = webTrack.plans
-    .filter((p) => !p.isCustom)
-    .map((webPlan, i) => {
-      const itPlan = itTrack.plans.filter((p) => !p.isCustom)[i];
-      if (!itPlan) return null;
-      const monthlyTotal = webPlan.price + itPlan.price;
-      const annualSaving = Math.round(monthlyTotal * 12 * 0.1);
-      return {
-        name: `${webPlan.name} Bundle`,
-        webPlan: webPlan.name,
-        webPrice: `₦${(webPlan.price / 1000).toFixed(0)}k`,
-        itPlan: itPlan.name,
-        itPrice: `₦${(itPlan.price / 1000).toFixed(0)}k`,
-        saving: `₦${annualSaving.toLocaleString()}/yr`,
-        bundlePrice: `₦${monthlyTotal.toLocaleString()}/mo`,
-        highlight: webPlan.highlight || itPlan.highlight,
-      } satisfies BundleRow;
-    })
-    .filter(Boolean) as BundleRow[];
+const BundleSection = ({ onChat }: { onChat: () => void }) => {
+  const [groups, setGroups] = useState<BundleGroup[]>([]);
+
+  useEffect(() => {
+    import("@/lib/api").then(({ default: api }) => {
+      api
+        .get("/bundles")
+        .then((res) => {
+          const bundles: ApiBundle[] = res.data;
+          // Group by groupTitle (preserving order of first appearance)
+          const map = new Map<string, BundleGroup>();
+          for (const b of bundles) {
+            if (!map.has(b.groupTitle)) {
+              map.set(b.groupTitle, {
+                groupLabel: b.groupLabel,
+                groupTitle: b.groupTitle,
+                groupDesc: b.groupDesc,
+                track1Title: b.plan1.track.title,
+                track2Title: b.plan2.track.title,
+                bundles: [],
+              });
+            }
+            map.get(b.groupTitle)!.bundles.push(b);
+          }
+          setGroups(Array.from(map.values()));
+        })
+        .catch(() => {});
+    });
+  }, []);
+
+  if (!groups.length) return null;
 
   return (
-    <section className="py-20 bg-white">
-      <div className="container">
-        <div className="text-center mb-12">
-          <span className="inline-flex items-center gap-2 rounded-full bg-rose-50 border border-rose-200 text-rose-700 px-4 py-1 text-[11px] font-bold tracking-widest uppercase">
-            <Link2 className="h-3 w-3" /> BUNDLE — COMPLETE COVERAGE
-          </span>
-          <h2 className="mt-4 text-3xl md:text-4xl font-black text-slate-900 tracking-tight">
-            Complete Coverage, Better Value
-          </h2>
-          <p className="mt-3 text-slate-500 max-w-2xl mx-auto text-sm leading-relaxed">
-            When one partner manages your website and your internal IT, the
-            value compounds. Fewer vendors, faster response, deeper context and
-            a meaningful saving on your combined subscription.
-          </p>
-        </div>
-        <div className="rounded-2xl overflow-hidden border border-slate-200 shadow-sm">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="bg-primary text-white">
-                <th className="py-4 px-6 text-left font-bold">Bundle</th>
-                <th className="py-4 px-6 text-left font-bold">
-                  {webTrack.title}
-                </th>
-                <th className="py-4 px-6 text-left font-bold">
-                  {itTrack.title}
-                </th>
-                <th className="py-4 px-6 text-left font-bold">
-                  Annual Saving (10%)
-                </th>
-                <th className="py-4 px-6 text-left font-bold">Monthly Total</th>
-              </tr>
-            </thead>
-            <tbody>
-              {bundleRows.map((b, i) => (
-                <tr
-                  key={i}
-                  className={`border-t border-slate-100 transition-colors ${
-                    b.highlight ? "bg-rose-50" : "bg-white hover:bg-slate-50"
-                  }`}
-                >
-                  <td className="py-5 px-6 font-bold text-slate-900">
-                    <div className="flex items-center gap-2">
-                      {b.name}
-                      {b.highlight && (
-                        <span className="rounded-full bg-primary text-white text-[10px] font-bold px-2.5 py-0.5">
-                          Most Popular
-                        </span>
-                      )}
-                    </div>
-                  </td>
-                  <td className="py-5 px-6 text-slate-500">
-                    {b.webPlan}{" "}
-                    <span className="text-primary font-medium">
-                      ({b.webPrice})
-                    </span>
-                  </td>
-                  <td className="py-5 px-6 text-slate-500">
-                    {b.itPlan}{" "}
-                    <span className="text-primary font-medium">
-                      ({b.itPrice})
-                    </span>
-                  </td>
-                  <td className="py-5 px-6 font-bold text-primary">
-                    Save {b.saving}
-                  </td>
-                  <td className="py-5 px-6 font-black text-slate-900 text-base">
-                    {b.bundlePrice}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <div className="mt-8 flex items-start gap-3 border-l-4 border-primary pl-4 py-1">
-          <p className="text-sm text-slate-600">
-            <span className="font-bold text-slate-900">
-              Existing ZDT clients
-            </span>{" "}
-            who bundle within 30 days of receiving a proposal get one month
-            free.
-          </p>
-        </div>
-        <div className="mt-10 flex justify-center">
+    <>
+      {groups.map((group) => (
+        <section key={group.groupTitle} className="py-20 bg-white">
+          <div className="container">
+            <div className="mb-10">
+              <span className="inline-flex items-center gap-2 rounded-full bg-rose-50 border border-rose-200 text-rose-700 px-4 py-1 text-[11px] font-bold tracking-widest uppercase">
+                <Link2 className="h-3 w-3" /> {group.groupLabel}
+              </span>
+              <h2 className="mt-4 text-2xl md:text-3xl font-black text-slate-900 tracking-tight">
+                {group.groupTitle}
+              </h2>
+              {group.groupDesc && (
+                <p className="mt-2 text-slate-500 max-w-2xl text-sm leading-relaxed">
+                  {group.groupDesc}
+                </p>
+              )}
+            </div>
+
+            <div className="rounded-2xl overflow-hidden border border-slate-200 shadow-sm">
+              <table className="w-full text-sm min-w-[600px]">
+                <thead>
+                  <tr className="bg-slate-50 border-b border-slate-200">
+                    <th className="py-3 px-5 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wide">
+                      Bundle
+                    </th>
+                    <th className="py-3 px-5 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wide">
+                      {group.track1Title}
+                    </th>
+                    <th className="py-3 px-5 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wide">
+                      {group.track2Title}
+                    </th>
+                    <th className="py-3 px-5 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wide">
+                      Regular Total
+                    </th>
+                    <th className="py-3 px-5 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wide">
+                      Bundle Price
+                    </th>
+                    <th className="py-3 px-5 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wide">
+                      Annual Saving
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {group.bundles.map((b) => {
+                    const regularTotal = b.plan1.price + b.plan2.price;
+                    const annualSaving = Math.round(
+                      (regularTotal - b.bundlePrice) * 12,
+                    );
+                    return (
+                      <tr
+                        key={b.id}
+                        className={cn(
+                          "border-t border-slate-100 transition-colors",
+                          b.highlight
+                            ? "bg-rose-50"
+                            : "bg-white hover:bg-slate-50",
+                        )}
+                      >
+                        <td className="py-5 px-5">
+                          <div className="flex items-center gap-2 font-bold text-slate-900">
+                            {b.name}
+                            {b.highlight && (
+                              <span className="rounded-full bg-primary text-white text-[10px] font-bold px-2.5 py-0.5 shrink-0">
+                                Most Popular
+                              </span>
+                            )}
+                          </div>
+                          {b.description && (
+                            <p className="text-xs text-slate-400 mt-0.5">
+                              {b.description}
+                            </p>
+                          )}
+                        </td>
+                        <td className="py-5 px-5 text-slate-500">
+                          {b.plan1.name}{" "}
+                          <span className="text-primary font-medium">
+                            ₦{(b.plan1.price / 1000).toFixed(0)}k
+                          </span>
+                        </td>
+                        <td className="py-5 px-5 text-slate-500">
+                          {b.plan2.name}{" "}
+                          <span className="text-primary font-medium">
+                            ₦{(b.plan2.price / 1000).toFixed(0)}k
+                          </span>
+                        </td>
+                        <td className="py-5 px-5 text-slate-400 line-through">
+                          ₦{regularTotal.toLocaleString()}/mo
+                        </td>
+                        <td className="py-5 px-5 font-black text-slate-900 text-base">
+                          ₦{b.bundlePrice.toLocaleString()}/mo
+                        </td>
+                        <td className="py-5 px-5">
+                          <span className="inline-block rounded-full bg-green-50 border border-green-200 text-green-700 text-xs font-bold px-3 py-1">
+                            Save ₦{annualSaving.toLocaleString()}/yr
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      ))}
+      <div className="bg-white pb-16">
+        <div className="container flex flex-col items-center gap-6">
+          <div className="flex items-start gap-3 border-l-4 border-primary pl-4 py-1 max-w-2xl">
+            <p className="text-sm text-slate-600">
+              <span className="font-bold text-slate-900">
+                Existing ZDT clients
+              </span>{" "}
+              who bundle within 30 days of receiving a proposal get one month
+              free.
+            </p>
+          </div>
           <button
             onClick={onChat}
             className="inline-flex items-center gap-2 bg-primary text-white font-bold px-8 py-4 rounded-full shadow-xl shadow-primary/20 hover:bg-[#6b0000] transition-all duration-200 text-sm"
@@ -412,7 +466,7 @@ const BundleSection = ({
           </button>
         </div>
       </div>
-    </section>
+    </>
   );
 };
 
@@ -1300,7 +1354,7 @@ export const MultiTrackPricing = ({ tracks }: { tracks: ApiTrack[] }) => {
           </React.Fragment>
         ))}
         <div className="border-t border-slate-100" />
-        <BundleSection tracks={tracks} onChat={handleBundleChat} />
+        <BundleSection onChat={handleBundleChat} />
       </div>
 
       {/* ── Plan Builder Sheet ─────────────────────────────────────────────── */}

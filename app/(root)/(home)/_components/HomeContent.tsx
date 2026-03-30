@@ -8,9 +8,11 @@ import { Commitments } from "@/app/(root)/(home)/_components/Commitments";
 import { FAQSection } from "@/app/(root)/(home)/_components/FAQSection";
 import { FinalCTA } from "@/app/(root)/(home)/_components/FinalCTA";
 import { BlogPreview } from "@/app/(root)/(home)/_components/BlogPreview";
+import { Testimonials } from "@/app/(root)/(home)/_components/Testimonials";
 import { Hero } from "@/app/(root)/(home)/_components/Hero";
 import { OnboardingSteps } from "@/app/(root)/(home)/_components/OnboardingSteps";
 import { SolutionGrid } from "@/app/(root)/(home)/_components/SolutionGrid";
+import { ComparisonTables } from "@/app/(root)/(home)/_components/ComparisonTables";
 import dynamic from "next/dynamic";
 import api from "@/lib/api";
 
@@ -71,12 +73,14 @@ export function HomeContent() {
       <SolutionGrid tracks={tracks} />
       {/* <AISection /> */}
       <MultiTrackPricing tracks={tracks} />
+      <ComparisonTables />
       {/* <CustomPlanBuilder tracks={tracks} /> */}
-      <BuildAndProtect />
+      {/* <BuildAndProtect /> */}
       <Commitments />
       <OnboardingSteps />
       <FAQSection />
       <BlogPreview />
+      <Testimonials />
       <FinalCTA />
     </div>
   );

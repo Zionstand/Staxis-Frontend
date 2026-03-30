@@ -39,7 +39,7 @@ export const OnboardingSteps = () => (
         >
           ONBOARDING PROCESS
         </Badge>
-        <h2 className="text-3xl md:text-5xl font-bold mt-4 tracking-tight">
+        <h2 className="text-3xl text-black md:text-5xl font-bold mt-4 tracking-tight">
           From Zero to{" "}
           <span className="text-primary font-black drop-shadow-sm">
             Fully Protected

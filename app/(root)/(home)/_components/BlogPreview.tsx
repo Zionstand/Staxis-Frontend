@@ -41,7 +41,7 @@ export const BlogPreview = () => {
             </h2>
             <p className="text-slate-500 mt-2 max-w-md">
               Stay up to date with the latest updates, guides, and insights from
-              the Care+ team.
+              the Staxis team.
             </p>
           </div>
           <Button asChild variant="outline" className="hidden sm:flex shrink-0">
@@ -111,9 +111,9 @@ export const BlogPreview = () => {
 
         {/* Mobile view-all button */}
         <div className="mt-8 flex justify-center sm:hidden">
-          <Button asChild variant="outline">
+          <Button asChild>
             <Link href="/blog">
-              View all posts <ArrowRight size={15} className="ml-1.5" />
+              View all posts <ArrowRight />
             </Link>
           </Button>
         </div>

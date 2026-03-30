@@ -10,6 +10,7 @@ import {
   SheetHeader,
   SheetFooter,
   SheetTrigger,
+  SheetTitle,
 } from "@/components/ui/sheet";
 import { IconLogout, IconMenu2, IconMoon, IconSun } from "@tabler/icons-react";
 import Link from "next/link";
@@ -17,12 +18,18 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Logo } from "./Logo";
 import { homeNavLinks } from "@/constants/nav-links";
+import { useTheme } from "next-themes";
 
 export function MobileNavbar() {
   const pathname = usePathname();
   const handleLinkClick = () => setOpen(false);
 
   const [open, setOpen] = useState(false);
+  const { theme, setTheme } = useTheme();
+
+  const toggleTheme = () => {
+    setTheme(theme === "dark" ? "light" : "dark");
+  };
 
   const isActive = (slug: string) =>
     pathname === slug || pathname.startsWith(`${slug}/`);
@@ -71,10 +78,22 @@ export function MobileNavbar() {
       </SheetTrigger>
 
       <SheetContent className="flex flex-col h-full p-0">
-        <SheetHeader className="border-b">
-          <Link href="/" onClick={handleLinkClick}>
-            <Logo type="red" />
-          </Link>
+        <SheetHeader className="border-b flex items-center justify-between gap-2">
+          <SheetTitle className="flex w-full items-center justify-between">
+            <Link href="/" onClick={handleLinkClick}>
+              <Logo type="red" />
+            </Link>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={toggleTheme}
+              className="h-9 w-9"
+            >
+              <IconSun className="h-[1.2rem] w-[1.2rem] scale-100 rotate-0 transition-all dark:scale-0 dark:-rotate-90" />
+              <IconMoon className="absolute h-[1.2rem] w-[1.2rem] scale-0 rotate-90 transition-all dark:scale-100 dark:rotate-0" />
+              <span className="sr-only">Toggle theme</span>
+            </Button>
+          </SheetTitle>
         </SheetHeader>
 
         <ScrollArea className="overflow-y-auto">

@@ -69,6 +69,19 @@ interface ApiPlan {
   isActive: boolean;
 }
 
+interface FeatureValue {
+  planId: string;
+  included: boolean;
+  value: string | null;
+}
+
+interface TrackFeature {
+  id: string;
+  name: string;
+  order: number;
+  values: FeatureValue[];
+}
+
 interface ApiTrack {
   id: string;
   label: string;
@@ -77,6 +90,7 @@ interface ApiTrack {
   subtitle: string;
   order: number;
   plans: ApiPlan[];
+  features: TrackFeature[];
 }
 
 // ─── Color palette ────────────────────────────────────────────────────────────
@@ -184,6 +198,189 @@ const blankPlan = () => ({
   order: 0,
 });
 
+// ─── Feature Comparison Table ─────────────────────────────────────────────────
+function FeatureTable({
+  track,
+  onRefresh,
+}: {
+  track: ApiTrack;
+  onRefresh: () => void;
+}) {
+  const [newFeatureName, setNewFeatureName] = useState("");
+  const [adding, setAdding] = useState(false);
+  const [saving, setSaving] = useState<string | null>(null); // featureId being saved
+
+  const addFeature = async () => {
+    if (!newFeatureName.trim()) return;
+    setAdding(true);
+    try {
+      await api.post(`/admin/plans/tracks/${track.id}/features`, {
+        name: newFeatureName.trim(),
+        order: track.features?.length ?? 0,
+      });
+      setNewFeatureName("");
+      onRefresh();
+    } catch {
+      toast.error("Failed to add feature row");
+    } finally {
+      setAdding(false);
+    }
+  };
+
+  const deleteFeature = async (featureId: string) => {
+    if (!confirm("Delete this feature row?")) return;
+    try {
+      await api.delete(`/admin/plans/features/${featureId}`);
+      onRefresh();
+    } catch {
+      toast.error("Failed to delete feature row");
+    }
+  };
+
+  const updateCell = async (
+    featureId: string,
+    planId: string,
+    included: boolean,
+    value: string | null,
+  ) => {
+    setSaving(`${featureId}-${planId}`);
+    try {
+      await api.patch(`/admin/plans/features/${featureId}/values/${planId}`, {
+        included,
+        value: value || null,
+      });
+      onRefresh();
+    } catch {
+      toast.error("Failed to save cell");
+    } finally {
+      setSaving(null);
+    }
+  };
+
+  const features = track.features ?? [];
+  const plans = track.plans;
+
+  return (
+    <div className="mt-4 pt-4 border-t">
+      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
+        Feature Comparison Table
+      </p>
+
+      {features.length === 0 && (
+        <p className="text-sm text-muted-foreground mb-3">
+          No feature rows yet. Add one below.
+        </p>
+      )}
+
+      {features.length > 0 && (
+        <div className="overflow-x-auto rounded-lg border mb-3">
+          <table className="w-full text-xs" style={{ minWidth: 500 }}>
+            <thead>
+              <tr className="bg-slate-50 border-b">
+                <th className="text-left px-3 py-2 font-medium text-slate-500 w-[36%]">
+                  Feature
+                </th>
+                {plans.map((p) => (
+                  <th
+                    key={p.id}
+                    className="px-2 py-2 text-center font-medium text-slate-500"
+                  >
+                    {p.name}
+                  </th>
+                ))}
+                <th className="w-8" />
+              </tr>
+            </thead>
+            <tbody>
+              {features.map((feature) => (
+                <tr key={feature.id} className="border-b last:border-0">
+                  <td className="px-3 py-2 text-slate-700 font-medium leading-snug">
+                    {feature.name}
+                  </td>
+                  {plans.map((plan) => {
+                    const fv = feature.values.find((v) => v.planId === plan.id);
+                    const cellKey = `${feature.id}-${plan.id}`;
+                    const isSaving = saving === cellKey;
+                    return (
+                      <td key={plan.id} className="px-2 py-1.5 text-center">
+                        <div className="flex flex-col items-center gap-1">
+                          {/* Text value input */}
+                          <input
+                            type="text"
+                            placeholder="text…"
+                            defaultValue={fv?.value ?? ""}
+                            disabled={isSaving}
+                            className="w-full text-center text-[11px] border rounded px-1 py-0.5 text-slate-700 placeholder:text-slate-300 focus:outline-none focus:ring-1 focus:ring-primary/40"
+                            onBlur={(e) => {
+                              const val = e.target.value.trim();
+                              const prev = fv?.value ?? "";
+                              if (val !== prev) {
+                                updateCell(
+                                  feature.id,
+                                  plan.id,
+                                  val ? true : (fv?.included ?? false),
+                                  val || null,
+                                );
+                              }
+                            }}
+                          />
+                          {/* Included toggle — only relevant when no text value */}
+                          <label className="flex items-center gap-1 cursor-pointer select-none">
+                            <input
+                              type="checkbox"
+                              disabled={isSaving}
+                              checked={!!(fv?.value ? false : fv?.included)}
+                              onChange={(e) =>
+                                updateCell(
+                                  feature.id,
+                                  plan.id,
+                                  e.target.checked,
+                                  fv?.value ?? null,
+                                )
+                              }
+                              className="accent-primary"
+                            />
+                            <span className="text-[10px] text-slate-400">✓</span>
+                          </label>
+                        </div>
+                      </td>
+                    );
+                  })}
+                  <td className="px-2 py-2 text-center">
+                    <button
+                      onClick={() => deleteFeature(feature.id)}
+                      className="text-slate-300 hover:text-primary transition-colors"
+                      title="Delete row"
+                    >
+                      <IconTrash className="size-3.5" />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* Add feature row */}
+      <div className="flex gap-2">
+        <input
+          type="text"
+          value={newFeatureName}
+          onChange={(e) => setNewFeatureName(e.target.value)}
+          onKeyDown={(e) => e.key === "Enter" && addFeature()}
+          placeholder="New feature row name…"
+          className="flex-1 text-sm border rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-primary/40"
+        />
+        <Button size="sm" onClick={addFeature} disabled={adding || !newFeatureName.trim()}>
+          <IconPlus className="size-4" />
+          Add Row
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 // ─── Sortable Track Card ───────────────────────────────────────────────────────
 function SortableTrackCard({
   track,
@@ -194,6 +391,7 @@ function SortableTrackCard({
   onAddPlan,
   onEditPlan,
   onDeletePlan,
+  onRefresh,
 }: {
   track: ApiTrack;
   expanded: boolean;
@@ -203,6 +401,7 @@ function SortableTrackCard({
   onAddPlan: () => void;
   onEditPlan: (plan: ApiPlan) => void;
   onDeletePlan: (plan: ApiPlan) => void;
+  onRefresh: () => void;
 }) {
   const {
     attributes,
@@ -289,6 +488,7 @@ function SortableTrackCard({
             >
               <IconPlus className="size-4 mr-1" /> Add Plan
             </Button>
+            <FeatureTable track={track} onRefresh={onRefresh} />
           </CardContent>
         )}
       </Card>
@@ -458,12 +658,65 @@ function SortablePlanRow({
   );
 }
 
+// ─── Bundle types ─────────────────────────────────────────────────────────────
+interface ApiBundlePlan {
+  id: string;
+  name: string;
+  price: number;
+  track: { id: string; title: string };
+}
+interface ApiBundle {
+  id: string;
+  name: string;
+  description: string | null;
+  groupLabel: string;
+  groupTitle: string;
+  groupDesc: string | null;
+  plan1: ApiBundlePlan;
+  plan2: ApiBundlePlan;
+  bundlePrice: number;
+  highlight: boolean;
+  order: number;
+  isActive: boolean;
+}
+
+const blankBundle = () => ({
+  name: "",
+  description: "",
+  groupLabel: "",
+  groupTitle: "",
+  groupDesc: "",
+  plan1Id: "",
+  plan2Id: "",
+  bundlePrice: 0,
+  highlight: false,
+  order: 0,
+});
+
 // ─── Main Page ─────────────────────────────────────────────────────────────────
 export default function AdminPlansPage() {
   useAdminPositionGuard(["SUPER_ADMIN", "ADMIN"]);
   const [tracks, setTracks] = useState<ApiTrack[]>([]);
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+
+  // Bundles
+  const [bundles, setBundles] = useState<ApiBundle[]>([]);
+  const [bundleDialog, setBundleDialog] = useState<{
+    open: boolean;
+    mode: "create" | "edit";
+    data: ApiBundle | null;
+  }>({ open: false, mode: "create", data: null });
+  const [bundleForm, setBundleForm] = useState(blankBundle());
+  const [bundleSaving, setBundleSaving] = useState(false);
+
+  // Flat list of all active plans for dropdowns
+  const allPlans = tracks.flatMap((t) =>
+    t.plans.filter((p) => p.isActive && !p.isCustom).map((p) => ({
+      id: p.id,
+      label: `${t.title} — ${p.name} (₦${p.price.toLocaleString()}/mo)`,
+    }))
+  );
 
   // Track dialog
   const [trackDialog, setTrackDialog] = useState<{
@@ -505,9 +758,75 @@ export default function AdminPlansPage() {
       .finally(() => setLoading(false));
   };
 
+  const fetchBundles = () => {
+    api
+      .get("/admin/plans/bundles")
+      .then((res) => setBundles(res.data))
+      .catch(() => {});
+  };
+
   useEffect(() => {
     fetchTracks();
+    fetchBundles();
   }, []);
+
+  // ── Bundle handlers ──────────────────────────────────────────────────────────
+  const openCreateBundle = () => {
+    setBundleForm(blankBundle());
+    setBundleDialog({ open: true, mode: "create", data: null });
+  };
+
+  const openEditBundle = (bundle: ApiBundle) => {
+    setBundleForm({
+      name: bundle.name,
+      description: bundle.description ?? "",
+      groupLabel: bundle.groupLabel,
+      groupTitle: bundle.groupTitle,
+      groupDesc: bundle.groupDesc ?? "",
+      plan1Id: bundle.plan1.id,
+      plan2Id: bundle.plan2.id,
+      bundlePrice: bundle.bundlePrice,
+      highlight: bundle.highlight,
+      order: bundle.order,
+    });
+    setBundleDialog({ open: true, mode: "edit", data: bundle });
+  };
+
+  const saveBundle = async () => {
+    setBundleSaving(true);
+    try {
+      const payload = {
+        ...bundleForm,
+        bundlePrice: Number(bundleForm.bundlePrice),
+        description: bundleForm.description || null,
+        groupDesc: bundleForm.groupDesc || null,
+      };
+      if (bundleDialog.mode === "create") {
+        await api.post("/admin/plans/bundles", payload);
+        toast.success("Bundle created");
+      } else {
+        await api.patch(`/admin/plans/bundles/${bundleDialog.data!.id}`, payload);
+        toast.success("Bundle updated");
+      }
+      setBundleDialog({ open: false, mode: "create", data: null });
+      fetchBundles();
+    } catch (e: any) {
+      toast.error(e?.response?.data?.message ?? "Failed to save bundle");
+    } finally {
+      setBundleSaving(false);
+    }
+  };
+
+  const deleteBundle = async (bundle: ApiBundle) => {
+    if (!confirm(`Delete bundle "${bundle.name}"?`)) return;
+    try {
+      await api.delete(`/admin/plans/bundles/${bundle.id}`);
+      toast.success("Bundle deleted");
+      fetchBundles();
+    } catch (e: any) {
+      toast.error(e?.response?.data?.message ?? "Failed to delete bundle");
+    }
+  };
 
   // ── Track drag-and-drop ──────────────────────────────────────────────────────
   const handleTrackDragEnd = async (event: DragEndEvent) => {
@@ -697,12 +1016,202 @@ export default function AdminPlansPage() {
                   onAddPlan={() => openCreatePlan(track.id)}
                   onEditPlan={(plan) => openEditPlan(plan, track.id)}
                   onDeletePlan={deletePlan}
+                  onRefresh={fetchTracks}
                 />
               ))}
             </div>
           </SortableContext>
         </DndContext>
       )}
+
+      {/* ── Bundles Section ───────────────────────────────────────────────────── */}
+      <div className="pt-6 border-t">
+        <div className="flex items-center justify-between mb-4">
+          <div>
+            <p className="font-semibold text-base">Bundle Offers</p>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Paired plan bundles shown on the pricing page
+            </p>
+          </div>
+          <Button size="sm" onClick={openCreateBundle}>
+            <IconPlus className="size-4" /> Add Bundle
+          </Button>
+        </div>
+
+        {bundles.length === 0 ? (
+          <p className="text-sm text-muted-foreground py-4 text-center border rounded-lg">
+            No bundles yet. Click &quot;Add Bundle&quot; to create one.
+          </p>
+        ) : (
+          <div className="rounded-lg border overflow-hidden">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="bg-slate-50 border-b">
+                  <th className="text-left px-4 py-2.5 font-medium text-slate-500 text-xs">Bundle</th>
+                  <th className="text-left px-4 py-2.5 font-medium text-slate-500 text-xs">Plan 1</th>
+                  <th className="text-left px-4 py-2.5 font-medium text-slate-500 text-xs">Plan 2</th>
+                  <th className="text-left px-4 py-2.5 font-medium text-slate-500 text-xs">Bundle Price</th>
+                  <th className="text-left px-4 py-2.5 font-medium text-slate-500 text-xs">Group</th>
+                  <th className="w-20" />
+                </tr>
+              </thead>
+              <tbody>
+                {bundles.map((bundle) => {
+                  const regular = bundle.plan1.price + bundle.plan2.price;
+                  const saving = Math.round((regular - bundle.bundlePrice) * 12);
+                  return (
+                    <tr key={bundle.id} className="border-t hover:bg-slate-50">
+                      <td className="px-4 py-3">
+                        <p className="font-semibold flex items-center gap-1.5">
+                          {bundle.name}
+                          {bundle.highlight && (
+                            <Badge className="bg-amber-100 text-amber-700 border-none text-[10px]">Popular</Badge>
+                          )}
+                        </p>
+                        {bundle.description && (
+                          <p className="text-xs text-muted-foreground">{bundle.description}</p>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-sm text-slate-600">
+                        {bundle.plan1.name}{" "}
+                        <span className="text-primary">₦{(bundle.plan1.price / 1000).toFixed(0)}k</span>
+                      </td>
+                      <td className="px-4 py-3 text-sm text-slate-600">
+                        {bundle.plan2.name}{" "}
+                        <span className="text-primary">₦{(bundle.plan2.price / 1000).toFixed(0)}k</span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <p className="font-bold">₦{bundle.bundlePrice.toLocaleString()}/mo</p>
+                        <p className="text-xs text-green-600">Save ₦{saving.toLocaleString()}/yr</p>
+                      </td>
+                      <td className="px-4 py-3 text-xs text-slate-500">{bundle.groupTitle}</td>
+                      <td className="px-4 py-3">
+                        <div className="flex gap-1 justify-end">
+                          <Button size="icon" variant="ghost" onClick={() => openEditBundle(bundle)}>
+                            <IconPencil className="size-4" />
+                          </Button>
+                          <Button size="icon" variant="ghost" className="text-primary" onClick={() => deleteBundle(bundle)}>
+                            <IconTrash className="size-4" />
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* ── Bundle Dialog ─────────────────────────────────────────────────────── */}
+      <Dialog
+        open={bundleDialog.open}
+        onOpenChange={(o) => !o && setBundleDialog((p) => ({ ...p, open: false }))}
+      >
+        <DialogContent className="max-w-lg max-h-[90vh] flex flex-col">
+          <DialogHeader>
+            <DialogTitle>
+              {bundleDialog.mode === "create" ? "Add Bundle" : "Edit Bundle"}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 py-2 overflow-y-auto flex-1 pr-1">
+            <Field label="Bundle Name">
+              <Input
+                value={bundleForm.name}
+                onChange={(e) => setBundleForm((p) => ({ ...p, name: e.target.value }))}
+                placeholder="e.g. Essential Bundle"
+              />
+            </Field>
+            <Field label="Description (optional)">
+              <Input
+                value={bundleForm.description}
+                onChange={(e) => setBundleForm((p) => ({ ...p, description: e.target.value }))}
+                placeholder="e.g. Small teams, single web presence"
+              />
+            </Field>
+            <div className="grid grid-cols-2 gap-4">
+              <Field label="Group Badge Label">
+                <Input
+                  value={bundleForm.groupLabel}
+                  onChange={(e) => setBundleForm((p) => ({ ...p, groupLabel: e.target.value }))}
+                  placeholder="BUNDLE — INFRASTRUCTURE"
+                />
+              </Field>
+              <Field label="Group Section Title">
+                <Input
+                  value={bundleForm.groupTitle}
+                  onChange={(e) => setBundleForm((p) => ({ ...p, groupTitle: e.target.value }))}
+                  placeholder="Infrastructure Bundles"
+                />
+              </Field>
+            </div>
+            <Field label="Group Description (optional)">
+              <Textarea
+                rows={2}
+                value={bundleForm.groupDesc}
+                onChange={(e) => setBundleForm((p) => ({ ...p, groupDesc: e.target.value }))}
+                placeholder="One partner across your full infrastructure stack..."
+              />
+            </Field>
+            <Field label="Plan 1 (first column)">
+              <select
+                value={bundleForm.plan1Id}
+                onChange={(e) => setBundleForm((p) => ({ ...p, plan1Id: e.target.value }))}
+                className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-primary/40"
+              >
+                <option value="">— Select a plan —</option>
+                {allPlans.map((p) => (
+                  <option key={p.id} value={p.id}>{p.label}</option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Plan 2 (second column)">
+              <select
+                value={bundleForm.plan2Id}
+                onChange={(e) => setBundleForm((p) => ({ ...p, plan2Id: e.target.value }))}
+                className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-primary/40"
+              >
+                <option value="">— Select a plan —</option>
+                {allPlans.map((p) => (
+                  <option key={p.id} value={p.id}>{p.label}</option>
+                ))}
+              </select>
+            </Field>
+            <Field label="Bundle Price (₦/month)">
+              <Input
+                type="number"
+                value={bundleForm.bundlePrice}
+                onChange={(e) => setBundleForm((p) => ({ ...p, bundlePrice: Number(e.target.value) }))}
+                placeholder="e.g. 110000"
+              />
+            </Field>
+            <div className="flex items-center gap-2">
+              <Checkbox
+                id="bundleHighlight"
+                checked={bundleForm.highlight}
+                onCheckedChange={(v) => setBundleForm((p) => ({ ...p, highlight: !!v }))}
+              />
+              <Label htmlFor="bundleHighlight" className="text-sm">Mark as Most Popular</Label>
+            </div>
+            <Field label="Order">
+              <Input
+                type="number"
+                value={bundleForm.order}
+                onChange={(e) => setBundleForm((p) => ({ ...p, order: Number(e.target.value) }))}
+              />
+            </Field>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setBundleDialog((p) => ({ ...p, open: false }))}>
+              Cancel
+            </Button>
+            <Button onClick={saveBundle} disabled={bundleSaving}>
+              {bundleSaving ? <Loader text="Saving..." /> : "Save Bundle"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* ── Track Dialog ──────────────────────────────────────────────────────── */}
       <Dialog

@@ -8,12 +8,20 @@ import { Badge } from "../../../../components/ui/badge";
 
 const faqs = [
   {
-    q: "What is included in 'Website Care'?",
-    a: "It includes security monitoring, daily backups, core/plugin updates, and technical support.",
+    q: "What exactly does STAXIS manage?",
+    a: "STAXIS covers your full technology stack — Microsoft 365 environments, cloud infrastructure, business email, endpoint security, data reporting, and digital operations. Think of us as your outsourced IT and data function.",
   },
   {
-    q: "Do I need to be on your hosting?",
-    a: "No, we can manage your site on almost any major hosting provider.",
+    q: "Do we need to have an internal IT person already?",
+    a: "No. STAXIS is designed to be your IT function, not supplement one. Most of our clients come to us precisely because they don't have a dedicated IT team and need enterprise-grade management without the overhead of hiring.",
+  },
+  {
+    q: "What does onboarding look like?",
+    a: "We start with a scoped assessment of your current environment, then hand you a clear action plan. Onboarding is structured and guided — your team doesn't need to figure anything out.",
+  },
+  {
+    q: "Can I choose only one service area?",
+    a: "Yes. Our plans are structured by track — Web Infrastructure, IT Operations, and Data Intelligence. You can start with one and add more as your needs grow.",
   },
   {
     q: "Can I cancel my plan anytime?",

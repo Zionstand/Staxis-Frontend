@@ -58,14 +58,14 @@ export const FinalCTA = () => (
 
     <div className="container relative z-10 text-center">
       <h2 className="text-4xl md:text-7xl font-bold text-white mb-6 tracking-tight">
-        Protect Your Website <br />
+        Your Infrastructure.<br />
         <span className="text-white drop-shadow-[0_0_20px_rgba(200,20,20,0.8)]">
-          Today.
+          Fully Managed.
         </span>
       </h2>
       <p className="text-white mb-10 max-w-xl mx-auto text-lg leading-relaxed">
-        Join 100+ businesses who trust Zionstand with their online presence.
-        Professional management starts in minutes.
+        Join 100+ businesses that trust STAXIS to manage their IT infrastructure,
+        Microsoft 365 environments, and data operations — so they never have to think about it.
       </p>
       <div className="flex flex-col sm:flex-row justify-center items-center gap-4">
         <Button>

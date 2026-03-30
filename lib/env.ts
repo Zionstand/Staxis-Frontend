@@ -9,6 +9,7 @@ export const env = createEnv({
     NEXT_PUBLIC_SUPPORT_EMAIL_ADDRESS: z.string().min(1),
     NEXT_PUBLIC_SUPPORT_PHONE_NUMBER: z.string().min(1),
     NEXT_PUBLIC_PAYSTACK_KEY: z.string().min(1),
+    NEXT_PUBLIC_MAKE_AUDIT_WEBHOOK_URL: z.string().url().optional(),
   },
   experimental__runtimeEnv: {
     NEXT_PUBLIC_PAYSTACK_KEY: process.env.NEXT_PUBLIC_PAYSTACK_KEY,
@@ -18,5 +19,7 @@ export const env = createEnv({
       process.env.NEXT_PUBLIC_SUPPORT_EMAIL_ADDRESS,
     NEXT_PUBLIC_SUPPORT_PHONE_NUMBER:
       process.env.NEXT_PUBLIC_SUPPORT_PHONE_NUMBER,
+    NEXT_PUBLIC_MAKE_AUDIT_WEBHOOK_URL:
+      process.env.NEXT_PUBLIC_MAKE_AUDIT_WEBHOOK_URL,
   },
 });

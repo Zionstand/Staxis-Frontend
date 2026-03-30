@@ -309,6 +309,53 @@ export function AuditPage() {
         localStorage.setItem("auditRecommendedPlans", JSON.stringify(planIds));
       }
 
+      // ── Fire Make.com Scenario 1 webhook (non-blocking) ───────────────────
+      // Sends lead + audit data to Make.com which:
+      //   1. Creates a row in the Lead Pipeline Google Sheet
+      //   2. Sends Email 1 (immediate audit delivery)
+      //   3. Sends internal WhatsApp notification to the account manager
+      if (env.NEXT_PUBLIC_MAKE_AUDIT_WEBHOOK_URL) {
+        const band = getBand(data.scorePct);
+        const recommendedTiers = data.recommendations
+          .map((r) => r.label)
+          .filter(Boolean)
+          .join(", ");
+        const recommendedPlans = data.recommendations
+          .map((r) => r.plan?.name)
+          .filter(Boolean)
+          .join(", ");
+
+        fetch(env.NEXT_PUBLIC_MAKE_AUDIT_WEBHOOK_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            // ── Contact Information (matches Make.com scenario field names) ──
+            name: leadData.name,
+            biz: leadData.company,
+            role: leadData.role,
+            email: leadData.email,
+            phone: leadData.phone ?? "",
+            size: leadData.teamSize,
+            platform: "",             // not collected in this form
+            sector: leadData.industry ?? "",
+            pain: leadData.painPoint ?? "",
+            score: data.totalScore,
+            // ── Extended fields (for WhatsApp template + pipeline) ──
+            scorePct: data.scorePct,
+            qualTier: band,           // "critical" | "risk" | "developing" | "managed"
+            source: "Audit Tool",
+            status: "New",
+            tierInterest: recommendedTiers,
+            recommendedPlans,
+            submissionId: data.submissionId,
+            submittedAt: new Date().toISOString(),
+            auditUrl: `${env.NEXT_PUBLIC_FRONTEND_URL}/audit`,
+          }),
+        }).catch(() => {
+          // Webhook failure must never surface to the user
+        });
+      }
+
       setStep("results");
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch {

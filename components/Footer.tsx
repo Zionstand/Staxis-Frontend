@@ -18,7 +18,7 @@ export const Footer = () => {
           <div className="space-y-2">
             <Logo type="red" />
             <div className="space-y-3">
-              <p className="text-[#c9a0a0] text-sm leading-relaxed">
+              <p className="text-white text-sm leading-relaxed">
                 STAXIS is ZDT's managed IT infrastructure and digital operations
                 service — built for businesses that need enterprise-grade
                 technology management without the cost of building an in-house
@@ -26,51 +26,24 @@ export const Footer = () => {
               </p>
               <div className="flex flex-wrap gap-4">
                 <div className="h-10 w-10 rounded-full bg-[#1a0505] border border-[#3d1010] flex items-center justify-center hover:border-primary transition-colors cursor-pointer">
-                  <MessageSquare className="h-4 w-4 text-[#c9a0a0]" />
+                  <MessageSquare className="h-4 w-4 text-white" />
                 </div>
                 <div className="h-10 w-10 rounded-full bg-[#1a0505] border border-[#3d1010] flex items-center justify-center hover:border-primary transition-colors cursor-pointer">
-                  <IconBrandWhatsapp className="h-4 w-4 text-[#c9a0a0]" />
+                  <IconBrandWhatsapp className="h-4 w-4 text-white" />
                 </div>
                 <div className="h-10 w-10 rounded-full bg-[#1a0505] border border-[#3d1010] flex items-center justify-center hover:border-primary transition-colors cursor-pointer">
-                  <IconBrandFacebook className="h-4 w-4 text-[#c9a0a0]" />
+                  <IconBrandFacebook className="h-4 w-4 text-white" />
                 </div>
                 <div className="h-10 w-10 rounded-full bg-[#1a0505] border border-[#3d1010] flex items-center justify-center hover:border-primary transition-colors cursor-pointer">
-                  <IconBrandInstagram className="h-4 w-4 text-[#c9a0a0]" />
+                  <IconBrandInstagram className="h-4 w-4 text-white" />
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Links Columns */}
-          {/* <div>
-            <h4 className="font-bold mb-6">Services</h4>
-            <ul className="space-y-4 text-sm text-[#c9a0a0]">
-              <li>
-                <Link href="#" className="hover:text-primary transition-colors">
-                  Website Staxis
-                </Link>
-              </li>
-              <li>
-                <Link href="#" className="hover:text-primary transition-colors">
-                  AI Optimization
-                </Link>
-              </li>
-              <li>
-                <Link href="#" className="hover:text-primary transition-colors">
-                  Security Audits
-                </Link>
-              </li>
-              <li>
-                <Link href="#" className="hover:text-primary transition-colors">
-                  Custom Development
-                </Link>
-              </li>
-            </ul>
-          </div> */}
-
           <div>
             <h4 className="font-bold mb-6">Company</h4>
-            <ul className="space-y-4 text-sm text-[#c9a0a0]">
+            <ul className="space-y-4 text-sm text-white">
               {homeNavLinks.map(({ slug, label }, index) => (
                 <li key={index}>
                   <Link
@@ -94,7 +67,7 @@ export const Footer = () => {
 
           <div>
             <h4 className="font-bold mb-6">Legal</h4>
-            <ul className="space-y-4 text-sm text-[#c9a0a0]">
+            <ul className="space-y-4 text-sm text-white">
               <li>
                 <Link
                   href="/privacy"
@@ -121,7 +94,7 @@ export const Footer = () => {
         </div>
 
         {/* Bottom Bar */}
-        <div className="pt-8 border-t border-[#3d1010]/50 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-[#7a4545]">
+        <div className="pt-8 border-t border-[#3d1010]/50 flex flex-col md:flex-row justify-between items-center gap-4 text-xs text-white">
           <p>© 2026 Zionstand Digital Technologies. All rights reserved.</p>
           <div className="flex gap-6">
             <span>Lagos, Nigeria</span>
