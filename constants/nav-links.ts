@@ -18,6 +18,7 @@ import {
   IconTicket,
   IconHeadset,
   IconBell,
+  IconCreditCard,
 } from "@tabler/icons-react";
 
 export const homeNavLinks = [
@@ -47,6 +48,11 @@ export const userNavLinks: NavLinkProps[] = [
     slug: "/analytics",
     icon: IconDeviceAnalytics,
     comingSoon: true,
+  },
+  {
+    label: "Billing",
+    slug: "/billing",
+    icon: IconCreditCard,
   },
   {
     label: "Support",

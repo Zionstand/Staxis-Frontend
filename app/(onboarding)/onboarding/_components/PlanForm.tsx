@@ -265,6 +265,27 @@ export const PlanForm = ({
     }
   };
 
+  const handleStartTrial = async () => {
+    if (selectedPlanIds.length === 0) {
+      toast.error("Please select at least one plan to start your trial");
+      return;
+    }
+    setPending(true);
+    try {
+      const data = await api.post("/onboarding/trial", {
+        selectedPlans: selectedPlanIds,
+        billingCycle,
+      });
+      if (data.data?.user) setUser(data.data.user as User);
+      toast.success("30-day free trial started! Welcome aboard.");
+      onFinish();
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message || "Failed to start trial");
+    } finally {
+      setPending(false);
+    }
+  };
+
   const handleSkipPayment = async () => {
     setPending(true);
     try {
@@ -556,15 +577,25 @@ export const PlanForm = ({
             <Button variant="secondary" onClick={onBack} disabled={pending}>
               Back to Company Info
             </Button>
-            <Button
-              disabled={selectedPlanIds.length === 0 || pending}
-              onClick={handleSubmit}
-            >
-              {pending ? <Loader text="Processing..." /> : "Proceed to Payment"}
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                disabled={selectedPlanIds.length === 0 || pending}
+                onClick={handleStartTrial}
+                className="border-amber-400 text-amber-700 hover:bg-amber-50 hover:text-amber-800"
+              >
+                {pending ? <Loader text="Starting..." /> : "Start 30-Day Free Trial"}
+              </Button>
+              <Button
+                disabled={selectedPlanIds.length === 0 || pending}
+                onClick={handleSubmit}
+              >
+                {pending ? <Loader text="Processing..." /> : "Proceed to Payment"}
+              </Button>
+            </div>
           </div>
           <p className="text-center text-xs text-muted-foreground">
-            Not ready to pay yet?{" "}
+            Not ready to commit?{" "}
             <button
               type="button"
               onClick={handleSkipPayment}

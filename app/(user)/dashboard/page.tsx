@@ -8,6 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { DashboardDetails } from "./_components/DashboardDetails";
 import api from "@/lib/api";
 import { Loader } from "@/components/Loader";
+import Link from "next/link";
 
 interface Transaction {
   id: string;
@@ -34,6 +35,7 @@ interface Company {
   bundleDiscount: number;
   status: string;
   nextBilling: string | null;
+  trialEndsAt: string | null;
   paymentVerified: boolean;
   subscriptionType: string;
 }
@@ -69,6 +71,7 @@ const DashboardPage = () => {
     company?.plans?.map((p) => p.name).join(" + ") || "No plan selected";
   const amount = company?.amount ?? 0;
   const status = company?.status ?? "ACTIVE";
+  const isTrial = status === "TRIAL";
   const nextBilling = company?.nextBilling
     ? new Date(company.nextBilling).toLocaleDateString("en-GB", {
         day: "numeric",
@@ -76,13 +79,43 @@ const DashboardPage = () => {
         year: "numeric",
       })
     : "—";
+  const trialEndsAt = company?.trialEndsAt ? new Date(company.trialEndsAt) : null;
+  const trialDaysLeft = trialEndsAt
+    ? Math.max(0, Math.ceil((trialEndsAt.getTime() - Date.now()) / (1000 * 60 * 60 * 24)))
+    : 0;
+  const trialEndsFormatted = trialEndsAt
+    ? trialEndsAt.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })
+    : "—";
   const paymentVerified = company?.paymentVerified ?? false;
-  const renewalSub = paymentVerified
-    ? "Renews on " + nextBilling
-    : "Payment pending";
+  const renewalSub = isTrial
+    ? `Trial ends ${trialEndsFormatted}`
+    : paymentVerified
+      ? "Renews on " + nextBilling
+      : "Payment pending";
 
   return (
     <div className="space-y-4">
+      {isTrial && (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 dark:bg-amber-950/20 dark:border-amber-800 px-4 py-3 flex items-center justify-between gap-4">
+          <div className="flex items-start gap-3 min-w-0">
+            <span className="text-amber-500 text-lg leading-none shrink-0">⏳</span>
+            <div>
+              <p className="text-sm font-semibold text-amber-800 dark:text-amber-300">
+                Free Trial — {trialDaysLeft} day{trialDaysLeft !== 1 ? "s" : ""} remaining
+              </p>
+              <p className="text-xs text-amber-700 dark:text-amber-400 mt-0.5">
+                Your trial expires on {trialEndsFormatted}. Upgrade to a paid plan to keep full access.
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/billing"
+            className="shrink-0 text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white px-3 py-1.5 rounded-md transition-colors"
+          >
+            Upgrade Now
+          </Link>
+        </div>
+      )}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
         <StatCard
           icon={<IconCreditCard className="size-5 text-primary" />}
@@ -96,9 +129,11 @@ const DashboardPage = () => {
                   "border-none px-2 py-0 text-[10px] font-bold " +
                   (status === "ACTIVE"
                     ? "bg-green-100 text-green-700 hover:bg-green-100"
-                    : status === "PAST_DUE"
+                    : status === "TRIAL"
                       ? "bg-amber-100 text-amber-700 hover:bg-amber-100"
-                      : "bg-slate-100 text-slate-500 hover:bg-slate-100")
+                      : status === "PAST_DUE"
+                        ? "bg-rose-100 text-rose-700 hover:bg-rose-100"
+                        : "bg-slate-100 text-slate-500 hover:bg-slate-100")
                 }
               >
                 {status}
