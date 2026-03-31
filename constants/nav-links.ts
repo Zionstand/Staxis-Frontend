@@ -118,7 +118,7 @@ export const adminNavLinks: NavLinkProps[] = [
     label: "Team",
     slug: "/a/team",
     icon: IconUsersGroup,
-    allowedRoles: ["SUPER_ADMIN"],
+    allowedRoles: ["ADMIN", "SUPER_ADMIN"],
   },
   {
     label: "Content",
