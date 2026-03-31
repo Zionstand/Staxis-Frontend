@@ -36,7 +36,7 @@ import { toast } from "sonner";
 import api from "@/lib/api";
 import { ProfilePictureUpload } from "@/components/ProfilePictureUpload";
 import Image from "next/image";
-import { countries, DEFAULT_PROFILE_IMAGE, genders, states } from "@/constants";
+import { countries, DEFAULT_PROFILE_IMAGE, states } from "@/constants";
 import { Loader } from "@/components/Loader";
 import { IconCamera } from "@tabler/icons-react";
 import Link from "next/link";
@@ -47,7 +47,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { DateSelector } from "@/components/DateSelector";
 
 export const ProfileForm = ({ onNext }: { onNext: (data: any) => void }) => {
   const { user } = useAuth();
@@ -65,8 +64,6 @@ export const ProfileForm = ({ onNext }: { onNext: (data: any) => void }) => {
       firstName: user?.firstName || "",
       lastName: user?.lastName || "",
       email: user?.email || "",
-      gender: user?.gender || "",
-      dob: user?.dob || "",
       address: user?.address || "",
       phoneNumber: user?.phoneNumber || "",
       city: user?.city || "",
@@ -82,8 +79,6 @@ export const ProfileForm = ({ onNext }: { onNext: (data: any) => void }) => {
         firstName: user.firstName || "",
         lastName: user.lastName || "",
         email: user.email || "",
-        gender: user.gender || "",
-        dob: user.dob || "",
         address: user.address || "",
         phoneNumber: user.phoneNumber || "",
         city: user.city || "",
@@ -281,47 +276,6 @@ export const ProfileForm = ({ onNext }: { onNext: (data: any) => void }) => {
               )}
             />
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="dob"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Date of Birth</FormLabel>
-                    <FormControl>
-                      <DateSelector field={field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              <FormField
-                control={form.control}
-                name="gender"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Gender</FormLabel>
-                    <Select
-                      onValueChange={field.onChange}
-                      defaultValue={field.value}
-                    >
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select gender" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {genders.map((gender, index) => (
-                          <SelectItem value={gender} key={index}>
-                            {gender}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
               <FormField
                 control={form.control}
                 name="address"

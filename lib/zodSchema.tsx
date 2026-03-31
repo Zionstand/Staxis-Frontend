@@ -57,8 +57,6 @@ export const OnboardingProfileSchema = z.object({
   state: z.string().optional(),
   country: z.string().optional(),
   image: z.string().optional(),
-  dob: z.any().optional(),
-  gender: z.string().optional(),
   phoneNumber: z
     .string()
     .min(7, "Phone number required")
@@ -147,9 +145,7 @@ export const CompanySchema = z.object({
 });
 
 export const PlanSelectionSchema = z.object({
-  selectedPlans: z
-    .array(z.string())
-    .min(1, "Please select at least one plan"),
+  selectedPlans: z.array(z.string()).min(1, "Please select at least one plan"),
 });
 
 export type CompanySchemaType = z.infer<typeof CompanySchema>;

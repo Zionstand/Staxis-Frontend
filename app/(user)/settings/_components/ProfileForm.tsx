@@ -13,13 +13,6 @@ import {
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -28,7 +21,6 @@ import { useAuth } from "@/store/useAuth";
 import api, { postData } from "@/lib/api";
 import { toast } from "sonner";
 import { Loader } from "@/components/Loader";
-import { DateSelector } from "@/components/DateSelector";
 import { ProfilePictureUpload } from "@/components/ProfilePictureUpload";
 import { DEFAULT_PROFILE_IMAGE } from "@/constants";
 
@@ -37,8 +29,6 @@ const schema = z.object({
   lastName: z.string().min(2, "Last name is required"),
   email: z.string().email("Invalid email address"),
   phoneNumber: z.string().optional(),
-  gender: z.string().optional(),
-  dob: z.string().optional(),
   address: z.string().optional(),
   city: z.string().optional(),
   state: z.string().optional(),
@@ -61,8 +51,6 @@ export const ProfileForm = () => {
       lastName: "",
       email: "",
       phoneNumber: "",
-      gender: "",
-      dob: "",
       address: "",
       city: "",
       state: "",
@@ -78,8 +66,6 @@ export const ProfileForm = () => {
         lastName: user.lastName ?? "",
         email: user.email ?? "",
         phoneNumber: user.phoneNumber ?? "",
-        gender: user.gender ?? "",
-        dob: user.dob ?? "",
         address: user.address ?? "",
         city: user.city ?? "",
         state: user.state ?? "",
@@ -227,51 +213,14 @@ export const ProfileForm = () => {
               )}
             />
 
-            <div className="grid grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="phoneNumber"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Phone Number</FormLabel>
-                    <FormControl>
-                      <Input placeholder="+234 800 000 0000" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="gender"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Gender</FormLabel>
-                    <Select onValueChange={field.onChange} value={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select gender" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        <SelectItem value="Male">Male</SelectItem>
-                        <SelectItem value="Female">Female</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
             <FormField
               control={form.control}
-              name="dob"
+              name="phoneNumber"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Date of Birth</FormLabel>
+                  <FormLabel>Phone Number</FormLabel>
                   <FormControl>
-                    <DateSelector field={field} />
+                    <Input placeholder="+234 800 000 0000" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
