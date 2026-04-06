@@ -802,9 +802,9 @@ const AdminOverview = () => {
                           <span className="font-medium truncate max-w-[130px]">
                             {p.name}
                           </span>
-                          <span className="text-muted-foreground text-[10px]">
+                          {/* <span className="text-muted-foreground text-[10px]">
                             {p.trackLabel}
-                          </span>
+                          </span> */}
                         </div>
                         <span className="font-bold shrink-0">{p.count}</span>
                       </div>
