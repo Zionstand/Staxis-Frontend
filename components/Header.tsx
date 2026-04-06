@@ -26,7 +26,7 @@ export const Header = () => {
           <Logo type="white" />
         </Link>
 
-        <nav className="hidden lg:flex items-center text-white gap-1 font-medium text-muted-foreground text-sm">
+        <nav className="hidden lg:flex items-center text-white gap-1 font-medium text-sm">
           {homeNavLinks.map(({ slug, label }, index) => (
             <Button
               size={"sm"}
@@ -56,7 +56,7 @@ export const Header = () => {
         <div className="flex items-center space-x-1">
           <ThemeToggle />
           {user ? (
-            <UserDropdown />
+            <UserDropdown  />
           ) : (
             <>
               <Button

@@ -1,10 +1,8 @@
 "use client";
 
 import {
-  IconCreditCard,
   IconDotsVertical,
   IconLogout,
-  IconNotification,
   IconUserCircle,
 } from "@tabler/icons-react";
 
@@ -24,10 +22,10 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@/components/ui/sidebar";
+import { Badge } from "@/components/ui/badge";
 import { DEFAULT_PROFILE_IMAGE } from "@/constants";
 import { useAuth } from "@/store/useAuth";
 import { useSignout } from "@/hooks/use-signout";
-import { Badge } from "./ui/badge";
 
 export function NavUser() {
   const { user } = useAuth();
@@ -48,10 +46,13 @@ export function NavUser() {
               <Avatar>
                 <AvatarImage
                   src={user?.image || DEFAULT_PROFILE_IMAGE}
-                  alt={`${user?.firstName}'s picture` || ""}
+                  alt={`${user?.firstName}'s picture`}
                   className="object-cover size-full"
                 />
-                <AvatarFallback>Staxis</AvatarFallback>
+                <AvatarFallback>
+                  {user.firstName?.[0]}
+                  {user.lastName?.[0]}
+                </AvatarFallback>
               </Avatar>
               <div className="grid flex-1 text-left text-sm leading-tight">
                 <span className="truncate font-medium">
@@ -64,6 +65,7 @@ export function NavUser() {
               <IconDotsVertical className="ml-auto size-4" />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
+
           <DropdownMenuContent
             className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
             side={isMobile ? "bottom" : "right"}
@@ -75,10 +77,13 @@ export function NavUser() {
                 <Avatar>
                   <AvatarImage
                     src={user?.image || DEFAULT_PROFILE_IMAGE}
-                    alt={`${user?.firstName}'s picture` || ""}
+                    alt={`${user?.firstName}'s picture`}
                     className="object-cover size-full"
                   />
-                  <AvatarFallback>Staxis</AvatarFallback>
+                  <AvatarFallback>
+                    {user.firstName?.[0]}
+                    {user.lastName?.[0]}
+                  </AvatarFallback>
                 </Avatar>
                 <div className="grid flex-1 text-left text-sm leading-tight">
                   <span className="truncate font-medium">{user.firstName}</span>
@@ -88,25 +93,22 @@ export function NavUser() {
                 </div>
               </div>
             </DropdownMenuLabel>
+
             <DropdownMenuSeparator />
+
             <DropdownMenuGroup>
               <DropdownMenuItem disabled>
                 <IconUserCircle />
-                Account{" "}
-                <Badge variant="secondary" className="ml-auto">
-                  Soon
-                </Badge>
-              </DropdownMenuItem>
-              <DropdownMenuItem disabled>
-                <IconNotification />
-                Notifications{" "}
+                Account
                 <Badge variant="secondary" className="ml-auto">
                   Soon
                 </Badge>
               </DropdownMenuItem>
             </DropdownMenuGroup>
+
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={handleSignout}>
+
+            <DropdownMenuItem onClick={handleSignout} className="cursor-pointer">
               <IconLogout />
               Log out
             </DropdownMenuItem>
