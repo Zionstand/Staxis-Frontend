@@ -9,8 +9,11 @@ import * as RPNInput from "react-phone-number-input";
 import { Mail, Phone, Building2, UserCheck, Plus } from "lucide-react";
 import {
   IconCheck,
+  IconDots,
+  IconEdit,
   IconEye,
   IconEyeClosed,
+  IconTrash,
   IconX,
 } from "@tabler/icons-react";
 import { Badge } from "@/components/ui/badge";
@@ -40,6 +43,24 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { useAuth } from "@/store/useAuth";
 import {
   CountrySelect,
   FlagComponent,
@@ -119,12 +140,25 @@ const getStrengthText = (score: number) => {
 
 const TeamPage = () => {
   useAdminPositionGuard(["SUPER_ADMIN"]);
+  const { user: authUser } = useAuth();
+
   const [admins, setAdmins] = useState<AdminMember[]>([]);
   const [loading, setLoading] = useState(true);
+
+  // Create dialog
   const [showDialog, setShowDialog] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+
+  // Edit role dialog
+  const [editTarget, setEditTarget] = useState<AdminMember | null>(null);
+  const [editPosition, setEditPosition] = useState<string>("");
+  const [editSubmitting, setEditSubmitting] = useState(false);
+
+  // Delete confirmation
+  const [deleteTarget, setDeleteTarget] = useState<AdminMember | null>(null);
+  const [deleteSubmitting, setDeleteSubmitting] = useState(false);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
@@ -166,6 +200,45 @@ const TeamPage = () => {
     setShowPassword(false);
     setShowConfirm(false);
     setShowDialog(true);
+  };
+
+  const openEditRole = (admin: AdminMember) => {
+    setEditTarget(admin);
+    setEditPosition(admin.position);
+  };
+
+  const submitEditRole = async () => {
+    if (!editTarget) return;
+    setEditSubmitting(true);
+    try {
+      await api.patch(`/admin/team/${editTarget.id}/role`, {
+        position: editPosition,
+      });
+      toast.success(`Role updated to ${editPosition.replace(/_/g, " ")}`);
+      setEditTarget(null);
+      fetchTeam();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message ?? "Failed to update role");
+    } finally {
+      setEditSubmitting(false);
+    }
+  };
+
+  const openDelete = (admin: AdminMember) => setDeleteTarget(admin);
+
+  const submitDelete = async () => {
+    if (!deleteTarget) return;
+    setDeleteSubmitting(true);
+    try {
+      await api.delete(`/admin/team/${deleteTarget.id}`);
+      toast.success(`${deleteTarget.firstName} ${deleteTarget.lastName} removed from the team`);
+      setDeleteTarget(null);
+      fetchTeam();
+    } catch (err: any) {
+      toast.error(err?.response?.data?.message ?? "Failed to remove team member");
+    } finally {
+      setDeleteSubmitting(false);
+    }
   };
 
   const onSubmit = async (values: FormValues) => {
@@ -235,7 +308,7 @@ const TeamPage = () => {
                     className="rounded-full object-cover"
                   />
                 </div>
-                <div className="min-w-0">
+                <div className="min-w-0 flex-1">
                   <p className="font-bold text-sm leading-tight truncate">
                     {admin.firstName} {admin.lastName}
                   </p>
@@ -249,6 +322,31 @@ const TeamPage = () => {
                     {admin.position.replace(/_/g, " ")}
                   </Badge>
                 </div>
+
+                {/* Action menu — hidden on own card */}
+                {admin.userId !== authUser?.id && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <button className="p-1.5 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 transition-colors shrink-0">
+                        <IconDots className="size-4" />
+                      </button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-44">
+                      <DropdownMenuItem onClick={() => openEditRole(admin)}>
+                        <IconEdit className="size-4 mr-2" />
+                        Edit Role
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                        onClick={() => openDelete(admin)}
+                        className="text-red-600 focus:text-red-600"
+                      >
+                        <IconTrash className="size-4 mr-2" />
+                        Remove Member
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
               </div>
 
               <div className="space-y-1.5">
@@ -301,6 +399,78 @@ const TeamPage = () => {
           </div>
         )}
       </div>
+
+      {/* ── Edit Role Dialog ──────────────────────────────────────────────── */}
+      <Dialog open={!!editTarget} onOpenChange={(o) => !o && setEditTarget(null)}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Edit Role</DialogTitle>
+          </DialogHeader>
+          {editTarget && (
+            <div className="space-y-4 py-2">
+              <p className="text-sm text-muted-foreground">
+                Changing role for{" "}
+                <span className="font-semibold text-foreground">
+                  {editTarget.firstName} {editTarget.lastName}
+                </span>
+              </p>
+              <Select value={editPosition} onValueChange={setEditPosition}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="ADMIN">Admin</SelectItem>
+                  <SelectItem value="MODERATOR">Moderator</SelectItem>
+                  <SelectItem value="SUPER_ADMIN">Super Admin</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditTarget(null)}>
+              Cancel
+            </Button>
+            <Button
+              onClick={submitEditRole}
+              disabled={
+                editSubmitting || editPosition === editTarget?.position
+              }
+            >
+              {editSubmitting ? "Saving..." : "Save Role"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ── Delete Confirmation ───────────────────────────────────────────── */}
+      <AlertDialog
+        open={!!deleteTarget}
+        onOpenChange={(o) => !o && setDeleteTarget(null)}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Remove team member?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This will deactivate{" "}
+              <span className="font-semibold text-foreground">
+                {deleteTarget?.firstName} {deleteTarget?.lastName}
+              </span>
+              's account. They will lose access to the admin panel immediately.
+              This action can be reversed by contacting support.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={submitDelete}
+              disabled={deleteSubmitting}
+              className="bg-red-600 hover:bg-red-700 focus:ring-red-600"
+            >
+              {deleteSubmitting ? "Removing..." : "Yes, Remove"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* ── Add Team Member Dialog ─────────────────────────────────────────── */}
       <Dialog open={showDialog} onOpenChange={setShowDialog}>
