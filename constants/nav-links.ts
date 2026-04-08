@@ -126,9 +126,9 @@ export const adminNavLinks: NavLinkProps[] = [
     icon: IconFileDescription,
     comingSoon: true,
   },
-  {
-    label: "Notifications",
-    slug: "/a/notifications",
-    icon: IconBell,
-  },
+  // {
+  //   label: "Notifications",
+  //   slug: "/a/notifications",
+  //   icon: IconBell,
+  // },
 ];
