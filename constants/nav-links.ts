@@ -17,7 +17,6 @@ import {
   IconClipboardCheck,
   IconTicket,
   IconHeadset,
-  IconBell,
   IconCreditCard,
 } from "@tabler/icons-react";
 
@@ -125,10 +124,5 @@ export const adminNavLinks: NavLinkProps[] = [
     slug: "/a/content",
     icon: IconFileDescription,
     comingSoon: true,
-  },
-  {
-    label: "Notifications",
-    slug: "/a/notifications",
-    icon: IconBell,
   },
 ];
