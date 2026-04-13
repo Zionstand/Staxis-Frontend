@@ -31,7 +31,22 @@ import {
   IconChevronUp,
   IconCheck,
   IconGripVertical,
+  IconSelector,
 } from "@tabler/icons-react";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import { cn } from "@/lib/utils";
 import {
   DndContext,
   closestCenter,
@@ -340,7 +355,9 @@ function FeatureTable({
                               }
                               className="accent-primary"
                             />
-                            <span className="text-[10px] text-slate-400">✓</span>
+                            <span className="text-[10px] text-slate-400">
+                              ✓
+                            </span>
                           </label>
                         </div>
                       </td>
@@ -372,7 +389,11 @@ function FeatureTable({
           placeholder="New feature row name…"
           className="flex-1 text-sm border rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-primary/40"
         />
-        <Button size="sm" onClick={addFeature} disabled={adding || !newFeatureName.trim()}>
+        <Button
+          size="sm"
+          onClick={addFeature}
+          disabled={adding || !newFeatureName.trim()}
+        >
           <IconPlus className="size-4" />
           Add Row
         </Button>
@@ -433,11 +454,7 @@ function SortableTrackCard({
               >
                 <IconGripVertical className="size-5" />
               </button>
-              <Button
-                size="icon"
-                variant={"ghost"}
-                onClick={onToggle}
-              >
+              <Button size="icon" variant={"ghost"} onClick={onToggle}>
                 {expanded ? (
                   <IconChevronUp className="size-5" />
                 ) : (
@@ -663,7 +680,12 @@ interface ApiBundlePlan {
   id: string;
   name: string;
   price: number;
+  isCustom: boolean;
   track: { id: string; title: string };
+}
+interface BundlePlanItem {
+  order: number;
+  plan: ApiBundlePlan;
 }
 interface ApiBundle {
   id: string;
@@ -672,8 +694,8 @@ interface ApiBundle {
   groupLabel: string;
   groupTitle: string;
   groupDesc: string | null;
-  plan1: ApiBundlePlan;
-  plan2: ApiBundlePlan;
+  layout: string;
+  plans: BundlePlanItem[];
   bundlePrice: number;
   highlight: boolean;
   order: number;
@@ -686,12 +708,100 @@ const blankBundle = () => ({
   groupLabel: "",
   groupTitle: "",
   groupDesc: "",
-  plan1Id: "",
-  plan2Id: "",
+  layout: "table",
+  planIds: [] as string[],
   bundlePrice: 0,
   highlight: false,
   order: 0,
 });
+
+// ─── Plan Combobox ────────────────────────────────────────────────────────────
+// Replaces native <select> — truncates long track+plan names in the trigger
+// while keeping full text readable inside the searchable dropdown.
+function PlanCombobox({
+  value,
+  onChange,
+  plans,
+  placeholder = "— Select a plan —",
+}: {
+  value: string;
+  onChange: (id: string) => void;
+  plans: { id: string; name: string; trackTitle: string; price: number; searchLabel: string }[];
+  placeholder?: string;
+}) {
+  const [open, setOpen] = React.useState(false);
+  const selected = plans.find((p) => p.id === value);
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <button
+          type="button"
+          role="combobox"
+          aria-expanded={open}
+          className={cn(
+            "flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm transition-colors",
+            "hover:bg-slate-50 focus:outline-none focus:ring-1 focus:ring-primary/40",
+            !selected && "text-muted-foreground",
+          )}
+        >
+          {selected ? (
+            <span className="flex min-w-0 items-center gap-2">
+              <span className="truncate font-medium text-slate-800">
+                {selected.name}
+              </span>
+              <span className="shrink-0 text-[11px] text-slate-400">
+                {selected.trackTitle}
+              </span>
+            </span>
+          ) : (
+            <span className="truncate">{placeholder}</span>
+          )}
+          <IconSelector className="size-4 shrink-0 text-slate-400" />
+        </button>
+      </PopoverTrigger>
+
+      <PopoverContent
+        className="w-[var(--radix-popover-trigger-width)] min-w-[320px] p-0"
+        align="start"
+        sideOffset={4}
+      >
+        <Command>
+          <CommandInput placeholder="Search plans…" className="h-9" />
+          <CommandList>
+            <CommandEmpty>No plan found.</CommandEmpty>
+            <CommandGroup>
+              {plans.map((plan) => (
+                <CommandItem
+                  key={plan.id}
+                  value={plan.searchLabel}
+                  onSelect={() => {
+                    onChange(plan.id);
+                    setOpen(false);
+                  }}
+                  className="flex items-center gap-2"
+                >
+                  <IconCheck
+                    className={cn(
+                      "size-4 shrink-0",
+                      value === plan.id ? "opacity-100" : "opacity-0",
+                    )}
+                  />
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <span className="font-medium">{plan.name}</span>
+                    <span className="text-[11px] text-muted-foreground">
+                      {plan.trackTitle} · ₦{plan.price.toLocaleString()}/mo
+                    </span>
+                  </div>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  );
+}
 
 // ─── Main Page ─────────────────────────────────────────────────────────────────
 export default function AdminPlansPage() {
@@ -710,12 +820,18 @@ export default function AdminPlansPage() {
   const [bundleForm, setBundleForm] = useState(blankBundle());
   const [bundleSaving, setBundleSaving] = useState(false);
 
-  // Flat list of all active plans for dropdowns
+  // Flat list of all active plans for the bundle combobox
   const allPlans = tracks.flatMap((t) =>
-    t.plans.filter((p) => p.isActive && !p.isCustom).map((p) => ({
-      id: p.id,
-      label: `${t.title} — ${p.name} (₦${p.price.toLocaleString()}/mo)`,
-    }))
+    t.plans
+      .filter((p) => p.isActive && !p.isCustom)
+      .map((p) => ({
+        id: p.id,
+        name: p.name,
+        trackTitle: t.title,
+        price: p.price,
+        // used by cmdk for filtering
+        searchLabel: `${t.title} ${p.name}`,
+      })),
   );
 
   // Track dialog
@@ -783,8 +899,8 @@ export default function AdminPlansPage() {
       groupLabel: bundle.groupLabel,
       groupTitle: bundle.groupTitle,
       groupDesc: bundle.groupDesc ?? "",
-      plan1Id: bundle.plan1.id,
-      plan2Id: bundle.plan2.id,
+      layout: bundle.layout ?? "table",
+      planIds: bundle.plans.map((bp) => bp.plan.id),
       bundlePrice: bundle.bundlePrice,
       highlight: bundle.highlight,
       order: bundle.order,
@@ -793,6 +909,14 @@ export default function AdminPlansPage() {
   };
 
   const saveBundle = async () => {
+    if (bundleForm.planIds.length < 2) {
+      toast.error("A bundle requires at least 2 plans");
+      return;
+    }
+    if (bundleForm.planIds.some((id) => !id)) {
+      toast.error("Please select a plan for each slot");
+      return;
+    }
     setBundleSaving(true);
     try {
       const payload = {
@@ -805,7 +929,10 @@ export default function AdminPlansPage() {
         await api.post("/admin/plans/bundles", payload);
         toast.success("Bundle created");
       } else {
-        await api.patch(`/admin/plans/bundles/${bundleDialog.data!.id}`, payload);
+        await api.patch(
+          `/admin/plans/bundles/${bundleDialog.data!.id}`,
+          payload,
+        );
         toast.success("Bundle updated");
       }
       setBundleDialog({ open: false, mode: "create", data: null });
@@ -1047,50 +1174,110 @@ export default function AdminPlansPage() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="bg-slate-50 border-b">
-                  <th className="text-left px-4 py-2.5 font-medium text-slate-500 text-xs">Bundle</th>
-                  <th className="text-left px-4 py-2.5 font-medium text-slate-500 text-xs">Plan 1</th>
-                  <th className="text-left px-4 py-2.5 font-medium text-slate-500 text-xs">Plan 2</th>
-                  <th className="text-left px-4 py-2.5 font-medium text-slate-500 text-xs">Bundle Price</th>
-                  <th className="text-left px-4 py-2.5 font-medium text-slate-500 text-xs">Group</th>
+                  <th className="text-left px-4 py-2.5 font-medium text-slate-500 text-xs">
+                    Bundle
+                  </th>
+                  <th className="text-left px-4 py-2.5 font-medium text-slate-500 text-xs">
+                    Plans
+                  </th>
+                  <th className="text-left px-4 py-2.5 font-medium text-slate-500 text-xs">
+                    Regular Total
+                  </th>
+                  <th className="text-left px-4 py-2.5 font-medium text-slate-500 text-xs">
+                    Bundle Price
+                  </th>
+                  <th className="text-left px-4 py-2.5 font-medium text-slate-500 text-xs">
+                    Layout
+                  </th>
                   <th className="w-20" />
                 </tr>
               </thead>
               <tbody>
                 {bundles.map((bundle) => {
-                  const regular = bundle.plan1.price + bundle.plan2.price;
-                  const saving = Math.round((regular - bundle.bundlePrice) * 12);
+                  const regular = bundle.plans.reduce(
+                    (s, bp) => s + bp.plan.price,
+                    0,
+                  );
+                  const saving = Math.round(
+                    (regular - bundle.bundlePrice) * 12,
+                  );
                   return (
                     <tr key={bundle.id} className="border-t hover:bg-slate-50">
                       <td className="px-4 py-3">
                         <p className="font-semibold flex items-center gap-1.5">
                           {bundle.name}
                           {bundle.highlight && (
-                            <Badge className="bg-amber-100 text-amber-700 border-none text-[10px]">Popular</Badge>
+                            <Badge className="bg-amber-100 text-amber-700 border-none text-[10px]">
+                              Popular
+                            </Badge>
+                          )}
+                          {!bundle.isActive && (
+                            <Badge className="bg-slate-100 text-slate-400 border-none text-[10px]">
+                              Inactive
+                            </Badge>
                           )}
                         </p>
                         {bundle.description && (
-                          <p className="text-xs text-muted-foreground">{bundle.description}</p>
+                          <p className="text-xs text-muted-foreground">
+                            {bundle.description}
+                          </p>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-sm text-slate-600">
-                        {bundle.plan1.name}{" "}
-                        <span className="text-primary">₦{(bundle.plan1.price / 1000).toFixed(0)}k</span>
+                      <td className="px-4 py-3">
+                        <div className="flex flex-wrap gap-1">
+                          {bundle.plans.map((bp) => (
+                            <span
+                              key={bp.plan.id}
+                              className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700"
+                            >
+                              {bp.plan.name}
+                              <span className="text-primary">
+                                ₦{(bp.plan.price / 1000).toFixed(0)}k
+                              </span>
+                            </span>
+                          ))}
+                        </div>
+                        <p className="text-[10px] text-slate-400 mt-1">
+                          {bundle.plans.length} plans
+                        </p>
                       </td>
-                      <td className="px-4 py-3 text-sm text-slate-600">
-                        {bundle.plan2.name}{" "}
-                        <span className="text-primary">₦{(bundle.plan2.price / 1000).toFixed(0)}k</span>
+                      <td className="px-4 py-3 text-sm text-slate-400 line-through">
+                        ₦{regular.toLocaleString()}/mo
                       </td>
                       <td className="px-4 py-3">
-                        <p className="font-bold">₦{bundle.bundlePrice.toLocaleString()}/mo</p>
-                        <p className="text-xs text-green-600">Save ₦{saving.toLocaleString()}/yr</p>
+                        <p className="font-bold">
+                          ₦{bundle.bundlePrice.toLocaleString()}/mo
+                        </p>
+                        <p className="text-xs text-green-600">
+                          Save ₦{saving.toLocaleString()}/yr
+                        </p>
                       </td>
-                      <td className="px-4 py-3 text-xs text-slate-500">{bundle.groupTitle}</td>
+                      <td className="px-4 py-3">
+                        <Badge
+                          className={
+                            bundle.layout === "card"
+                              ? "bg-violet-100 text-violet-700 border-none text-[10px]"
+                              : "bg-sky-100 text-sky-700 border-none text-[10px]"
+                          }
+                        >
+                          {bundle.layout ?? "table"}
+                        </Badge>
+                      </td>
                       <td className="px-4 py-3">
                         <div className="flex gap-1 justify-end">
-                          <Button size="icon" variant="ghost" onClick={() => openEditBundle(bundle)}>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            onClick={() => openEditBundle(bundle)}
+                          >
                             <IconPencil className="size-4" />
                           </Button>
-                          <Button size="icon" variant="ghost" className="text-primary" onClick={() => deleteBundle(bundle)}>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="text-primary"
+                            onClick={() => deleteBundle(bundle)}
+                          >
                             <IconTrash className="size-4" />
                           </Button>
                         </div>
@@ -1107,9 +1294,11 @@ export default function AdminPlansPage() {
       {/* ── Bundle Dialog ─────────────────────────────────────────────────────── */}
       <Dialog
         open={bundleDialog.open}
-        onOpenChange={(o) => !o && setBundleDialog((p) => ({ ...p, open: false }))}
+        onOpenChange={(o) =>
+          !o && setBundleDialog((p) => ({ ...p, open: false }))
+        }
       >
-        <DialogContent className="max-w-lg max-h-[90vh] flex flex-col">
+        <DialogContent className="max-w-xl max-h-[90vh] flex flex-col">
           <DialogHeader>
             <DialogTitle>
               {bundleDialog.mode === "create" ? "Add Bundle" : "Edit Bundle"}
@@ -1119,14 +1308,18 @@ export default function AdminPlansPage() {
             <Field label="Bundle Name">
               <Input
                 value={bundleForm.name}
-                onChange={(e) => setBundleForm((p) => ({ ...p, name: e.target.value }))}
+                onChange={(e) =>
+                  setBundleForm((p) => ({ ...p, name: e.target.value }))
+                }
                 placeholder="e.g. Essential Bundle"
               />
             </Field>
             <Field label="Description (optional)">
               <Input
                 value={bundleForm.description}
-                onChange={(e) => setBundleForm((p) => ({ ...p, description: e.target.value }))}
+                onChange={(e) =>
+                  setBundleForm((p) => ({ ...p, description: e.target.value }))
+                }
                 placeholder="e.g. Small teams, single web presence"
               />
             </Field>
@@ -1134,14 +1327,18 @@ export default function AdminPlansPage() {
               <Field label="Group Badge Label">
                 <Input
                   value={bundleForm.groupLabel}
-                  onChange={(e) => setBundleForm((p) => ({ ...p, groupLabel: e.target.value }))}
+                  onChange={(e) =>
+                    setBundleForm((p) => ({ ...p, groupLabel: e.target.value }))
+                  }
                   placeholder="BUNDLE — INFRASTRUCTURE"
                 />
               </Field>
               <Field label="Group Section Title">
                 <Input
                   value={bundleForm.groupTitle}
-                  onChange={(e) => setBundleForm((p) => ({ ...p, groupTitle: e.target.value }))}
+                  onChange={(e) =>
+                    setBundleForm((p) => ({ ...p, groupTitle: e.target.value }))
+                  }
                   placeholder="Infrastructure Bundles"
                 />
               </Field>
@@ -1150,39 +1347,109 @@ export default function AdminPlansPage() {
               <Textarea
                 rows={2}
                 value={bundleForm.groupDesc}
-                onChange={(e) => setBundleForm((p) => ({ ...p, groupDesc: e.target.value }))}
+                onChange={(e) =>
+                  setBundleForm((p) => ({ ...p, groupDesc: e.target.value }))
+                }
                 placeholder="One partner across your full infrastructure stack..."
               />
             </Field>
-            <Field label="Plan 1 (first column)">
-              <select
-                value={bundleForm.plan1Id}
-                onChange={(e) => setBundleForm((p) => ({ ...p, plan1Id: e.target.value }))}
-                className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-primary/40"
-              >
-                <option value="">— Select a plan —</option>
-                {allPlans.map((p) => (
-                  <option key={p.id} value={p.id}>{p.label}</option>
+            {/* Layout toggle */}
+            <div>
+              <Label className="text-sm mb-2 block">Layout Style</Label>
+              <div className="flex gap-2">
+                {(["table", "card"] as const).map((l) => (
+                  <button
+                    key={l}
+                    type="button"
+                    onClick={() => setBundleForm((p) => ({ ...p, layout: l }))}
+                    className={`flex-1 rounded-lg border py-2 text-sm font-medium transition-all ${
+                      bundleForm.layout === l
+                        ? "border-primary bg-primary/5 text-primary"
+                        : "border-slate-200 text-slate-500 hover:border-slate-300"
+                    }`}
+                  >
+                    {l === "table" ? "Table (2-column)" : "Card (multi-plan)"}
+                  </button>
                 ))}
-              </select>
-            </Field>
-            <Field label="Plan 2 (second column)">
-              <select
-                value={bundleForm.plan2Id}
-                onChange={(e) => setBundleForm((p) => ({ ...p, plan2Id: e.target.value }))}
-                className="w-full border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-primary/40"
-              >
-                <option value="">— Select a plan —</option>
-                {allPlans.map((p) => (
-                  <option key={p.id} value={p.id}>{p.label}</option>
+              </div>
+              <p className="text-[11px] text-muted-foreground mt-1">
+                {bundleForm.layout === "table"
+                  ? "Shows each plan in its own column — best for 2–3 plans."
+                  : "Shows plans as chips inside cards — best for 3+ plans."}
+              </p>
+            </div>
+
+            {/* Dynamic plan list */}
+            <div>
+              <div className="flex items-center justify-between mb-2">
+                <Label className="text-sm">Plans (minimum 2)</Label>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setBundleForm((p) => ({
+                      ...p,
+                      planIds: [...p.planIds, ""],
+                    }))
+                  }
+                  className="text-xs text-primary font-semibold hover:underline flex items-center gap-1"
+                >
+                  <IconPlus className="size-3" /> Add plan
+                </button>
+              </div>
+              <div className="space-y-2">
+                {bundleForm.planIds.map((planId, i) => (
+                  <div key={i} className="flex gap-2 items-center">
+                    <span className="text-[11px] font-bold text-slate-400 w-4 shrink-0">
+                      {i + 1}
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <PlanCombobox
+                        value={planId}
+                        onChange={(id) =>
+                          setBundleForm((p) => {
+                            const ids = [...p.planIds];
+                            ids[i] = id;
+                            return { ...p, planIds: ids };
+                          })
+                        }
+                        plans={allPlans}
+                      />
+                    </div>
+                    {bundleForm.planIds.length > 2 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setBundleForm((p) => ({
+                            ...p,
+                            planIds: p.planIds.filter((_, j) => j !== i),
+                          }))
+                        }
+                        className="text-slate-400 hover:text-primary transition-colors shrink-0"
+                      >
+                        <IconTrash className="size-4" />
+                      </button>
+                    )}
+                  </div>
                 ))}
-              </select>
-            </Field>
+                {bundleForm.planIds.length === 0 && (
+                  <p className="text-xs text-muted-foreground">
+                    Click &ldquo;Add plan&rdquo; above to add plans to this
+                    bundle.
+                  </p>
+                )}
+              </div>
+            </div>
+
             <Field label="Bundle Price (₦/month)">
               <Input
                 type="number"
                 value={bundleForm.bundlePrice}
-                onChange={(e) => setBundleForm((p) => ({ ...p, bundlePrice: Number(e.target.value) }))}
+                onChange={(e) =>
+                  setBundleForm((p) => ({
+                    ...p,
+                    bundlePrice: Number(e.target.value),
+                  }))
+                }
                 placeholder="e.g. 110000"
               />
             </Field>
@@ -1190,20 +1457,32 @@ export default function AdminPlansPage() {
               <Checkbox
                 id="bundleHighlight"
                 checked={bundleForm.highlight}
-                onCheckedChange={(v) => setBundleForm((p) => ({ ...p, highlight: !!v }))}
+                onCheckedChange={(v) =>
+                  setBundleForm((p) => ({ ...p, highlight: !!v }))
+                }
               />
-              <Label htmlFor="bundleHighlight" className="text-sm">Mark as Most Popular</Label>
+              <Label htmlFor="bundleHighlight" className="text-sm">
+                Mark as Most Popular
+              </Label>
             </div>
             <Field label="Order">
               <Input
                 type="number"
                 value={bundleForm.order}
-                onChange={(e) => setBundleForm((p) => ({ ...p, order: Number(e.target.value) }))}
+                onChange={(e) =>
+                  setBundleForm((p) => ({
+                    ...p,
+                    order: Number(e.target.value),
+                  }))
+                }
               />
             </Field>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setBundleDialog((p) => ({ ...p, open: false }))}>
+            <Button
+              variant="outline"
+              onClick={() => setBundleDialog((p) => ({ ...p, open: false }))}
+            >
               Cancel
             </Button>
             <Button onClick={saveBundle} disabled={bundleSaving}>
