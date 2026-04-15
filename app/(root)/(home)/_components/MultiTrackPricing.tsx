@@ -282,7 +282,15 @@ interface ApiBundlePlan {
   id: string;
   name: string;
   price: number;
+  isCustom: boolean;
+  paystackMonthlyId?: string | null;
+  highlight: boolean;
   track: { id: string; title: string };
+}
+
+interface BundlePlanItem {
+  order: number;
+  plan: ApiBundlePlan;
 }
 
 interface ApiBundle {
@@ -292,8 +300,8 @@ interface ApiBundle {
   groupLabel: string;
   groupTitle: string;
   groupDesc: string | null;
-  plan1: ApiBundlePlan;
-  plan2: ApiBundlePlan;
+  layout: string;
+  plans: BundlePlanItem[];
   bundlePrice: number;
   highlight: boolean;
   order: number;
@@ -303,12 +311,210 @@ interface BundleGroup {
   groupLabel: string;
   groupTitle: string;
   groupDesc: string | null;
-  track1Title: string;
-  track2Title: string;
+  layout: string;
+  // For table layout: ordered unique track titles derived from the first bundle
+  trackTitles: string[];
   bundles: ApiBundle[];
 }
 
-const BundleSection = ({ onChat }: { onChat: () => void }) => {
+// ── Table layout ────────────────────────────────────────────────────────────
+const BundleTableGroup = ({
+  group,
+  onSelect,
+}: {
+  group: BundleGroup;
+  onSelect: (bundle: ApiBundle) => void;
+}) => (
+  <div className="rounded-2xl overflow-x-auto border border-slate-200 shadow-sm">
+    <table className="w-full text-sm min-w-[640px]">
+      <thead>
+        <tr className="bg-slate-50 border-b border-slate-200">
+          <th className="py-3 px-5 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wide">
+            Bundle
+          </th>
+          {group.trackTitles.map((t) => (
+            <th
+              key={t}
+              className="py-3 px-5 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wide"
+            >
+              {t}
+            </th>
+          ))}
+          <th className="py-3 px-5 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wide">
+            Regular Total
+          </th>
+          <th className="py-3 px-5 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wide">
+            Bundle Price
+          </th>
+          <th className="py-3 px-5 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wide">
+            Annual Saving
+          </th>
+          <th className="py-3 px-4 w-36" />
+        </tr>
+      </thead>
+      <tbody>
+        {group.bundles.map((b) => {
+          const regularTotal = b.plans.reduce((s, bp) => s + bp.plan.price, 0);
+          const annualSaving = Math.round((regularTotal - b.bundlePrice) * 12);
+          // Map plans by track title for column alignment
+          const byTrack = new Map(
+            b.plans.map((bp) => [bp.plan.track.title, bp.plan]),
+          );
+          return (
+            <tr
+              key={b.id}
+              className={cn(
+                "border-t border-slate-100 transition-colors",
+                b.highlight ? "bg-rose-50" : "bg-white hover:bg-slate-50",
+              )}
+            >
+              <td className="py-5 px-5">
+                <div className="flex items-center gap-2 font-bold text-slate-900">
+                  {b.name}
+                  {b.highlight && (
+                    <span className="rounded-full bg-primary text-white text-[10px] font-bold px-2.5 py-0.5 shrink-0">
+                      Most Popular
+                    </span>
+                  )}
+                </div>
+                {b.description && (
+                  <p className="text-xs text-slate-400 mt-0.5">{b.description}</p>
+                )}
+              </td>
+              {group.trackTitles.map((title) => {
+                const p = byTrack.get(title);
+                return (
+                  <td key={title} className="py-5 px-5 text-slate-500">
+                    {p ? (
+                      <>
+                        {p.name}{" "}
+                        <span className="text-primary font-medium">
+                          ₦{(p.price / 1000).toFixed(0)}k
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-slate-300">—</span>
+                    )}
+                  </td>
+                );
+              })}
+              <td className="py-5 px-5 text-slate-400 line-through">
+                ₦{regularTotal.toLocaleString()}/mo
+              </td>
+              <td className="py-5 px-5 font-black text-slate-900 text-base">
+                ₦{b.bundlePrice.toLocaleString()}/mo
+              </td>
+              <td className="py-5 px-5">
+                <span className="inline-block rounded-full bg-green-50 border border-green-200 text-green-700 text-xs font-bold px-3 py-1">
+                  Save ₦{annualSaving.toLocaleString()}/yr
+                </span>
+              </td>
+              <td className="py-5 px-4">
+                <button
+                  onClick={() => onSelect(b)}
+                  className="inline-flex items-center gap-1 rounded-lg bg-primary px-4 py-2 text-xs font-bold text-white hover:bg-[#6b0000] transition-colors whitespace-nowrap"
+                >
+                  <Check className="h-3 w-3" /> Get Bundle
+                </button>
+              </td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  </div>
+);
+
+// ── Card layout ─────────────────────────────────────────────────────────────
+const BundleCardGroup = ({
+  group,
+  onSelect,
+}: {
+  group: BundleGroup;
+  onSelect: (bundle: ApiBundle) => void;
+}) => (
+  <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+    {group.bundles.map((b) => {
+      const regularTotal = b.plans.reduce((s, bp) => s + bp.plan.price, 0);
+      const annualSaving = Math.round((regularTotal - b.bundlePrice) * 12);
+      return (
+        <div
+          key={b.id}
+          className={cn(
+            "relative flex flex-col rounded-2xl border p-6 transition-all",
+            b.highlight
+              ? "border-primary shadow-lg shadow-primary/10 bg-white ring-2 ring-primary/20"
+              : "border-slate-200 bg-white hover:border-primary/40 hover:shadow-md",
+          )}
+        >
+          {b.highlight && (
+            <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-primary px-4 py-1 text-[11px] font-black text-white uppercase tracking-wider whitespace-nowrap">
+              Most Popular
+            </span>
+          )}
+
+          <div className="mb-4">
+            <p className="font-black text-lg text-slate-900">{b.name}</p>
+            {b.description && (
+              <p className="text-sm text-slate-400 mt-0.5">{b.description}</p>
+            )}
+          </div>
+
+          {/* Plan chips */}
+          <div className="flex flex-wrap gap-1.5 mb-5">
+            {b.plans.map((bp) => (
+              <span
+                key={bp.plan.id}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-700"
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-primary/60 shrink-0" />
+                {bp.plan.name}
+                <span className="text-primary font-bold">
+                  ₦{(bp.plan.price / 1000).toFixed(0)}k
+                </span>
+              </span>
+            ))}
+          </div>
+
+          <div className="mt-auto space-y-2 border-t border-slate-100 pt-4">
+            <div className="flex items-baseline justify-between">
+              <span className="text-xs text-slate-400 line-through">
+                ₦{regularTotal.toLocaleString()}/mo
+              </span>
+              <span className="rounded-full bg-green-50 border border-green-200 text-green-700 text-[11px] font-bold px-2.5 py-0.5">
+                Save ₦{annualSaving.toLocaleString()}/yr
+              </span>
+            </div>
+            <p className="text-3xl font-black text-slate-900">
+              ₦{b.bundlePrice.toLocaleString()}
+              <span className="text-base font-normal text-slate-400">/mo</span>
+            </p>
+            <button
+              onClick={() => onSelect(b)}
+              className={cn(
+                "w-full mt-2 rounded-xl py-3 text-sm font-bold transition-all",
+                b.highlight
+                  ? "bg-primary text-white hover:bg-[#6b0000] shadow-lg shadow-primary/20"
+                  : "border-2 border-primary text-primary hover:bg-primary hover:text-white",
+              )}
+            >
+              Get this Bundle →
+            </button>
+          </div>
+        </div>
+      );
+    })}
+  </div>
+);
+
+// ── BundleSection (main) ────────────────────────────────────────────────────
+const BundleSection = ({
+  onChat,
+  onSelectBundle,
+}: {
+  onChat: () => void;
+  onSelectBundle: (bundle: ApiBundle) => void;
+}) => {
   const [groups, setGroups] = useState<BundleGroup[]>([]);
 
   useEffect(() => {
@@ -317,16 +523,17 @@ const BundleSection = ({ onChat }: { onChat: () => void }) => {
         .get("/bundles")
         .then((res) => {
           const bundles: ApiBundle[] = res.data;
-          // Group by groupTitle (preserving order of first appearance)
           const map = new Map<string, BundleGroup>();
           for (const b of bundles) {
             if (!map.has(b.groupTitle)) {
+              // Derive ordered track titles from the first bundle's plans
+              const trackTitles = b.plans.map((bp) => bp.plan.track.title);
               map.set(b.groupTitle, {
                 groupLabel: b.groupLabel,
                 groupTitle: b.groupTitle,
                 groupDesc: b.groupDesc,
-                track1Title: b.plan1.track.title,
-                track2Title: b.plan2.track.title,
+                layout: b.layout ?? "table",
+                trackTitles,
                 bundles: [],
               });
             }
@@ -345,6 +552,7 @@ const BundleSection = ({ onChat }: { onChat: () => void }) => {
       {groups.map((group) => (
         <section key={group.groupTitle} className="py-20 bg-white">
           <div className="container">
+            {/* Section header */}
             <div className="mb-10">
               <span className="inline-flex items-center gap-2 rounded-full bg-rose-50 border border-rose-200 text-rose-700 px-4 py-1 text-[11px] font-bold tracking-widest uppercase">
                 <Link2 className="h-3 w-3" /> {group.groupLabel}
@@ -359,90 +567,11 @@ const BundleSection = ({ onChat }: { onChat: () => void }) => {
               )}
             </div>
 
-            <div className="rounded-2xl overflow-hidden border border-slate-200 shadow-sm">
-              <table className="w-full text-sm min-w-[600px]">
-                <thead>
-                  <tr className="bg-slate-50 border-b border-slate-200">
-                    <th className="py-3 px-5 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wide">
-                      Bundle
-                    </th>
-                    <th className="py-3 px-5 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wide">
-                      {group.track1Title}
-                    </th>
-                    <th className="py-3 px-5 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wide">
-                      {group.track2Title}
-                    </th>
-                    <th className="py-3 px-5 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wide">
-                      Regular Total
-                    </th>
-                    <th className="py-3 px-5 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wide">
-                      Bundle Price
-                    </th>
-                    <th className="py-3 px-5 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wide">
-                      Annual Saving
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {group.bundles.map((b) => {
-                    const regularTotal = b.plan1.price + b.plan2.price;
-                    const annualSaving = Math.round(
-                      (regularTotal - b.bundlePrice) * 12,
-                    );
-                    return (
-                      <tr
-                        key={b.id}
-                        className={cn(
-                          "border-t border-slate-100 transition-colors",
-                          b.highlight
-                            ? "bg-rose-50"
-                            : "bg-white hover:bg-slate-50",
-                        )}
-                      >
-                        <td className="py-5 px-5">
-                          <div className="flex items-center gap-2 font-bold text-slate-900">
-                            {b.name}
-                            {b.highlight && (
-                              <span className="rounded-full bg-primary text-white text-[10px] font-bold px-2.5 py-0.5 shrink-0">
-                                Most Popular
-                              </span>
-                            )}
-                          </div>
-                          {b.description && (
-                            <p className="text-xs text-slate-400 mt-0.5">
-                              {b.description}
-                            </p>
-                          )}
-                        </td>
-                        <td className="py-5 px-5 text-slate-500">
-                          {b.plan1.name}{" "}
-                          <span className="text-primary font-medium">
-                            ₦{(b.plan1.price / 1000).toFixed(0)}k
-                          </span>
-                        </td>
-                        <td className="py-5 px-5 text-slate-500">
-                          {b.plan2.name}{" "}
-                          <span className="text-primary font-medium">
-                            ₦{(b.plan2.price / 1000).toFixed(0)}k
-                          </span>
-                        </td>
-                        <td className="py-5 px-5 text-slate-400 line-through">
-                          ₦{regularTotal.toLocaleString()}/mo
-                        </td>
-                        <td className="py-5 px-5 font-black text-slate-900 text-base">
-                          ₦{b.bundlePrice.toLocaleString()}/mo
-                        </td>
-                        <td className="py-5 px-5">
-                          <span className="inline-block rounded-full bg-green-50 border border-green-200 text-green-700 text-xs font-bold px-3 py-1">
-                            Save ₦{annualSaving.toLocaleString()}/yr
-                          </span>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
+            {group.layout === "card" ? (
+              <BundleCardGroup group={group} onSelect={onSelectBundle} />
+            ) : (
+              <BundleTableGroup group={group} onSelect={onSelectBundle} />
+            )}
           </div>
         </section>
       ))}
@@ -538,7 +667,9 @@ const PlanBuilderSheet = ({
   selectedPlansByTrack,
   onTogglePlan,
   selectedRows,
-  discountAmount,
+  activeBundle,
+  bundleDiscountAmount,
+  billingDiscountAmount,
   finalAmount,
   billingCycle,
   onBillingCycleChange,
@@ -550,8 +681,10 @@ const PlanBuilderSheet = ({
   selectedPlansByTrack: Record<string, ApiPlan>;
   onTogglePlan: (trackId: string, plan: ApiPlan) => void;
   selectedRows: SelectedRow[];
+  activeBundle: ApiBundle | null;
+  bundleDiscountAmount: number;
+  billingDiscountAmount: number;
   subtotal: number;
-  discountAmount: number;
   finalAmount: number;
   billingCycle: BillingCycle;
   onBillingCycleChange: (cycle: BillingCycle) => void;
@@ -647,15 +780,14 @@ const PlanBuilderSheet = ({
           </p>
         ) : (
           <div className="space-y-1.5">
-            {discountAmount > 0 && (
-              <div className="flex items-center gap-1.5 text-amber-600 text-xs font-bold uppercase tracking-wide mb-2">
-                <Zap className="size-3 fill-amber-600" />
-                {
-                  BILLING_OPTIONS.find((o) => o.value === billingCycle)?.badge
-                }{" "}
-                discount active
+            {/* Active bundle badge */}
+            {activeBundle && (
+              <div className="flex items-center gap-1.5 text-primary text-xs font-bold uppercase tracking-wide mb-2">
+                <Zap className="size-3 fill-primary" />
+                {activeBundle.name} active
               </div>
             )}
+            {/* Per-plan rows */}
             {selectedRows.map((row) => (
               <div
                 key={row.planId}
@@ -667,19 +799,33 @@ const PlanBuilderSheet = ({
                     {row.trackTitle}
                   </span>
                 </div>
-                <span className="font-medium">
+                <span
+                  className={
+                    activeBundle ? "text-slate-400 line-through text-xs" : "font-medium"
+                  }
+                >
                   ₦{row.price.toLocaleString()}/mo
                 </span>
               </div>
             ))}
-            {discountAmount > 0 && (
+            {/* Bundle discount line */}
+            {bundleDiscountAmount > 0 && (
+              <div className="flex justify-between text-sm text-primary font-semibold">
+                <span className="flex items-center gap-1">
+                  <Tag className="size-3.5" /> Bundle discount
+                </span>
+                <span>−₦{bundleDiscountAmount.toLocaleString()}</span>
+              </div>
+            )}
+            {/* Billing cycle discount line */}
+            {billingDiscountAmount > 0 && (
               <div className="flex justify-between text-sm text-emerald-600 font-semibold">
                 <span className="flex items-center gap-1">
                   <Tag className="size-3.5" />{" "}
                   {BILLING_OPTIONS.find((o) => o.value === billingCycle)?.label}{" "}
                   discount
                 </span>
-                <span>−₦{discountAmount.toLocaleString()}</span>
+                <span>−₦{billingDiscountAmount.toLocaleString()}</span>
               </div>
             )}
             <Separator />
@@ -693,10 +839,12 @@ const PlanBuilderSheet = ({
               </span>
               <span>₦{finalAmount.toLocaleString()}</span>
             </div>
-            {discountAmount > 0 && (
+            {(bundleDiscountAmount > 0 || billingDiscountAmount > 0) && (
               <p className="text-xs text-emerald-600 font-medium">
-                You save ₦{discountAmount.toLocaleString()} per{" "}
-                {billingCycle === "quarterly" ? "quarter" : "year"}
+                You save ₦{(bundleDiscountAmount + billingDiscountAmount).toLocaleString()}
+                {billingCycle !== "monthly"
+                  ? ` per ${billingCycle === "quarterly" ? "quarter" : "year"}`
+                  : "/mo vs. regular pricing"}
               </p>
             )}
           </div>
@@ -1217,6 +1365,8 @@ export const MultiTrackPricing = ({ tracks }: { tracks: ApiTrack[] }) => {
   const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
   const [successData, setSuccessData] = useState<SuccessInfo | null>(null);
   const [chatContext, setChatContext] = useState<ChatContext | null>(null);
+  // Tracks whether a bundle is active — its bundlePrice overrides the sum-of-plans subtotal
+  const [activeBundle, setActiveBundle] = useState<ApiBundle | null>(null);
 
   // Restore pending checkout state after returning from registration
   useEffect(() => {
@@ -1256,8 +1406,25 @@ export const MultiTrackPricing = ({ tracks }: { tracks: ApiTrack[] }) => {
     });
   };
 
+  // Pre-select all plans from a bundle — also locks in the bundle price
+  const handleSelectBundle = (bundle: ApiBundle) => {
+    const selections: Record<string, ApiPlan> = {};
+    for (const { plan: bundlePlan } of bundle.plans) {
+      const track = tracks.find((t) => t.id === bundlePlan.track.id);
+      const fullPlan = track?.plans.find((p) => p.id === bundlePlan.id);
+      if (track && fullPlan) {
+        selections[track.id] = fullPlan;
+      }
+    }
+    setSelectedPlansByTrack(selections);
+    setActiveBundle(bundle);
+    setBuilderOpen(true);
+  };
+
   const togglePlan = (trackId: string, plan: ApiPlan) => {
-    if (plan.isCustom) return; // custom plans are not selectable
+    if (plan.isCustom) return;
+    // Any manual change exits bundle pricing mode
+    setActiveBundle(null);
     setSelectedPlansByTrack((prev) => {
       if (prev[trackId]?.id === plan.id) {
         const next = { ...prev };
@@ -1273,6 +1440,7 @@ export const MultiTrackPricing = ({ tracks }: { tracks: ApiTrack[] }) => {
       window.location.href = `mailto:${CUSTOM_EMAIL}`;
       return;
     }
+    setActiveBundle(null);
     setSelectedPlansByTrack({ [track.id]: plan });
     setBuilderOpen(true);
   };
@@ -1290,11 +1458,22 @@ export const MultiTrackPricing = ({ tracks }: { tracks: ApiTrack[] }) => {
   const subtotal = selectedRows.reduce((s, r) => s + r.price, 0);
   const multiplier = BILLING_MULTIPLIERS[billingCycle];
   const discountRate = BILLING_DISCOUNTS[billingCycle];
-  const periodTotal = subtotal * multiplier;
-  const discountAmount = Math.round(periodTotal * discountRate);
-  const finalAmount = periodTotal - discountAmount;
+
+  // When a bundle is active, the admin-set bundlePrice replaces the sum of plan prices
+  const bundleDiscountAmount = activeBundle
+    ? Math.max(0, subtotal - activeBundle.bundlePrice)
+    : 0;
+  const baseMonthlyPrice = activeBundle ? activeBundle.bundlePrice : subtotal;
+
+  const periodTotal = baseMonthlyPrice * multiplier;
+  const billingDiscountAmount = Math.round(periodTotal * discountRate);
+  // Total discount shown = bundle savings (monthly) + billing cycle savings
+  const discountAmount = bundleDiscountAmount + billingDiscountAmount;
+  const finalAmount = periodTotal - billingDiscountAmount;
+
+  // Paystack recurring only for single monthly plan (not bundles)
   const singlePlanPaystackId =
-    billingCycle === "monthly" && selectedRows.length === 1
+    !activeBundle && billingCycle === "monthly" && selectedRows.length === 1
       ? Object.values(selectedPlansByTrack)[0]?.paystackMonthlyId
       : undefined;
 
@@ -1354,7 +1533,7 @@ export const MultiTrackPricing = ({ tracks }: { tracks: ApiTrack[] }) => {
           </React.Fragment>
         ))}
         <div className="border-t border-slate-100" />
-        <BundleSection onChat={handleBundleChat} />
+        <BundleSection onChat={handleBundleChat} onSelectBundle={handleSelectBundle} />
       </div>
 
       {/* ── Plan Builder Sheet ─────────────────────────────────────────────── */}
@@ -1365,8 +1544,10 @@ export const MultiTrackPricing = ({ tracks }: { tracks: ApiTrack[] }) => {
         selectedPlansByTrack={selectedPlansByTrack}
         onTogglePlan={togglePlan}
         selectedRows={selectedRows}
+        activeBundle={activeBundle}
+        bundleDiscountAmount={bundleDiscountAmount}
+        billingDiscountAmount={billingDiscountAmount}
         subtotal={subtotal}
-        discountAmount={discountAmount}
         finalAmount={finalAmount}
         billingCycle={billingCycle}
         onBillingCycleChange={setBillingCycle}

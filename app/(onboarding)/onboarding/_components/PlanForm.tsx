@@ -14,6 +14,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { PlanSummary, type BillingCycle } from "./PlanSummary";
+import { BundleSection, type BundleInfo } from "./BundleSection";
 import { toast } from "sonner";
 import api from "@/lib/api";
 import { Loader } from "@/components/Loader";
@@ -90,6 +91,8 @@ export const PlanForm = ({
   const [pending, setPending] = useState(false);
   const [paystackRef, setPaystackRef] = useState(generateRef);
   const [showAuditBanner, setShowAuditBanner] = useState(true);
+  // Tracks the active bundle — its bundlePrice overrides sum-of-plans as the base price
+  const [activeBundle, setActiveBundle] = useState<BundleInfo | null>(null);
 
   useEffect(() => {
     api
@@ -153,6 +156,8 @@ export const PlanForm = ({
   const activeTrack = tracks[activeTrackIndex];
 
   const togglePlan = (trackId: string, planId: string) => {
+    // Any manual change exits bundle pricing mode
+    setActiveBundle(null);
     setSelectedPlans((prev) => {
       if (prev[trackId] === planId) {
         const next = { ...prev };
@@ -161,6 +166,16 @@ export const PlanForm = ({
       }
       return { ...prev, [trackId]: planId };
     });
+  };
+
+  // Called by BundleSection — merges all bundle plan selections + locks in bundle price
+  const handleBundleSelect = (
+    plansByTrack: Record<string, string>,
+    bundleInfo: BundleInfo,
+  ) => {
+    setSelectedPlans((prev) => ({ ...prev, ...plansByTrack }));
+    setActiveBundle(bundleInfo);
+    toast.success("Bundle plans pre-selected! Review your choices below.");
   };
 
   // Flat lookup: planId → plan + trackTitle
@@ -177,11 +192,17 @@ export const PlanForm = ({
     0,
   );
 
+  // Two-level pricing: bundle discount (admin-set price) + billing cycle discount
+  const bundleDiscountAmount = activeBundle
+    ? Math.max(0, subtotal - activeBundle.bundlePrice)
+    : 0;
+  const baseMonthlyPrice = activeBundle ? activeBundle.bundlePrice : subtotal;
   const multiplier = BILLING_MULTIPLIERS[billingCycle];
   const discountRate = BILLING_DISCOUNTS[billingCycle];
-  const periodTotal = subtotal * multiplier;
-  const discountAmount = Math.round(periodTotal * discountRate);
-  const finalAmount = periodTotal - discountAmount;
+  const periodTotal = baseMonthlyPrice * multiplier;
+  const billingDiscountAmount = Math.round(periodTotal * discountRate);
+  const discountAmount = bundleDiscountAmount + billingDiscountAmount;
+  const finalAmount = periodTotal - billingDiscountAmount;
 
   const selectedRows = selectedPlanIds.map((id) => ({
     planId: id,
@@ -397,8 +418,11 @@ export const PlanForm = ({
           </div>
         </div>
 
+        {/* Bundle quick-select */}
+        <BundleSection onSelectBundle={handleBundleSelect} />
+
         {/* Track Tabs */}
-        <div className="flex flex-wrap justify-center gap-2 mb-8">
+        <div className="flex flex-wrap justify-center gap-2 mb-8 mt-8">
           {tracks.map((track, idx) => (
             <Button
               key={track.id}
@@ -555,7 +579,9 @@ export const PlanForm = ({
         <PlanSummary
           selectedRows={selectedRows}
           subtotal={subtotal}
-          discountAmount={discountAmount}
+          activeBundle={activeBundle}
+          bundleDiscountAmount={bundleDiscountAmount}
+          billingDiscountAmount={billingDiscountAmount}
           finalAmount={finalAmount}
           billingCycle={billingCycle}
         />
