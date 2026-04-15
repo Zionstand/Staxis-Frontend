@@ -37,6 +37,10 @@ export interface Notification {
     createdAt: string;
 }
 
+interface TicketNotificationMetadata {
+    ticketId?: string;
+}
+
 export interface PaginatedNotifications {
     items: Notification[];
     total: number;
@@ -79,14 +83,26 @@ export const NOTIFICATION_CONFIG: NotificationConfigMap = {
 
 // ── Deep-link helper ──────────────────────────────────────────────────────────
 
+function getTicketId(metadata: Notification["metadata"]): string | null {
+    if (!metadata || typeof metadata !== "object") return null;
+
+    const maybeTicketId = (metadata as TicketNotificationMetadata).ticketId;
+    return typeof maybeTicketId === "string" && maybeTicketId.length > 0
+        ? maybeTicketId
+        : null;
+}
+
 export function getNotificationLink(notification: Notification): string | null {
-    const meta = notification.metadata as any;
+    const ticketId = getTicketId(notification.metadata);
     switch (notification.type) {
         case "TICKET_CREATED":
         case "TICKET_STATUS_CHANGED":
         case "TICKET_MESSAGE_RECEIVED":
         case "TICKET_ASSIGNED":
-            return meta?.ticketId ? `/support/${meta.ticketId}` : null;
+            if (!ticketId) return null;
+            return notification.recipientType === "ADMIN"
+                ? `/a/tickets/${ticketId}`
+                : `/support/${ticketId}`;
         case "PAYMENT_SUCCESSFUL":
         case "PLAN_SUBSCRIBED":
         case "TRIAL_ENDED":

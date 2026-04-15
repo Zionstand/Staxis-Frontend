@@ -57,7 +57,11 @@ export function NotificationSheet({
     const fetchPage = useCallback(
         async (pageNum: number, currentTab: Tab, replace: boolean) => {
             try {
-                pageNum === 1 ? setLoading(true) : setLoadingMore(true);
+                if (pageNum === 1) {
+                    setLoading(true);
+                } else {
+                    setLoadingMore(true);
+                }
                 const data = await getNotifications({
                     page: pageNum,
                     limit: PAGE_LIMIT,
@@ -87,7 +91,7 @@ export function NotificationSheet({
     useEffect(() => {
         if (!open) return;
         fetchPage(1, tab, true);
-    }, [open, tab]);
+    }, [fetchPage, open, tab]);
 
     // ── Actions ────────────────────────────────────────────────────────────────
 
