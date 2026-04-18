@@ -63,7 +63,7 @@ export const Hero = () => {
             </div>
 
             {/* Stats Row - Simplified for side-layout */}
-            <div className="grid grid-cols-3 gap-6 pt-8 border-t border-[#3d1010]/60">
+            <div className="hidden  grid-cols-3 gap-6 pt-8 border-t border-[#3d1010]/60">
               <div className="flex items-center gap-3">
                 <Shield className="h-5 w-5 text-primary shrink-0" />
                 <div>
