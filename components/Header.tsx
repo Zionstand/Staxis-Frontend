@@ -9,10 +9,16 @@ import { homeNavLinks } from "@/constants/nav-links";
 import { UserDropdown } from "./UserDropdown";
 import { useAuth } from "@/store/useAuth";
 import { ThemeToggle } from "./ThemeToggle";
+import { useState, useEffect } from "react";
 
 export const Header = () => {
   const pathname = usePathname();
   const { user } = useAuth();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   const isActive = (slug: string) =>
     pathname === slug || pathname.startsWith(`${slug}/`);
@@ -55,8 +61,8 @@ export const Header = () => {
 
         <div className="flex items-center space-x-1">
           <ThemeToggle />
-          {user ? (
-            <UserDropdown  />
+          {mounted && user ? (
+            <UserDropdown />
           ) : (
             <>
               <Button

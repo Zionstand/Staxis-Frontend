@@ -32,7 +32,8 @@ export async function generateMetadata({
 
   const title = post.title;
   const description = post.excerpt ?? undefined;
-  const ogImageUrl = post.coverImage ?? `${BASE_URL}/assets/images/og-image.png`;
+  const ogImageUrl =
+    post.coverImage ?? `${BASE_URL}/assets/images/og-image.png`;
   const images = [
     {
       url: ogImageUrl,
@@ -48,9 +49,10 @@ export async function generateMetadata({
     title,
     description,
     keywords: post.tags.length ? post.tags : undefined,
-    authors: [
-      { name: `${post.author.firstName} ${post.author.lastName}` },
-    ],
+    authors: [{ name: `${post.author.firstName} ${post.author.lastName}` }],
+    alternates: {
+      canonical: `${BASE_URL}/blog/${post.slug}`,
+    },
     openGraph: {
       type: "article",
       url: `${BASE_URL}/blog/${post.slug}`,
@@ -58,8 +60,9 @@ export async function generateMetadata({
       description,
       images,
       publishedTime: post.publishedAt ?? undefined,
+      modifiedTime: post.updatedAt,
       authors: [`${post.author.firstName} ${post.author.lastName}`],
-      siteName: "Zionstand Digital Technologies",
+      siteName: "Staxis by Zionstand Digital Technologies",
       locale: "en_NG",
     },
     twitter: {
@@ -67,9 +70,6 @@ export async function generateMetadata({
       title,
       description,
       images: [ogImageUrl],
-    },
-    alternates: {
-      canonical: `${BASE_URL}/blog/${post.slug}`,
     },
   };
 }
@@ -84,5 +84,39 @@ export default async function BlogPostPage({
 
   if (!post) notFound();
 
-  return <PostContent post={post} />;
+  const articleSchema = {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: post.title,
+    description: post.excerpt ?? undefined,
+    image: post.coverImage ?? `${BASE_URL}/assets/images/og-image.png`,
+    datePublished: post.publishedAt ?? post.createdAt,
+    dateModified: post.updatedAt,
+    author: {
+      "@type": "Person",
+      name: `${post.author.firstName} ${post.author.lastName}`,
+    },
+    publisher: {
+      "@type": "Organization",
+      name: "Zionstand Digital Technologies",
+      logo: {
+        "@type": "ImageObject",
+        url: `${BASE_URL}/assets/images/logo.png`,
+      },
+    },
+    mainEntityOfPage: {
+      "@type": "WebPage",
+      "@id": `${BASE_URL}/blog/${post.slug}`,
+    },
+  };
+
+  return (
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(articleSchema) }}
+      />
+      <PostContent post={post} />
+    </>
+  );
 }

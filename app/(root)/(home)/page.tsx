@@ -2,29 +2,36 @@ import type { Metadata } from "next";
 import { fetchSeo, buildMetadata } from "@/lib/seo";
 import { HomeContent } from "./_components/HomeContent";
 
+const BASE_URL = "https://staxis.zionstand.com";
+
 const FALLBACK: Metadata = {
-  title: "Staxis by ZDT | Zionstand Digital Technologies",
+  title: "Staxis by ZDT | Managed Digital Support for Nigerian Businesses",
   description:
-    "In a world where digital transformation is no longer optional, we empower organizations to thrive in the digital age.",
+    "Staxis by Zionstand Digital Technologies is a managed digital-support platform for Nigerian businesses — website care, IT infrastructure support, and data intelligence.",
   keywords: [
-    "Zionstand Digital Technologies",
-    "managed IT support",
-    "website care",
-    "digital support Nigeria",
-    "ZDT",
     "Staxis",
+    "Zionstand Digital Technologies",
+    "ZDT",
+    "managed IT support Nigeria",
+    "website care Nigeria",
+    "digital support Nigeria",
+    "IT infrastructure support",
+    "data intelligence Nigeria",
   ],
+  alternates: {
+    canonical: BASE_URL,
+  },
   openGraph: {
     type: "website",
-    url: "https://staxis.zionstand.com",
-    siteName: "Zionstand Digital Technologies",
+    url: BASE_URL,
+    siteName: "Staxis by Zionstand Digital Technologies",
     images: [{ url: "/assets/images/og-image.png", width: 1200, height: 630 }],
   },
 };
 
 export async function generateMetadata(): Promise<Metadata> {
   const seo = await fetchSeo("home");
-  return buildMetadata(seo, FALLBACK);
+  return buildMetadata(seo, FALLBACK, BASE_URL);
 }
 
 export default function HomePage() {

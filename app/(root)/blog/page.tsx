@@ -2,16 +2,29 @@ import { type Metadata } from "next";
 import { getPublishedPosts, type PostCategory } from "@/lib/blog-api";
 import BlogList from "./_components/BlogList";
 
+const BASE_URL = "https://staxis.zionstand.com";
 const LIMIT = 9;
 
 export const metadata: Metadata = {
   title: "Blog",
   description:
     "News, updates, and expert resources from the Staxis team at Zionstand Digital Technologies.",
+  alternates: {
+    canonical: `${BASE_URL}/blog`,
+  },
   openGraph: {
     title: "Blog | Staxis by Zionstand Digital Technologies",
     description:
       "News, updates, and expert resources from the Staxis team at Zionstand Digital Technologies.",
+    url: `${BASE_URL}/blog`,
+    images: [{ url: "/assets/images/og-image.png", width: 1200, height: 630 }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Blog | Staxis by Zionstand Digital Technologies",
+    description:
+      "News, updates, and expert resources from the Staxis team at Zionstand Digital Technologies.",
+    images: ["/assets/images/og-image.png"],
   },
 };
 

@@ -1,9 +1,32 @@
 import type { Metadata } from "next";
 
+const BASE_URL = "https://staxis.zionstand.com";
+
 export const metadata: Metadata = {
   title: "Terms of Service",
   description:
     "Zionstand Digital Technologies Staxis Terms of Service — the rules and conditions governing your use of our managed digital-support platform.",
+  alternates: {
+    canonical: `${BASE_URL}/terms`,
+  },
+  openGraph: {
+    title: "Terms of Service | Staxis by ZDT",
+    description:
+      "Zionstand Digital Technologies Staxis Terms of Service — the rules and conditions governing your use of our managed digital-support platform.",
+    url: `${BASE_URL}/terms`,
+    images: [{ url: "/assets/images/og-image.png", width: 1200, height: 630 }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Terms of Service | Staxis by ZDT",
+    description:
+      "Zionstand Digital Technologies Staxis Terms of Service — the rules and conditions governing your use of our managed digital-support platform.",
+    images: ["/assets/images/og-image.png"],
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
 };
 
 const Section = ({
