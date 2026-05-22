@@ -10,7 +10,7 @@ const layout = ({
   return (
     <>
       <Header />
-      <div className="pt-20">{children}</div>
+      <main className="pt-20">{children}</main>
       <Footer />
     </>
   );

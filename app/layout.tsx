@@ -7,7 +7,8 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 
 const outfits = Outfit({
   subsets: ["latin"],
-  weight: ["100", "200", "300", "400", "500", "600", "700", "800", "900"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
 });
 
 const BASE_URL = "https://staxis.zionstand.com";
@@ -15,7 +16,6 @@ const BASE_URL = "https://staxis.zionstand.com";
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  userScalable: false,
 };
 
 export const metadata: Metadata = {
@@ -125,7 +125,7 @@ export default function RootLayout({
         />
         <Script
           src="https://cdn.jotfor.ms/agent/embedjs/019aacf3345079379037295422ca8896025f/embed.js"
-          strategy="afterInteractive"
+          strategy="lazyOnload"
         />
       </body>
     </html>

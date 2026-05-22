@@ -72,8 +72,8 @@ export function MobileNavbar() {
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger className="lg:hidden" asChild>
-        <Button className="text-white" size="icon" variant="ghost">
-          <IconMenu2 />
+        <Button className="text-white" size="icon" variant="ghost" aria-label="Open menu">
+          <IconMenu2 aria-hidden="true" />
         </Button>
       </SheetTrigger>
 
