@@ -9,7 +9,7 @@ async function fetchAllPosts(): Promise<
     // Fetch up to 1000 posts in one call — enough for any reasonable blog
     const res = await fetch(
       `${process.env.NEXT_PUBLIC_BACKEND_URL}/blog?page=1&limit=1000`,
-      { next: { revalidate: 3600 } },
+      { next: { revalidate: 3600 }, signal: AbortSignal.timeout(10_000) },
     );
     if (!res.ok) return [];
     const data = await res.json();
