@@ -49,8 +49,15 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  // Remove the X-Powered-By: Next.js header to reduce fingerprinting
   poweredByHeader: false,
+
+  experimental: {
+    optimizePackageImports: [
+      "lucide-react",
+      "@radix-ui/react-icons",
+      "framer-motion",
+    ],
+  },
 
   async headers() {
     return [
