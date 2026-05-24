@@ -22,22 +22,7 @@ export function JotformAgent() {
     const detach = () => events.forEach((e) => window.removeEventListener(e, load));
     events.forEach((e) => window.addEventListener(e, load, { once: true, passive: true }));
 
-    // Fallback: load when browser is idle (or after 5s max)
-    let idleId: ReturnType<typeof requestIdleCallback> | undefined;
-    if ("requestIdleCallback" in window) {
-      idleId = requestIdleCallback(load, { timeout: 5000 });
-    } else {
-      idleId = setTimeout(load, 5000) as unknown as ReturnType<typeof requestIdleCallback>;
-    }
-
-    return () => {
-      detach();
-      if ("requestIdleCallback" in window && idleId !== undefined) {
-        cancelIdleCallback(idleId);
-      } else if (idleId !== undefined) {
-        clearTimeout(idleId as unknown as ReturnType<typeof setTimeout>);
-      }
-    };
+    return detach;
   }, []);
 
   return null;
