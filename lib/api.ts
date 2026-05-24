@@ -136,6 +136,7 @@ export async function uploadFile<T>(
 export async function publicFetch<T>(url: string): Promise<T> {
   const res = await fetch(`${env.NEXT_PUBLIC_BACKEND_URL}${url}`, {
     next: { revalidate: 60 },
+    signal: AbortSignal.timeout(10_000),
   });
   if (!res.ok) throw new Error(`Request failed: ${res.status}`);
   return res.json() as Promise<T>;

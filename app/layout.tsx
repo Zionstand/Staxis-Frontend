@@ -1,9 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Outfit } from "next/font/google";
 import "./globals.css";
-import Script from "next/script";
 import { Toaster } from "sonner";
 import { ThemeProvider } from "@/components/ThemeProvider";
+import { JotformAgent } from "@/components/JotformAgent";
 
 const outfits = Outfit({
   subsets: ["latin"],
@@ -123,10 +123,7 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
         />
-        <Script
-          src="https://cdn.jotfor.ms/agent/embedjs/019aacf3345079379037295422ca8896025f/embed.js"
-          strategy="lazyOnload"
-        />
+        <JotformAgent />
       </body>
     </html>
   );

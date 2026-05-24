@@ -18,7 +18,7 @@ export async function fetchSeo(slug: string): Promise<SeoData | null> {
   try {
     const res = await fetch(
       `${process.env.NEXT_PUBLIC_BACKEND_URL}/seo/${slug}`,
-      { next: { revalidate: 60, tags: [`seo-${slug}`] } },
+      { next: { revalidate: 60, tags: [`seo-${slug}`] }, signal: AbortSignal.timeout(10_000) },
     );
     if (!res.ok) return null;
     const text = await res.text();
