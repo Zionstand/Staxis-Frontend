@@ -3,14 +3,7 @@ import { publicFetch } from "@/lib/api";
 import { Hero } from "@/app/(root)/(home)/_components/Hero";
 import { AwarenessSection } from "@/app/(root)/(home)/_components/AwarenessSection";
 import { SolutionGrid } from "@/app/(root)/(home)/_components/SolutionGrid";
-
-const MultiTrackPricing = dynamic(
-  () =>
-    import("@/app/(root)/(home)/_components/MultiTrackPricing").then(
-      (m) => m.MultiTrackPricing,
-    ),
-  { ssr: false },
-);
+import { MultiTrackPricingClient } from "@/app/(root)/(home)/_components/MultiTrackPricingClient";
 const ComparisonTables = dynamic(() =>
   import("@/app/(root)/(home)/_components/ComparisonTables").then(
     (m) => m.ComparisonTables,
@@ -81,7 +74,7 @@ export async function HomeContent() {
       <Hero />
       <AwarenessSection />
       <SolutionGrid tracks={tracks} />
-      <MultiTrackPricing tracks={tracks} />
+      <MultiTrackPricingClient tracks={tracks} />
       <ComparisonTables />
       <Commitments />
       <OnboardingSteps />
