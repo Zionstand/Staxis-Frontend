@@ -2,11 +2,7 @@ import React from "react";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import {
-  Shield,
-  Clock,
-  BarChart3,
-} from "lucide-react";
+import { Shield, Clock, BarChart3 } from "lucide-react";
 import { WHATSAPP_LINK } from "@/constants";
 import Link from "next/link";
 
@@ -92,7 +88,7 @@ export const Hero = () => {
             {/* Image Container with Decorative Borders */}
             <div className="relative z-10 w-full aspect-square lg:aspect-auto lg:h-full overflow-hidden rounded-2xl border border-[#3d1010]/50 shadow-2xl">
               <Image
-                src="/assets/images/hero-bg.jpg"
+                src="/assets/images/hero-bg.png"
                 alt="Infrastructure"
                 fill
                 priority
