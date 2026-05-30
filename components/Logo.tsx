@@ -14,14 +14,14 @@ export const Logo = ({
       <Image
         src={
           type === "red"
-            ? "/assets/images/staxis-logo-red.svg"
+            ? "/assets/images/staxis-logo-red.png"
             : type === "black"
               ? "/assets/images/staxis-logo-black.svg"
-              : "/assets/images/staxis-logo-white-2.svg"
+              : "/assets/images/staxis-logo-white.png"
         }
         alt="Zionstand"
-        width={1920}
-        height={1080}
+        width={1000}
+        height={1000}
         className={cn(size, "w-auto object-contain")}
         priority
       />
@@ -45,8 +45,8 @@ export const SmallLogo = ({
             : "/assets/images/small-logo.png"
         }
         alt="Zionstand"
-        width={781}
-        height={780}
+        width={1000}
+        height={1000}
         className={cn(size, "w-auto object-contain")}
         priority
       />
