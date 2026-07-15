@@ -17,6 +17,8 @@ import {
 import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "sonner";
 import api from "@/lib/api";
+import { useSubscription } from "@/hooks/use-subscription";
+import { IconAlertTriangle } from "@tabler/icons-react";
 
 type Priority = "LOW" | "MEDIUM" | "HIGH" | "URGENT";
 
@@ -38,6 +40,7 @@ function NewTicketForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const prefillSubject = searchParams.get("subject") ?? "";
+  const { subscription } = useSubscription();
 
   const [form, setForm] = useState({
     subject: prefillSubject,
@@ -47,19 +50,28 @@ function NewTicketForm() {
   });
   const [submitting, setSubmitting] = useState(false);
 
+  // Locked out of general tickets — mirror the backend, which still permits a
+  // BILLING ticket so a lapsed customer can reach us about their payment.
+  const gated = subscription ? !subscription.allowed : false;
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const category = gated ? "BILLING" : form.category;
     if (!form.subject.trim() || !form.description.trim()) {
       toast.error("Subject and description are required");
       return;
     }
     setSubmitting(true);
     try {
-      const res = await api.post("/tickets", form);
+      const res = await api.post("/tickets", { ...form, category });
       toast.success("Ticket created successfully");
       router.push(`/support/${res.data.id}`);
-    } catch {
-      toast.error("Failed to create ticket");
+    } catch (err) {
+      // A 402 (subscription required) is already surfaced by the API interceptor
+      // with a "View plans" action — don't stack a misleading generic error on it.
+      if ((err as { response?: { status?: number } })?.response?.status !== 402) {
+        toast.error("Failed to create ticket");
+      }
     } finally {
       setSubmitting(false);
     }
@@ -76,6 +88,27 @@ function NewTicketForm() {
       <Card>
         <CardContent className="pt-6">
           <form onSubmit={handleSubmit} className="space-y-4">
+            {gated && (
+              <div className="flex gap-2.5 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm dark:border-amber-900/50 dark:bg-amber-950/30">
+                <IconAlertTriangle className="size-4 shrink-0 text-amber-600 mt-0.5" />
+                <div className="space-y-1.5">
+                  <p className="text-amber-800 dark:text-amber-200">
+                    {subscription?.message ??
+                      "Your subscription is inactive. Subscribe to open general support tickets."}{" "}
+                    You can still contact us about billing or payment issues below.
+                  </p>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="h-7 border-amber-300 text-amber-800 hover:bg-amber-100 dark:border-amber-800 dark:text-amber-200"
+                    onClick={() => router.push("/billing")}
+                  >
+                    View plans
+                  </Button>
+                </div>
+              </div>
+            )}
             <div className="space-y-1.5">
               <Label>Subject</Label>
               <Input
@@ -90,8 +123,9 @@ function NewTicketForm() {
               <div className="space-y-1.5">
                 <Label>Category</Label>
                 <Select
-                  value={form.category}
+                  value={gated ? "BILLING" : form.category}
                   onValueChange={(v) => setForm({ ...form, category: v })}
+                  disabled={gated}
                 >
                   <SelectTrigger>
                     <SelectValue />

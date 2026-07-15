@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Separator } from "@/components/ui/separator";
 import { Loader } from "@/components/Loader";
+import { TicketMarkdown } from "@/components/TicketMarkdown";
 import { toast } from "sonner";
 import { cn, formatDate } from "@/lib/utils";
 import api from "@/lib/api";
@@ -181,7 +182,7 @@ export default function SupportTicketDetailPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <p className="text-sm whitespace-pre-wrap">{ticket.description}</p>
+            <TicketMarkdown>{ticket.description}</TicketMarkdown>
           </CardContent>
         </Card>
 
@@ -221,7 +222,7 @@ export default function SupportTicketDetailPage() {
                 </div>
               </CardHeader>
               <CardContent>
-                <p className="text-sm whitespace-pre-wrap">{msg.body}</p>
+                <TicketMarkdown>{msg.body}</TicketMarkdown>
               </CardContent>
             </Card>
           );

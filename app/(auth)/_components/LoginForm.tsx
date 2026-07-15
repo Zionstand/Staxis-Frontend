@@ -63,8 +63,12 @@ export const LoginForm = () => {
           );
         }
       } catch (err: any) {
-        const message =
-          err?.response?.data?.message ?? "Login failed. Please try again.";
+        // No `response` means the request never got an HTTP reply — a network
+        // failure, server down, or a blocked CORS response. Surface that
+        // distinctly so it isn't mistaken for wrong credentials.
+        const message = !err?.response
+          ? "Can't reach the server. Check your connection and try again."
+          : (err.response.data?.message ?? "Login failed. Please try again.");
         toast.error(Array.isArray(message) ? message[0] : message);
         // Reset the widget so the user can get a fresh token on retry
         turnstileRef.current?.reset();

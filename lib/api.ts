@@ -87,6 +87,29 @@ api.interceptors.response.use(
       }
     }
 
+    // Handle subscription gating (402) — the backend SubscriptionGuard returns this
+    // for gated writes (create ticket, reply, …) on a lapsed subscription. Prompt to
+    // subscribe instead of surfacing a raw error at each call site.
+    if (status === 402 && typeof window !== "undefined") {
+      const msg =
+        typeof message === "string"
+          ? message
+          : "Subscribe to continue using this feature.";
+      // Lazy import so this module stays usable in server contexts (publicFetch).
+      import("sonner")
+        .then(({ toast }) =>
+          toast.error(msg, {
+            id: "subscription-required",
+            action: {
+              label: "View plans",
+              onClick: () => window.location.assign("/billing"),
+            },
+          }),
+        )
+        .catch(() => {});
+      return Promise.reject(error);
+    }
+
     // Handle auth guard rejections (role/session) — but NOT business logic 403s.
     // Business logic ForbiddenExceptions have custom messages (e.g. "You must purchase
     // this product first"), while the auth/roles guard returns exactly "Forbidden".

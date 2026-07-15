@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { PageHeader } from "@/components/PageHeader";
+import { TicketMarkdown } from "@/components/TicketMarkdown";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -210,9 +211,7 @@ export default function AdminTicketDetailPage() {
               </div>
             </CardHeader>
             <CardContent>
-              <p className="text-sm whitespace-pre-wrap">
-                {ticket.description}
-              </p>
+              <TicketMarkdown>{ticket.description}</TicketMarkdown>
             </CardContent>
           </Card>
 
@@ -260,7 +259,7 @@ export default function AdminTicketDetailPage() {
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-sm whitespace-pre-wrap">{msg.body}</p>
+                  <TicketMarkdown>{msg.body}</TicketMarkdown>
                 </CardContent>
               </Card>
             );

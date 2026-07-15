@@ -25,7 +25,13 @@ import { Loader } from "@/components/Loader";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import api from "@/lib/api";
-import { IconPlus, IconSearch, IconChevronRight } from "@tabler/icons-react";
+import { useSubscription } from "@/hooks/use-subscription";
+import {
+  IconPlus,
+  IconSearch,
+  IconChevronRight,
+  IconAlertTriangle,
+} from "@tabler/icons-react";
 
 type TicketStatus = "OPEN" | "IN_PROGRESS" | "ON_HOLD" | "RESOLVED" | "CLOSED";
 type Priority = "LOW" | "MEDIUM" | "HIGH" | "URGENT";
@@ -78,6 +84,7 @@ const PRIORITIES: { value: Priority; label: string }[] = [
 
 export default function SupportPage() {
   const router = useRouter();
+  const { subscription } = useSubscription();
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -90,6 +97,16 @@ export default function SupportPage() {
     priority: "LOW" as Priority,
   });
   const [submitting, setSubmitting] = useState(false);
+
+  // Locked out of general tickets — mirror the backend, which still permits a
+  // BILLING ticket so a lapsed customer can reach us about their payment.
+  const gated = subscription ? !subscription.allowed : false;
+
+  function openNewTicket() {
+    // A locked-out user may only file a billing ticket; preselect that category.
+    setForm((f) => ({ ...f, category: gated ? "BILLING" : f.category }));
+    setShowNew(true);
+  }
 
   const fetchTickets = useCallback(
     (q = "", status: TicketStatus | "ALL" = "ALL") => {
@@ -117,13 +134,15 @@ export default function SupportPage() {
 
   async function handleCreateTicket(e: React.FormEvent) {
     e.preventDefault();
+    // Locked-out users may only file a billing ticket (backend enforces this too).
+    const category = gated ? "BILLING" : form.category;
     if (!form.subject.trim() || !form.description.trim()) {
       toast.error("Subject and description are required");
       return;
     }
     setSubmitting(true);
     try {
-      const res = await api.post("/tickets", form);
+      const res = await api.post("/tickets", { ...form, category });
       setTickets((prev) => [res.data, ...prev]);
       setShowNew(false);
       setForm({
@@ -134,8 +153,12 @@ export default function SupportPage() {
       });
       toast.success("Ticket created successfully");
       router.push(`/support/${res.data.id}`);
-    } catch {
-      toast.error("Failed to create ticket");
+    } catch (err) {
+      // A 402 (subscription required) is already surfaced by the API interceptor
+      // with a "View plans" action — don't stack a misleading generic error on it.
+      if ((err as { response?: { status?: number } })?.response?.status !== 402) {
+        toast.error("Failed to create ticket");
+      }
     } finally {
       setSubmitting(false);
     }
@@ -156,7 +179,7 @@ export default function SupportPage() {
           title="Support Tickets"
           description={`${open} open ticket${open !== 1 ? "s" : ""}`}
         />
-        <Button className="w-full md:w-auto" onClick={() => setShowNew(true)}>
+        <Button className="w-full md:w-auto" onClick={openNewTicket}>
           <IconPlus className="size-4" /> New Ticket
         </Button>
       </div>
@@ -205,10 +228,7 @@ export default function SupportPage() {
         <div className="text-center py-16 text-muted-foreground text-sm">
           <p>No tickets yet.</p>
           <p className="mt-1">
-            <button
-              className="text-primary underline"
-              onClick={() => setShowNew(true)}
-            >
+            <button className="text-primary underline" onClick={openNewTicket}>
               Open a new ticket
             </button>{" "}
             to get help from our team.
@@ -272,6 +292,27 @@ export default function SupportPage() {
             <DialogTitle>Open a New Ticket</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleCreateTicket} className="space-y-4 pt-2">
+            {gated && (
+              <div className="flex gap-2.5 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm dark:border-amber-900/50 dark:bg-amber-950/30">
+                <IconAlertTriangle className="size-4 shrink-0 text-amber-600 mt-0.5" />
+                <div className="space-y-1.5">
+                  <p className="text-amber-800 dark:text-amber-200">
+                    {subscription?.message ??
+                      "Your subscription is inactive. Subscribe to open general support tickets."}{" "}
+                    You can still contact us about billing or payment issues below.
+                  </p>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    className="h-7 border-amber-300 text-amber-800 hover:bg-amber-100 dark:border-amber-800 dark:text-amber-200"
+                    onClick={() => router.push("/billing")}
+                  >
+                    View plans
+                  </Button>
+                </div>
+              </div>
+            )}
             <div className="space-y-1.5">
               <Label>Subject</Label>
               <Input
@@ -285,8 +326,9 @@ export default function SupportPage() {
               <div className="space-y-1.5">
                 <Label>Category</Label>
                 <Select
-                  value={form.category}
+                  value={gated ? "BILLING" : form.category}
                   onValueChange={(v) => setForm({ ...form, category: v })}
+                  disabled={gated}
                 >
                   <SelectTrigger>
                     <SelectValue />
