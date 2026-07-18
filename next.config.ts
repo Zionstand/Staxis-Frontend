@@ -34,8 +34,11 @@ const securityHeaders = [
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jotfor.ms",
       // Google Fonts woff2 files + Jotform fonts
       "font-src 'self' data: https://fonts.gstatic.com https://cdn.jotfor.ms",
-      // Images from self, data URIs, blob, Cloudflare R2 bucket, and Jotform
-      "img-src 'self' data: blob: https://pub-c989a2aeba6b4b7f9c2951e54dbe8913.r2.dev https://staxis.zionstand.com https://www.jotform.com https://cdn.jotfor.ms",
+      // Images from self, data URIs, blob, Cloudflare R2 bucket, Jotform, and
+      // Brandfetch (provider logos on the marketing pages — served straight from
+      // their CDN, so the browser needs it allow-listed here or every logo fails
+      // silently with no server-side error)
+      "img-src 'self' data: blob: https://pub-c989a2aeba6b4b7f9c2951e54dbe8913.r2.dev https://staxis.zionstand.com https://www.jotform.com https://cdn.jotfor.ms https://cdn.brandfetch.io",
       // API calls: prod backend + Jotform + localhost in dev
       `connect-src 'self' https://api-staxis.zionstand.com https://cdn.jotfor.ms https://www.jotform.com https://api.paystack.co https://challenges.cloudflare.com${isDev ? " http://localhost:8000 http://localhost:3000" : ""}`,
       // Jotform, Paystack, and Cloudflare Turnstile may render in a frame
@@ -72,6 +75,14 @@ const nextConfig: NextConfig = {
       {
         protocol: "https",
         hostname: "lh3.googleusercontent.com",
+        port: "",
+      },
+      {
+        // Brandfetch provider logos. Rendered with `unoptimized` (they're 20px
+        // and already CDN-optimised), but declared here so dropping that flag
+        // later doesn't break them.
+        protocol: "https",
+        hostname: "cdn.brandfetch.io",
         port: "",
       },
     ],

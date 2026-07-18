@@ -47,6 +47,39 @@
   --radius-4xl: calc(var(--radius) + 16px);
 }
 
+/* ── STAXIS design tokens (see DESIGN.md) ─────────────────────────────────────
+   The brand palette, exposed as Tailwind utilities app-wide (bg-signal,
+   text-ember, border-slate, …). Names are distinct from shadcn's (background,
+   primary, …) so the two token sets coexist without collision. Radii, fonts,
+   and the dark/light `line` tokens stay in the scoped marketing system
+   (app/marketing.css) — shadcn already owns --radius-*/--font-mono, and `line`
+   deliberately differs per surface. */
+@theme {
+  --color-ink: #0a0a0f;
+  --color-ink-2: #14141b;
+  --color-slate: #22222c;
+
+  --color-bone: #f5f2ec;
+  --color-bone-2: #efebe3;
+  --color-ash: #e2ddd3;
+
+  --color-signal: #b01e28;
+  --color-signal-2: #8b1720;
+  --color-signal-tint: #fbeeef;
+
+  --color-ember: #e8b547;
+  --color-ember-tint: #fbf3dd;
+
+  --color-success: #1f7a4a;
+  --color-success-tint: #e4f3ea;
+  --color-warn: #b87a00;
+  --color-warn-tint: #fbf0d8;
+  --color-info: #1e5fb0;
+  --color-info-tint: #e4eef9;
+
+  --color-live: #7adb8f;
+}
+
 :root {
   --radius: 0.65rem;
   --background: oklch(1 0 0);

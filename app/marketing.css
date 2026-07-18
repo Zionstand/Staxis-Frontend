@@ -1,0 +1,2338 @@
+/* =========================================================
+   STAXIS — Marketing design system
+   Ported 1:1 from design-reference/index.html
+
+   Scoped under `.staxis-marketing` on purpose. Two reasons:
+
+   1. The marketing and app token sets share names but disagree.
+      `--line` is a dark hairline for light surfaces in staxis-app.css,
+      but a WHITE hairline for dark surfaces here (marketing has dark
+      hero/footer bands). `--r-lg` is 16px there and 20px here. Merging
+      them into one global :root silently breaks one of the two surfaces.
+
+   2. globals.css already defines `@utility container { width: 95% }` and a
+      full shadcn token set that every existing dashboard page depends on.
+      Scoping keeps this system from touching any of it.
+
+   These rules are intentionally NOT inside an @layer. Unlayered CSS wins
+   over layered CSS in the cascade regardless of specificity, so this system
+   reliably beats Tailwind's utilities/components layers — including the
+   `container` utility above — without a specificity arms race.
+
+   Font families come from next/font via app/fonts.ts, which exposes
+   --font-display / --font-body / --font-mono.
+   ========================================================= */
+
+.staxis-marketing {
+  --ink: #0a0a0f;
+  --ink-2: #14141b;
+  --slate: #22222c;
+  --bone: #f5f2ec;
+  --bone-2: #efebe3;
+  --ash: #e2ddd3;
+  --signal: #b01e28;
+  --signal-2: #8b1720;
+  --signal-glow: rgba(176, 30, 40, 0.14);
+  --ember: #e8b547;
+  --line: rgba(255, 255, 255, 0.08);
+  --line-dark: rgba(10, 10, 15, 0.1);
+  --text-mute: rgba(245, 242, 236, 0.62);
+  --text-mute-dark: rgba(10, 10, 15, 0.6);
+
+  --f-display: var(--font-display), ui-serif, Georgia, serif;
+  --f-body: var(--font-body), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --f-mono: var(--font-mono), ui-monospace, "SF Mono", Consolas, monospace;
+
+  --r-lg: 20px;
+  --r-md: 12px;
+  --r-sm: 8px;
+
+  --container: 1280px;
+  --gutter: clamp(20px, 4vw, 48px);
+
+  /* body equivalents — the reference sets these on <body> */
+  font-family: var(--f-body);
+  background: var(--bone);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  line-height: 1.55;
+  /* `clip`, not `hidden`: hidden forces overflow-y to `auto`, turning this
+     wrapper into a scroll container, which breaks `position: sticky` on the nav
+     (it stuck to this div instead of the viewport). `clip` prevents the sideways
+     scroll from the hero gradients without creating a scroll container. */
+  overflow-x: clip;
+}
+
+.staxis-marketing *,
+.staxis-marketing *::before,
+.staxis-marketing *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+.staxis-marketing a {
+  color: inherit;
+  text-decoration: none;
+}
+.staxis-marketing img,
+.staxis-marketing svg {
+  max-width: 100%;
+  display: block;
+}
+.staxis-marketing button {
+  font-family: inherit;
+  cursor: pointer;
+  border: none;
+  background: none;
+}
+
+/* ============ Type scale ============ */
+/* Display weights bumped 400 -> 500 and sizes ~+8% vs the reference, at the
+   founder's request (the reference read too light/small). Body (Inter) unchanged. */
+.staxis-marketing .display-xl {
+  font-family: var(--f-display);
+  font-weight: 500;
+  font-size: clamp(52px, 7.5vw, 112px);
+  line-height: 0.98;
+  letter-spacing: -0.03em;
+  font-variation-settings: "opsz" 144;
+}
+.staxis-marketing .display-lg {
+  font-family: var(--f-display);
+  font-weight: 500;
+  font-size: clamp(44px, 6vw, 78px);
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+  font-variation-settings: "opsz" 144;
+}
+.staxis-marketing .display-md {
+  font-family: var(--f-display);
+  font-weight: 500;
+  font-size: clamp(30px, 3.8vw, 48px);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  font-variation-settings: "opsz" 144;
+}
+.staxis-marketing .display-sm {
+  font-family: var(--f-display);
+  font-weight: 500;
+  font-size: clamp(24px, 2.6vw, 30px);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+.staxis-marketing .italic-hl {
+  font-style: italic;
+  font-variation-settings: "opsz" 144;
+  font-weight: 400;
+}
+
+.staxis-marketing .eyebrow {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--signal);
+}
+.staxis-marketing .eyebrow.on-dark {
+  color: var(--ember);
+}
+
+.staxis-marketing .body-lg {
+  font-size: clamp(16px, 1.2vw, 19px);
+  line-height: 1.6;
+  color: var(--text-mute-dark);
+}
+.staxis-marketing .body-md {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--text-mute-dark);
+}
+.staxis-marketing .body-md.on-dark,
+.staxis-marketing .body-lg.on-dark {
+  color: var(--text-mute);
+}
+
+.staxis-marketing .mono {
+  font-family: var(--f-mono);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+
+/* Named `mk-container` rather than `container`: globals.css defines a
+   conflicting `@utility container { width: 95% }` used by the dashboard. */
+.staxis-marketing .mk-container {
+  max-width: var(--container);
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+
+/* ============ Buttons ============ */
+.staxis-marketing .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 22px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+.staxis-marketing .btn-primary {
+  background: var(--signal);
+  color: var(--bone);
+  box-shadow: 0 4px 24px var(--signal-glow);
+}
+.staxis-marketing .btn-primary:hover {
+  background: var(--signal-2);
+  transform: translateY(-1px);
+}
+.staxis-marketing .btn-ghost {
+  color: var(--ink);
+  border: 1px solid var(--line-dark);
+}
+.staxis-marketing .btn-ghost:hover {
+  background: var(--ink);
+  color: var(--bone);
+  border-color: var(--ink);
+}
+.staxis-marketing .btn-ghost.on-dark {
+  color: var(--bone);
+  border-color: var(--line);
+}
+.staxis-marketing .btn-ghost.on-dark:hover {
+  background: var(--bone);
+  color: var(--ink);
+  border-color: var(--bone);
+}
+.staxis-marketing .btn svg {
+  width: 14px;
+  height: 14px;
+}
+.staxis-marketing .btn-sm {
+  padding: 10px 16px;
+  font-size: 13px;
+}
+.staxis-marketing .btn-lg {
+  padding: 16px 28px;
+  font-size: 15px;
+}
+.staxis-marketing .btn-block {
+  width: 100%;
+  justify-content: center;
+}
+
+/* ============ Top promo bar ============ */
+.staxis-marketing .promo-bar {
+  background: var(--ink);
+  color: var(--bone);
+  padding: 10px 16px;
+  text-align: center;
+  font-size: 13px;
+  letter-spacing: -0.005em;
+  position: relative;
+  z-index: 60;
+}
+.staxis-marketing .promo-bar strong {
+  color: var(--ember);
+  font-weight: 500;
+}
+.staxis-marketing .promo-bar a {
+  border-bottom: 1px solid var(--ember);
+  padding-bottom: 1px;
+  color: var(--ember);
+}
+.staxis-marketing .promo-bar .dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  background: var(--ember);
+  border-radius: 50%;
+  margin-right: 8px;
+  vertical-align: middle;
+  animation: staxis-pulse 2s ease-in-out infinite;
+}
+@keyframes staxis-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+
+/* ============ Nav ============ */
+.staxis-marketing .nav {
+  position: sticky;
+  top: 0;
+  background: rgba(245, 242, 236, 0.85);
+  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  border-bottom: 1px solid var(--line-dark);
+  z-index: 50;
+}
+.staxis-marketing .nav-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 68px;
+  gap: 32px;
+}
+.staxis-marketing .brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  font-size: 18px;
+}
+.staxis-marketing .brand-mark {
+  width: 32px;
+  height: 32px;
+  background: var(--signal);
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--bone);
+  font-family: var(--f-mono);
+  font-weight: 600;
+  font-size: 14px;
+}
+.staxis-marketing .brand small {
+  color: var(--text-mute-dark);
+  font-weight: 400;
+  font-size: 12px;
+  margin-left: 6px;
+}
+
+.staxis-marketing .nav-links {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 1;
+  justify-content: center;
+}
+.staxis-marketing .nav-item {
+  padding: 8px 14px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+  border-radius: 999px;
+  position: relative;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+.staxis-marketing .nav-item:hover {
+  background: rgba(10, 10, 15, 0.05);
+}
+/* Active state — set on the Solutions item across /solutions/* routes. */
+.staxis-marketing .nav-item.active {
+  background: rgba(176, 30, 40, 0.08);
+  color: var(--signal);
+}
+.staxis-marketing .nav-item .chev {
+  display: inline-block;
+  margin-left: 4px;
+  font-size: 10px;
+  opacity: 0.5;
+}
+
+.staxis-marketing .mega {
+  position: absolute;
+  top: calc(100% + 12px);
+  left: 50%;
+  transform: translateX(-50%) translateY(-6px);
+  background: var(--bone);
+  border: 1px solid var(--line-dark);
+  border-radius: 16px;
+  padding: 24px;
+  width: 640px;
+  box-shadow: 0 30px 60px rgba(10, 10, 15, 0.12);
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.25s ease;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 24px;
+}
+.staxis-marketing .nav-item:hover .mega,
+.staxis-marketing .nav-item:focus-within .mega {
+  opacity: 1;
+  visibility: visible;
+  transform: translateX(-50%) translateY(0);
+}
+.staxis-marketing .mega-item {
+  padding: 10px 12px;
+  border-radius: 10px;
+  transition: background 0.15s ease;
+}
+.staxis-marketing .mega-item:hover {
+  background: var(--ash);
+}
+.staxis-marketing .mega-item h5 {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 2px;
+}
+.staxis-marketing .mega-item p {
+  font-size: 12.5px;
+  color: var(--text-mute-dark);
+  line-height: 1.4;
+}
+.staxis-marketing .mega-heading {
+  grid-column: 1 / -1;
+  font-family: var(--f-mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-mute-dark);
+  padding: 0 12px 4px;
+}
+
+.staxis-marketing .nav-cta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.staxis-marketing .nav-cta .btn {
+  padding: 10px 18px;
+  font-size: 13px;
+}
+
+.staxis-marketing .nav-toggle {
+  display: none;
+}
+@media (max-width: 900px) {
+  .staxis-marketing .nav-links,
+  .staxis-marketing .nav-cta > .btn:not(.nav-primary) {
+    display: none;
+  }
+  .staxis-marketing .nav-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 999px;
+    border: 1px solid var(--line-dark);
+  }
+}
+
+/* Mobile drawer — the reference ships a non-functional toggle button, so the
+   open/closed panel below is additive. Styling follows .mega. */
+.staxis-marketing .nav-drawer {
+  display: none;
+}
+@media (max-width: 900px) {
+  .staxis-marketing .nav-drawer.open {
+    display: block;
+    border-top: 1px solid var(--line-dark);
+    background: var(--bone);
+    padding: 12px var(--gutter) 20px;
+  }
+  .staxis-marketing .nav-drawer a {
+    display: block;
+    padding: 12px 0;
+    font-size: 15px;
+    font-weight: 500;
+    border-bottom: 1px solid var(--line-dark);
+  }
+  .staxis-marketing .nav-drawer .drawer-heading {
+    font-family: var(--f-mono);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--text-mute-dark);
+    padding: 16px 0 4px;
+  }
+  .staxis-marketing .nav-drawer .drawer-cta {
+    margin-top: 20px;
+    display: flex;
+    gap: 10px;
+  }
+  .staxis-marketing .nav-drawer .drawer-cta .btn {
+    flex: 1;
+    justify-content: center;
+  }
+}
+
+/* ============ Hero ============ */
+.staxis-marketing .hero {
+  background: var(--ink);
+  color: var(--bone);
+  padding: clamp(48px, 8vw, 100px) 0 clamp(80px, 10vw, 140px);
+  position: relative;
+  overflow: hidden;
+}
+.staxis-marketing .hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+      1200px 500px at 20% 0%,
+      rgba(176, 30, 40, 0.16),
+      transparent 60%
+    ),
+    radial-gradient(900px 400px at 90% 20%, rgba(232, 181, 71, 0.05), transparent 55%);
+  pointer-events: none;
+}
+.staxis-marketing .hero-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: 64px;
+  align-items: center;
+  position: relative;
+  z-index: 1;
+}
+@media (max-width: 980px) {
+  .staxis-marketing .hero-grid {
+    grid-template-columns: 1fr;
+    gap: 48px;
+  }
+}
+
+.staxis-marketing .hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--bone);
+  margin-bottom: 28px;
+}
+.staxis-marketing .hero-eyebrow .live-dot {
+  width: 6px;
+  height: 6px;
+  background: #7adb8f;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px rgba(122, 219, 143, 0.2);
+  animation: staxis-pulse 2s ease-in-out infinite;
+  margin-left: 6px;
+}
+
+.staxis-marketing .hero h1 {
+  color: var(--bone);
+  margin-bottom: 24px;
+}
+.staxis-marketing .hero h1 .accent {
+  color: var(--signal);
+  font-style: italic;
+  font-variation-settings: "opsz" 144;
+  font-weight: 400;
+}
+.staxis-marketing .hero h1 .under {
+  position: relative;
+  display: inline-block;
+}
+.staxis-marketing .hero h1 .under::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 6px;
+  height: 8px;
+  background: var(--signal);
+  opacity: 0.85;
+  z-index: -1;
+  border-radius: 2px;
+}
+.staxis-marketing .hero-sub {
+  font-size: clamp(15px, 1.2vw, 18px);
+  line-height: 1.55;
+  color: var(--text-mute);
+  max-width: 520px;
+  margin-bottom: 36px;
+}
+.staxis-marketing .hero-ctas {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: 32px;
+}
+.staxis-marketing .hero-meta {
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+  font-family: var(--f-mono);
+  font-size: 11.5px;
+  color: var(--text-mute);
+  letter-spacing: 0.04em;
+}
+.staxis-marketing .hero-meta span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.staxis-marketing .hero-meta span::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  background: var(--ember);
+  border-radius: 50%;
+}
+
+/* SIGNATURE ELEMENT: Live Ops Feed panel */
+.staxis-marketing .ops-panel {
+  background: var(--ink-2);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 28px;
+  position: relative;
+  box-shadow: 0 40px 80px rgba(0, 0, 0, 0.4),
+    0 0 0 1px rgba(255, 255, 255, 0.02) inset;
+}
+.staxis-marketing .ops-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 20px;
+}
+.staxis-marketing .ops-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--f-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--bone);
+}
+.staxis-marketing .ops-title .live-dot {
+  width: 8px;
+  height: 8px;
+  background: #7adb8f;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px rgba(122, 219, 143, 0.2);
+  animation: staxis-pulse 2s infinite;
+}
+.staxis-marketing .ops-status {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  color: var(--text-mute);
+  letter-spacing: 0.04em;
+}
+.staxis-marketing .ops-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 340px;
+  overflow: hidden;
+  position: relative;
+  mask-image: linear-gradient(to bottom, black 80%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, black 80%, transparent);
+}
+.staxis-marketing .ops-item {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 14px;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  animation: staxis-slide-in 0.4s ease-out;
+}
+@keyframes staxis-slide-in {
+  from {
+    transform: translateY(-8px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+.staxis-marketing .ops-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+}
+.staxis-marketing .ops-icon.ok {
+  background: rgba(122, 219, 143, 0.15);
+  color: #7adb8f;
+}
+.staxis-marketing .ops-icon.warn {
+  background: rgba(232, 181, 71, 0.15);
+  color: var(--ember);
+}
+.staxis-marketing .ops-icon.info {
+  background: rgba(176, 30, 40, 0.15);
+  color: #e56370;
+}
+.staxis-marketing .ops-body {
+  min-width: 0;
+}
+.staxis-marketing .ops-body h6 {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--bone);
+  margin-bottom: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.staxis-marketing .ops-body p {
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  color: var(--text-mute);
+  letter-spacing: 0.03em;
+}
+.staxis-marketing .ops-time {
+  font-family: var(--f-mono);
+  font-size: 10px;
+  color: var(--text-mute);
+  letter-spacing: 0.04em;
+  text-align: right;
+  white-space: nowrap;
+}
+.staxis-marketing .ops-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 16px;
+  margin-top: 16px;
+  border-top: 1px solid var(--line);
+  font-family: var(--f-mono);
+  font-size: 11px;
+  color: var(--text-mute);
+  letter-spacing: 0.05em;
+}
+.staxis-marketing .ops-footer span:last-child {
+  color: #7adb8f;
+}
+
+/* ============ Provider logo strip (ADDITIVE — not in the reference) ============
+   Sits in the slot the trust-strip vacated when paths + cost moved up.
+   Modelled on .trust-strip so it reads as part of the same system. */
+.staxis-marketing .suite-strip {
+  background: var(--ink);
+  padding: 32px 0;
+  border-top: 1px solid var(--line);
+}
+.staxis-marketing .suite-inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 40px;
+  flex-wrap: wrap;
+}
+.staxis-marketing .suite-label {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-mute);
+  flex-shrink: 0;
+}
+.staxis-marketing .suite-logos {
+  display: flex;
+  gap: 44px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.staxis-marketing .suite-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-family: var(--f-mono);
+  font-size: 13px;
+  color: var(--bone);
+  letter-spacing: 0.04em;
+  opacity: 0.92;
+  transition: opacity 0.2s ease;
+}
+.staxis-marketing .suite-item:hover {
+  opacity: 1;
+}
+/* Enlarged per the founder — the 20px marks were too small to read. Logos sit
+   in a rounded bone tile so the colored brand marks read cleanly on the dark
+   band. */
+.staxis-marketing .suite-logo {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
+.staxis-marketing .suite-logo-tile {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  background: var(--bone);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+/* ============ Trust strip ============ */
+.staxis-marketing .trust-strip {
+  background: var(--ink);
+  padding: 32px 0;
+  border-top: 1px solid var(--line);
+}
+.staxis-marketing .trust-inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 40px;
+  flex-wrap: wrap;
+}
+.staxis-marketing .trust-label {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-mute);
+  flex-shrink: 0;
+}
+.staxis-marketing .trust-badges {
+  display: flex;
+  gap: 40px;
+  align-items: center;
+  flex-wrap: wrap;
+  font-family: var(--f-mono);
+  font-size: 12px;
+  color: var(--bone);
+  letter-spacing: 0.04em;
+  opacity: 0.9;
+}
+.staxis-marketing .trust-badges span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+/* Each "Governed by" badge now carries a mark: a real brand logo (Microsoft,
+   Zoho) on a bone tile, or a compliance glyph (NDPR, ISO) for the standards
+   that have no brand logo. */
+.staxis-marketing .trust-logo-tile {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  background: var(--bone);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.staxis-marketing .trust-logo-tile img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+.staxis-marketing .trust-glyph {
+  width: 30px;
+  height: 30px;
+  border-radius: 7px;
+  background: rgba(232, 181, 71, 0.14);
+  border: 1px solid rgba(232, 181, 71, 0.3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--ember);
+}
+.staxis-marketing .trust-glyph svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* ============ Paths ============ */
+.staxis-marketing .paths {
+  background: var(--bone-2);
+  padding: clamp(64px, 9vw, 120px) 0;
+  border-top: 1px solid var(--line-dark);
+}
+.staxis-marketing .paths-header {
+  text-align: center;
+  margin-bottom: 56px;
+  max-width: 720px;
+  margin-left: auto;
+  margin-right: auto;
+}
+.staxis-marketing .paths-header .eyebrow {
+  display: block;
+  margin-bottom: 16px;
+}
+.staxis-marketing .paths-header p {
+  margin-top: 20px;
+}
+.staxis-marketing .paths-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+@media (max-width: 800px) {
+  .staxis-marketing .paths-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.staxis-marketing .path-card {
+  background: var(--bone);
+  border: 1px solid var(--line-dark);
+  border-radius: var(--r-lg);
+  padding: 40px;
+  position: relative;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  display: flex;
+  flex-direction: column;
+}
+.staxis-marketing .path-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 24px 60px rgba(10, 10, 15, 0.08);
+}
+.staxis-marketing .path-card.dark {
+  background: var(--ink);
+  color: var(--bone);
+  border-color: var(--slate);
+}
+.staxis-marketing .path-tag {
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--signal);
+  margin-bottom: 20px;
+}
+.staxis-marketing .path-card.dark .path-tag {
+  color: var(--ember);
+}
+.staxis-marketing .path-card h3 {
+  margin-bottom: 16px;
+}
+.staxis-marketing .path-card > p {
+  margin-bottom: 24px;
+}
+.staxis-marketing .path-list {
+  list-style: none;
+  margin-bottom: 32px;
+}
+.staxis-marketing .path-list li {
+  padding: 12px 0;
+  font-size: 14px;
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  border-bottom: 1px solid var(--line-dark);
+}
+.staxis-marketing .path-card.dark .path-list li {
+  border-bottom-color: var(--line);
+  color: var(--text-mute);
+}
+.staxis-marketing .path-list li::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  background: var(--signal);
+  border-radius: 50%;
+  margin-top: 3px;
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+.staxis-marketing .path-card.dark .path-list li::before {
+  background: var(--ember);
+}
+.staxis-marketing .path-cta {
+  margin-top: auto;
+}
+.staxis-marketing .path-price {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 16px 0;
+  border-top: 2px solid var(--ink);
+  margin-bottom: 20px;
+}
+.staxis-marketing .path-card.dark .path-price {
+  border-top-color: var(--ember);
+}
+.staxis-marketing .path-price .from {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-mute-dark);
+}
+.staxis-marketing .path-card.dark .path-price .from {
+  color: var(--text-mute);
+}
+.staxis-marketing .path-price .value {
+  font-family: var(--f-display);
+  font-size: 28px;
+  letter-spacing: -0.02em;
+  font-weight: 500;
+}
+
+/* ============ Cost comparison ============ */
+.staxis-marketing .cost {
+  background: var(--bone);
+  padding: clamp(64px, 9vw, 120px) 0;
+}
+.staxis-marketing .cost-header {
+  text-align: center;
+  max-width: 700px;
+  margin: 0 auto 56px;
+}
+.staxis-marketing .cost-header .eyebrow {
+  display: block;
+  margin-bottom: 16px;
+}
+.staxis-marketing .cost-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+  align-items: stretch;
+}
+@media (max-width: 900px) {
+  .staxis-marketing .cost-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.staxis-marketing .cost-card {
+  background: var(--bone-2);
+  border: 1px solid var(--line-dark);
+  border-radius: var(--r-lg);
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+.staxis-marketing .cost-card.staxis {
+  background: var(--ink);
+  color: var(--bone);
+  border-color: var(--slate);
+  transform: scale(1.02);
+  box-shadow: 0 30px 60px rgba(10, 10, 15, 0.14);
+}
+.staxis-marketing .cost-card.staxis .cost-item {
+  border-bottom-color: var(--line);
+}
+.staxis-marketing .cost-card.staxis .cost-item span:first-child {
+  color: var(--text-mute);
+}
+.staxis-marketing .cost-card.staxis .cost-item span:last-child {
+  color: var(--bone);
+}
+.staxis-marketing .cost-tag {
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-mute-dark);
+  margin-bottom: 12px;
+}
+.staxis-marketing .cost-card.staxis .cost-tag {
+  color: var(--ember);
+}
+.staxis-marketing .cost-card h4 {
+  font-family: var(--f-display);
+  font-size: 26px;
+  margin-bottom: 8px;
+  letter-spacing: -0.02em;
+}
+.staxis-marketing .cost-total {
+  font-family: var(--f-display);
+  font-size: 44px;
+  letter-spacing: -0.03em;
+  font-variation-settings: "opsz" 144;
+  line-height: 1;
+  margin: 20px 0 24px;
+}
+.staxis-marketing .cost-total .per {
+  font-family: var(--f-mono);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-mute-dark);
+  margin-left: 8px;
+}
+.staxis-marketing .cost-card.staxis .cost-total .per {
+  color: var(--text-mute);
+}
+.staxis-marketing .cost-list {
+  list-style: none;
+  margin-bottom: 24px;
+}
+.staxis-marketing .cost-item {
+  padding: 12px 0;
+  font-size: 13.5px;
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line-dark);
+}
+.staxis-marketing .cost-item span:first-child {
+  color: var(--text-mute-dark);
+}
+.staxis-marketing .cost-item span:last-child {
+  font-family: var(--f-mono);
+  font-size: 12px;
+  color: var(--ink);
+}
+.staxis-marketing .cost-badge {
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-family: var(--f-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  background: var(--ember);
+  color: var(--ink);
+  align-self: flex-start;
+  margin-bottom: 12px;
+  font-weight: 600;
+}
+/* The reference sets these note paragraphs with inline styles; lifted to a
+   class so the light/dark variants live with the rest of the system. */
+.staxis-marketing .cost-note {
+  font-size: 12.5px;
+  color: var(--text-mute-dark);
+  line-height: 1.5;
+}
+.staxis-marketing .cost-card.staxis .cost-note {
+  color: var(--text-mute);
+}
+
+/* ============ Footer ============ */
+.staxis-marketing .footer {
+  background: var(--ink);
+  color: var(--bone);
+  padding: 80px 0 40px;
+  border-top: 1px solid var(--line);
+}
+.staxis-marketing .footer-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1fr 1fr;
+  gap: 40px;
+  padding-bottom: 60px;
+  border-bottom: 1px solid var(--line);
+}
+@media (max-width: 900px) {
+  .staxis-marketing .footer-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 500px) {
+  .staxis-marketing .footer-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.staxis-marketing .footer-brand {
+  max-width: 320px;
+}
+.staxis-marketing .footer-brand .brand {
+  color: var(--bone);
+  margin-bottom: 20px;
+}
+.staxis-marketing .footer-brand p {
+  font-size: 13.5px;
+  color: var(--text-mute);
+  line-height: 1.55;
+  margin-bottom: 24px;
+}
+.staxis-marketing .footer-col h6 {
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ember);
+  margin-bottom: 20px;
+  font-weight: 500;
+}
+.staxis-marketing .footer-col ul {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.staxis-marketing .footer-col li a {
+  font-size: 13.5px;
+  color: var(--text-mute);
+  transition: color 0.2s ease;
+}
+.staxis-marketing .footer-col li a:hover {
+  color: var(--bone);
+}
+.staxis-marketing .footer-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 32px;
+  font-family: var(--f-mono);
+  font-size: 11px;
+  color: var(--text-mute);
+  letter-spacing: 0.04em;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+/* ============ Stats / Numbers ============ */
+.staxis-marketing .stats-section {
+  background: var(--bone);
+  padding: clamp(60px, 8vw, 100px) 0;
+}
+.staxis-marketing .stats-header {
+  margin-bottom: 56px;
+  max-width: 720px;
+}
+.staxis-marketing .stats-header .eyebrow {
+  display: block;
+  margin-bottom: 16px;
+}
+.staxis-marketing .stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0;
+  border-top: 1px solid var(--line-dark);
+  border-bottom: 1px solid var(--line-dark);
+}
+@media (max-width: 800px) {
+  .staxis-marketing .stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+.staxis-marketing .stat {
+  padding: 40px 32px 40px 0;
+  border-right: 1px solid var(--line-dark);
+}
+@media (max-width: 800px) {
+  .staxis-marketing .stat:nth-child(2n) {
+    border-right: none;
+  }
+  .staxis-marketing .stat:nth-child(-n + 2) {
+    border-bottom: 1px solid var(--line-dark);
+  }
+  .staxis-marketing .stat {
+    padding: 32px 24px 32px 0;
+  }
+}
+@media (min-width: 801px) {
+  .staxis-marketing .stat:last-child {
+    border-right: none;
+  }
+}
+.staxis-marketing .stat-value {
+  font-family: var(--f-display);
+  font-size: clamp(48px, 6vw, 84px);
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--ink);
+  font-variation-settings: "opsz" 144;
+  margin-bottom: 12px;
+}
+.staxis-marketing .stat-value .unit {
+  font-size: 0.5em;
+  color: var(--signal);
+  font-style: italic;
+  font-weight: 300;
+}
+.staxis-marketing .stat-label {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-mute-dark);
+  margin-bottom: 6px;
+}
+.staxis-marketing .stat-desc {
+  font-size: 13.5px;
+  color: var(--text-mute-dark);
+  line-height: 1.5;
+}
+
+/* ============ Solutions Tabs ============ */
+.staxis-marketing .solutions {
+  background: var(--ink);
+  color: var(--bone);
+  padding: clamp(80px, 10vw, 140px) 0;
+  position: relative;
+  overflow: hidden;
+}
+.staxis-marketing .solutions::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    800px 400px at 10% 0%,
+    rgba(176, 30, 40, 0.1),
+    transparent 60%
+  );
+  pointer-events: none;
+}
+.staxis-marketing .solutions-header {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px;
+  align-items: flex-end;
+  margin-bottom: 56px;
+  position: relative;
+  z-index: 1;
+}
+@media (max-width: 800px) {
+  .staxis-marketing .solutions-header {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+}
+.staxis-marketing .solutions-header h2 {
+  color: var(--bone);
+}
+.staxis-marketing .solutions-header .eyebrow {
+  display: block;
+  margin-bottom: 16px;
+}
+.staxis-marketing .tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 40px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  position: relative;
+  z-index: 1;
+}
+.staxis-marketing .tabs::-webkit-scrollbar {
+  display: none;
+}
+.staxis-marketing .tab {
+  padding: 18px 20px;
+  font-family: var(--f-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-mute);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+  position: relative;
+  top: 1px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.staxis-marketing .tab-num {
+  color: var(--signal);
+  font-weight: 600;
+}
+.staxis-marketing .tab:hover {
+  color: var(--bone);
+}
+.staxis-marketing .tab.active {
+  color: var(--bone);
+  border-bottom-color: var(--signal);
+}
+.staxis-marketing .tab-panels {
+  position: relative;
+  z-index: 1;
+}
+.staxis-marketing .tab-panel {
+  display: none;
+}
+.staxis-marketing .tab-panel.active {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 64px;
+  animation: staxis-fade-up 0.4s ease;
+}
+@keyframes staxis-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (max-width: 900px) {
+  .staxis-marketing .tab-panel.active {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+}
+.staxis-marketing .panel-content h3 {
+  color: var(--bone);
+  margin-bottom: 20px;
+}
+.staxis-marketing .panel-content p {
+  color: var(--text-mute);
+  margin-bottom: 32px;
+  font-size: 16px;
+  line-height: 1.6;
+}
+.staxis-marketing .panel-features {
+  list-style: none;
+  margin-bottom: 32px;
+}
+.staxis-marketing .panel-features li {
+  padding: 14px 0;
+  font-size: 14.5px;
+  color: var(--bone);
+  display: grid;
+  grid-template-columns: 24px 1fr auto;
+  gap: 12px;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+}
+.staxis-marketing .panel-features li::before {
+  content: "";
+  width: 20px;
+  height: 20px;
+  background: rgba(122, 219, 143, 0.15);
+  border-radius: 5px;
+  position: relative;
+}
+.staxis-marketing .panel-features li .price {
+  font-family: var(--f-mono);
+  font-size: 11.5px;
+  color: var(--text-mute);
+  letter-spacing: 0.03em;
+}
+.staxis-marketing .panel-visual {
+  background: var(--slate);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 28px;
+  min-height: 400px;
+  display: flex;
+  flex-direction: column;
+}
+.staxis-marketing .pv-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 24px;
+}
+.staxis-marketing .pv-header h5 {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--bone);
+}
+.staxis-marketing .pv-header .badge {
+  font-family: var(--f-mono);
+  font-size: 10px;
+  color: #7adb8f;
+  letter-spacing: 0.08em;
+}
+.staxis-marketing .pv-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.staxis-marketing .pv-cell {
+  background: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+}
+.staxis-marketing .pv-cell .k {
+  font-family: var(--f-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-mute);
+  margin-bottom: 6px;
+}
+.staxis-marketing .pv-cell .v {
+  font-family: var(--f-display);
+  font-size: 28px;
+  letter-spacing: -0.02em;
+  color: var(--bone);
+}
+.staxis-marketing .pv-cell .v .u {
+  font-size: 14px;
+  color: var(--ember);
+  font-style: italic;
+}
+.staxis-marketing .pv-chart {
+  background: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 16px;
+  flex: 1;
+  min-height: 140px;
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+}
+.staxis-marketing .pv-bar {
+  flex: 1;
+  background: linear-gradient(180deg, var(--signal), var(--signal-2));
+  border-radius: 3px 3px 0 0;
+  opacity: 0.85;
+}
+.staxis-marketing .panel-cta {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.staxis-marketing .price-hint {
+  font-family: var(--f-mono);
+  font-size: 12px;
+  color: var(--text-mute);
+  letter-spacing: 0.02em;
+}
+.staxis-marketing .price-hint b {
+  color: var(--ember);
+  font-weight: 500;
+}
+
+/* ============ On-Demand Catalog ============ */
+.staxis-marketing .ondemand {
+  background: var(--bone);
+  padding: clamp(64px, 9vw, 120px) 0;
+}
+.staxis-marketing .ondemand-header {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px;
+  align-items: flex-end;
+  margin-bottom: 48px;
+}
+@media (max-width: 800px) {
+  .staxis-marketing .ondemand-header {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+}
+.staxis-marketing .ondemand-header .eyebrow {
+  display: block;
+  margin-bottom: 16px;
+}
+.staxis-marketing .ondemand-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0;
+  border-top: 1px solid var(--line-dark);
+}
+@media (max-width: 900px) {
+  .staxis-marketing .ondemand-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .staxis-marketing .ondemand-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.staxis-marketing .od-card {
+  padding: 28px 24px;
+  border-right: 1px solid var(--line-dark);
+  border-bottom: 1px solid var(--line-dark);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  transition: background 0.2s ease;
+  cursor: pointer;
+}
+.staxis-marketing .od-card:hover {
+  background: var(--bone-2);
+}
+@media (min-width: 901px) {
+  .staxis-marketing .od-card:nth-child(3n) {
+    border-right: none;
+  }
+}
+@media (max-width: 900px) and (min-width: 601px) {
+  .staxis-marketing .od-card:nth-child(2n) {
+    border-right: none;
+  }
+}
+@media (max-width: 600px) {
+  .staxis-marketing .od-card {
+    border-right: none;
+  }
+}
+.staxis-marketing .od-num {
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  color: var(--signal);
+  font-weight: 500;
+}
+.staxis-marketing .od-card h4 {
+  font-family: var(--f-display);
+  font-weight: 500;
+  font-size: 22px;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+  color: var(--ink);
+}
+.staxis-marketing .od-card p {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--text-mute-dark);
+  flex: 1;
+}
+.staxis-marketing .od-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-top: 16px;
+  border-top: 1px solid var(--line-dark);
+  margin-top: 8px;
+}
+.staxis-marketing .od-price {
+  font-family: var(--f-display);
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+.staxis-marketing .od-price .from {
+  font-family: var(--f-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-mute-dark);
+  margin-right: 4px;
+}
+.staxis-marketing .od-link {
+  font-size: 13px;
+  color: var(--signal);
+  font-weight: 500;
+}
+.staxis-marketing .od-link::after {
+  content: " →";
+}
+
+/* ============ Add-Ons ============ */
+.staxis-marketing .addons {
+  background: var(--ink);
+  color: var(--bone);
+  padding: clamp(64px, 9vw, 120px) 0;
+}
+.staxis-marketing .addons-header {
+  margin-bottom: 48px;
+  max-width: 780px;
+}
+.staxis-marketing .addons-header .eyebrow {
+  display: block;
+  margin-bottom: 16px;
+}
+.staxis-marketing .addons-header h2 {
+  color: var(--bone);
+  margin-bottom: 20px;
+}
+.staxis-marketing .addons-header p {
+  color: var(--text-mute);
+  font-size: 17px;
+}
+.staxis-marketing .addons-table {
+  width: 100%;
+  border-top: 1px solid var(--line);
+}
+.staxis-marketing .addons-row {
+  display: grid;
+  grid-template-columns: 30px 1.5fr 2fr 1fr auto;
+  gap: 24px;
+  align-items: center;
+  padding: 24px 0;
+  border-bottom: 1px solid var(--line);
+  transition: background 0.2s ease;
+}
+.staxis-marketing .addons-row:hover {
+  background: rgba(255, 255, 255, 0.02);
+}
+@media (max-width: 800px) {
+  .staxis-marketing .addons-row {
+    grid-template-columns: 30px 1fr;
+    gap: 8px 16px;
+    padding: 20px 0;
+  }
+  .staxis-marketing .addons-row > .addon-desc,
+  .staxis-marketing .addons-row > .addon-price {
+    grid-column: 2;
+  }
+  .staxis-marketing .addons-row > .addon-btn {
+    grid-column: 2;
+    margin-top: 8px;
+  }
+}
+.staxis-marketing .addon-num {
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  color: var(--signal);
+  letter-spacing: 0.1em;
+}
+.staxis-marketing .addon-name {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--bone);
+}
+.staxis-marketing .addon-desc {
+  font-size: 13.5px;
+  color: var(--text-mute);
+  line-height: 1.5;
+}
+.staxis-marketing .addon-price {
+  font-family: var(--f-mono);
+  font-size: 13px;
+  color: var(--ember);
+  letter-spacing: 0.02em;
+}
+.staxis-marketing .addon-btn {
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 12px;
+  color: var(--bone);
+  transition: all 0.2s ease;
+}
+.staxis-marketing .addon-btn:hover {
+  background: var(--bone);
+  color: var(--ink);
+  border-color: var(--bone);
+}
+
+/* ============ Logo Marquee ============ */
+.staxis-marketing .logos {
+  background: var(--bone-2);
+  padding: 40px 0;
+  border-top: 1px solid var(--line-dark);
+  border-bottom: 1px solid var(--line-dark);
+  overflow: hidden;
+}
+.staxis-marketing .logos-label {
+  text-align: center;
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-mute-dark);
+  margin-bottom: 32px;
+}
+.staxis-marketing .marquee {
+  display: flex;
+  overflow: hidden;
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    black 10%,
+    black 90%,
+    transparent
+  );
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    black 10%,
+    black 90%,
+    transparent
+  );
+}
+.staxis-marketing .marquee-track {
+  display: flex;
+  gap: 64px;
+  animation: staxis-marquee 30s linear infinite;
+  flex-shrink: 0;
+  padding-right: 64px;
+}
+@keyframes staxis-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.staxis-marketing .logo-item {
+  font-family: var(--f-display);
+  font-weight: 500;
+  font-size: 22px;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  opacity: 0.55;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.staxis-marketing .logo-item::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  background: var(--signal);
+  border-radius: 50%;
+  opacity: 0.7;
+}
+
+/* ============ Testimonial ============ */
+.staxis-marketing .testimonial {
+  background: var(--ink);
+  color: var(--bone);
+  padding: clamp(64px, 9vw, 120px) 0;
+}
+.staxis-marketing .testimonial-inner {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 64px;
+  align-items: center;
+}
+@media (max-width: 900px) {
+  .staxis-marketing .testimonial-inner {
+    grid-template-columns: 1fr;
+    gap: 40px;
+  }
+}
+.staxis-marketing .testimonial-visual {
+  position: relative;
+  background: var(--slate);
+  border-radius: var(--r-lg);
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-image: linear-gradient(135deg, var(--signal-2) 0%, var(--ink) 100%);
+}
+.staxis-marketing .play-btn {
+  width: 84px;
+  height: 84px;
+  background: var(--bone);
+  color: var(--ink);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  transition: transform 0.25s ease;
+  cursor: pointer;
+}
+.staxis-marketing .play-btn:hover {
+  transform: scale(1.08);
+}
+.staxis-marketing .testimonial-visual .duration {
+  position: absolute;
+  bottom: 20px;
+  right: 20px;
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: var(--bone);
+  background: rgba(0, 0, 0, 0.5);
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+.staxis-marketing .testimonial-quote {
+  max-width: 560px;
+}
+.staxis-marketing .testimonial-quote .eyebrow {
+  display: block;
+  margin-bottom: 24px;
+}
+.staxis-marketing .testimonial-quote blockquote {
+  font-family: var(--f-display);
+  font-size: clamp(24px, 2.6vw, 34px);
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+  color: var(--bone);
+  margin-bottom: 32px;
+  font-weight: 400;
+  font-variation-settings: "opsz" 144;
+}
+.staxis-marketing .testimonial-quote blockquote span {
+  color: var(--signal);
+  font-style: italic;
+  font-weight: 300;
+}
+.staxis-marketing .attr {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.staxis-marketing .attr-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--signal), var(--ember));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--f-display);
+  font-weight: 500;
+  color: var(--bone);
+  font-size: 18px;
+}
+.staxis-marketing .attr-name {
+  font-weight: 500;
+  color: var(--bone);
+  font-size: 15px;
+}
+.staxis-marketing .attr-title {
+  font-family: var(--f-mono);
+  font-size: 11.5px;
+  color: var(--text-mute);
+  letter-spacing: 0.04em;
+}
+
+/* ============ Onboarding ============ */
+.staxis-marketing .onboarding {
+  background: var(--bone);
+  padding: clamp(64px, 9vw, 120px) 0;
+}
+.staxis-marketing .ob-header {
+  max-width: 720px;
+  margin-bottom: 56px;
+}
+.staxis-marketing .ob-header .eyebrow {
+  display: block;
+  margin-bottom: 16px;
+}
+.staxis-marketing .ob-steps {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 24px;
+}
+@media (max-width: 900px) {
+  .staxis-marketing .ob-steps {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 500px) {
+  .staxis-marketing .ob-steps {
+    grid-template-columns: 1fr;
+  }
+}
+.staxis-marketing .ob-step {
+  padding: 32px 24px;
+  background: var(--bone-2);
+  border: 1px solid var(--line-dark);
+  border-radius: var(--r-lg);
+  position: relative;
+}
+.staxis-marketing .ob-step-num {
+  font-family: var(--f-display);
+  font-size: 56px;
+  color: var(--signal);
+  line-height: 1;
+  font-variation-settings: "opsz" 144;
+  margin-bottom: 16px;
+  letter-spacing: -0.03em;
+}
+.staxis-marketing .ob-step h4 {
+  font-size: 17px;
+  font-weight: 600;
+  margin-bottom: 10px;
+  letter-spacing: -0.01em;
+}
+.staxis-marketing .ob-step p {
+  font-size: 13.5px;
+  color: var(--text-mute-dark);
+  line-height: 1.55;
+  margin-bottom: 12px;
+}
+.staxis-marketing .ob-time {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--signal);
+  padding-top: 12px;
+  border-top: 1px solid var(--line-dark);
+}
+
+/* ============ SLA Panel ============ */
+.staxis-marketing .sla {
+  background: var(--bone);
+  padding: 0 0 clamp(64px, 9vw, 120px);
+}
+.staxis-marketing .sla-panel {
+  background: var(--ink);
+  color: var(--bone);
+  border-radius: 32px;
+  padding: clamp(40px, 6vw, 72px);
+  position: relative;
+  overflow: hidden;
+}
+.staxis-marketing .sla-panel::before {
+  content: "";
+  position: absolute;
+  right: -100px;
+  top: -100px;
+  width: 400px;
+  height: 400px;
+  background: radial-gradient(circle, var(--signal-glow), transparent 60%);
+}
+.staxis-marketing .sla-header {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px;
+  align-items: flex-end;
+  margin-bottom: 48px;
+  position: relative;
+}
+@media (max-width: 800px) {
+  .staxis-marketing .sla-header {
+    grid-template-columns: 1fr;
+  }
+}
+.staxis-marketing .sla-header .eyebrow {
+  display: block;
+  margin-bottom: 12px;
+}
+.staxis-marketing .sla-header h2 {
+  color: var(--bone);
+}
+.staxis-marketing .sla-header p {
+  color: var(--text-mute);
+}
+.staxis-marketing .sla-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 20px;
+  position: relative;
+}
+@media (max-width: 800px) {
+  .staxis-marketing .sla-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+.staxis-marketing .sla-item {
+  padding: 24px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+}
+.staxis-marketing .sla-value {
+  font-family: var(--f-display);
+  font-size: 44px;
+  color: var(--bone);
+  letter-spacing: -0.02em;
+  line-height: 1;
+  margin-bottom: 12px;
+  font-variation-settings: "opsz" 144;
+}
+.staxis-marketing .sla-value .u {
+  color: var(--ember);
+  font-style: italic;
+  font-weight: 300;
+  font-size: 22px;
+  margin-left: 2px;
+}
+.staxis-marketing .sla-label {
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--bone);
+  margin-bottom: 6px;
+}
+.staxis-marketing .sla-desc {
+  font-size: 12.5px;
+  color: var(--text-mute);
+  line-height: 1.5;
+}
+
+/* ============ FAQ ============ */
+.staxis-marketing .faq {
+  background: var(--bone-2);
+  padding: clamp(64px, 9vw, 120px) 0;
+}
+.staxis-marketing .faq-inner {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr;
+  gap: 64px;
+}
+@media (max-width: 900px) {
+  .staxis-marketing .faq-inner {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+}
+.staxis-marketing .faq-side .eyebrow {
+  display: block;
+  margin-bottom: 16px;
+}
+.staxis-marketing .faq-side h2 {
+  margin-bottom: 20px;
+}
+.staxis-marketing .faq-side p {
+  margin-bottom: 24px;
+}
+.staxis-marketing .faq-list {
+  border-top: 1px solid var(--line-dark);
+}
+.staxis-marketing .faq-item {
+  border-bottom: 1px solid var(--line-dark);
+  padding: 24px 0;
+}
+.staxis-marketing .faq-q {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--ink);
+  letter-spacing: -0.005em;
+  /* reset: the reference's .faq-q is a div; here it's a <button> */
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: none;
+  font-family: inherit;
+}
+.staxis-marketing .faq-q::after {
+  content: "+";
+  font-family: var(--f-display);
+  font-size: 24px;
+  color: var(--signal);
+  transition: transform 0.25s ease;
+  line-height: 1;
+}
+.staxis-marketing .faq-item.open .faq-q::after {
+  transform: rotate(45deg);
+}
+.staxis-marketing .faq-a {
+  max-height: 0;
+  overflow: hidden;
+  transition: max-height 0.3s ease, padding 0.3s ease;
+  color: var(--text-mute-dark);
+  font-size: 14.5px;
+  line-height: 1.6;
+  padding-top: 0;
+}
+.staxis-marketing .faq-item.open .faq-a {
+  max-height: 400px;
+  padding-top: 16px;
+}
+
+/* ============ CTA ============ */
+.staxis-marketing .cta {
+  background: var(--ink);
+  color: var(--bone);
+  padding: clamp(80px, 10vw, 140px) 0;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+.staxis-marketing .cta::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    1000px 500px at 50% 100%,
+    var(--signal-glow),
+    transparent 60%
+  );
+}
+.staxis-marketing .cta-inner {
+  position: relative;
+  z-index: 1;
+  max-width: 780px;
+  margin: 0 auto;
+}
+.staxis-marketing .cta h2 {
+  color: var(--bone);
+  margin-bottom: 24px;
+}
+.staxis-marketing .cta h2 span {
+  color: var(--signal);
+  font-style: italic;
+  font-weight: 300;
+}
+.staxis-marketing .cta p {
+  color: var(--text-mute);
+  font-size: 17px;
+  margin-bottom: 40px;
+}
+.staxis-marketing .cta-ctas {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+/* ============ Sticky CTA ============ */
+.staxis-marketing .sticky-cta {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translate(-50%, 100px);
+  background: var(--ink);
+  color: var(--bone);
+  padding: 12px 12px 12px 24px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+  z-index: 40;
+  transition: transform 0.4s ease;
+  border: 1px solid var(--line);
+}
+.staxis-marketing .sticky-cta.visible {
+  transform: translate(-50%, 0);
+}
+.staxis-marketing .sticky-cta span {
+  font-size: 13.5px;
+  letter-spacing: -0.005em;
+}
+.staxis-marketing .sticky-cta .btn-primary {
+  padding: 10px 18px;
+  font-size: 13px;
+}
+@media (max-width: 600px) {
+  .staxis-marketing .sticky-cta span {
+    display: none;
+  }
+  .staxis-marketing .sticky-cta {
+    padding: 6px;
+  }
+}
+
+/* ============ Plan modal (auto-opens once, then the sticky bar takes over) ==== */
+.staxis-marketing .plan-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 10, 15, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  animation: staxis-fade-in 0.3s ease;
+}
+@keyframes staxis-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.staxis-marketing .plan-modal {
+  position: relative;
+  width: min(560px, 100%);
+  background: var(--ink);
+  color: var(--bone);
+  border: 1px solid var(--slate);
+  border-radius: 24px;
+  padding: clamp(32px, 5vw, 56px);
+  text-align: center;
+  overflow: hidden;
+  box-shadow: 0 40px 100px rgba(0, 0, 0, 0.55);
+  animation: staxis-modal-in 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes staxis-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.staxis-marketing .plan-modal::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    700px 300px at 50% 0%,
+    rgba(176, 30, 40, 0.22),
+    transparent 60%
+  );
+  pointer-events: none;
+}
+.staxis-marketing .plan-modal-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--bone);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.2s ease, transform 0.2s ease;
+  z-index: 1;
+}
+.staxis-marketing .plan-modal-close:hover {
+  background: rgba(255, 255, 255, 0.1);
+  transform: rotate(90deg);
+}
+.staxis-marketing .plan-modal-inner {
+  position: relative;
+  z-index: 1;
+}
+.staxis-marketing .plan-modal .eyebrow {
+  display: block;
+  margin-bottom: 18px;
+  color: var(--ember);
+}
+.staxis-marketing .plan-modal h3 {
+  color: var(--bone);
+  margin-bottom: 16px;
+}
+.staxis-marketing .plan-modal h3 .accent {
+  color: var(--signal);
+  font-style: italic;
+  font-variation-settings: "opsz" 144;
+  font-weight: 400;
+}
+.staxis-marketing .plan-modal p {
+  color: var(--text-mute);
+  font-size: 15px;
+  line-height: 1.6;
+  max-width: 400px;
+  margin: 0 auto 28px;
+}
+.staxis-marketing .plan-modal-ctas {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.staxis-marketing .plan-modal-note {
+  margin-top: 20px;
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: var(--text-mute);
+}
+
+/* ============ Accessibility ============ */
+.staxis-marketing :focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .staxis-marketing *,
+  .staxis-marketing *::before,
+  .staxis-marketing *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

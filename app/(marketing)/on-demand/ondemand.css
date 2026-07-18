@@ -1,0 +1,486 @@
+/* =========================================================
+   STAXIS — On-demand page sections
+   Ported 1:1 from design-reference/ondemand.html
+
+   Scoped under `.staxis-marketing .ondemand-page`. Base atoms (type, buttons,
+   nav, footer, promo, sticky, hero base, faq, cta, eyebrow, mk-container) come
+   from marketing.css. Only the on-demand-specific sections live here, plus the
+   handful of shared "sub-page" bits (crumb, hero pills, hero padding) that also
+   appear on solution pages — kept scoped so they never touch the landing page.
+   ========================================================= */
+
+/* Breadcrumb */
+.staxis-marketing .ondemand-page .crumb {
+  background: var(--bone-2);
+  padding: 20px 0;
+  border-bottom: 1px solid var(--line-dark);
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-mute-dark);
+}
+.staxis-marketing .ondemand-page .crumb a {
+  color: var(--text-mute-dark);
+}
+.staxis-marketing .ondemand-page .crumb a:hover {
+  color: var(--ink);
+}
+.staxis-marketing .ondemand-page .crumb .sep {
+  margin: 0 12px;
+  opacity: 0.5;
+}
+.staxis-marketing .ondemand-page .crumb .current {
+  color: var(--signal);
+}
+
+/* Hero — shorter bottom pad than the landing hero; adds a badge + pills */
+.staxis-marketing .ondemand-page .hero {
+  padding: clamp(48px, 8vw, 100px) 0 clamp(64px, 9vw, 120px);
+}
+.staxis-marketing .ondemand-page .hero-eyebrow .badge {
+  background: var(--ember);
+  color: var(--ink);
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 10px;
+}
+.staxis-marketing .ondemand-page .hero-pills {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 32px;
+}
+.staxis-marketing .ondemand-page .pill {
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--bone);
+}
+.staxis-marketing .ondemand-page .pill b {
+  color: var(--ember);
+  font-weight: 500;
+}
+
+/* Deliverable preview panel (hero signature) */
+.staxis-marketing .ondemand-page .deliv-panel {
+  background: var(--ink-2);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 28px;
+  box-shadow: 0 40px 80px rgba(0, 0, 0, 0.4);
+}
+.staxis-marketing .ondemand-page .deliv-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 20px;
+}
+.staxis-marketing .ondemand-page .deliv-title {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--bone);
+}
+.staxis-marketing .ondemand-page .deliv-status {
+  font-family: var(--f-mono);
+  font-size: 10px;
+  color: #7adb8f;
+}
+.staxis-marketing .ondemand-page .deliv-status::before {
+  content: "●";
+  margin-right: 6px;
+}
+.staxis-marketing .ondemand-page .deliv-doc {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 12px;
+}
+.staxis-marketing .ondemand-page .deliv-doc .doc-type {
+  font-family: var(--f-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ember);
+  margin-bottom: 8px;
+}
+.staxis-marketing .ondemand-page .deliv-doc .doc-name {
+  font-family: var(--f-display);
+  font-size: 18px;
+  letter-spacing: -0.01em;
+  color: var(--bone);
+  margin-bottom: 12px;
+  line-height: 1.2;
+}
+.staxis-marketing .ondemand-page .deliv-doc .doc-meta {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--f-mono);
+  font-size: 10px;
+  color: var(--text-mute);
+}
+.staxis-marketing .ondemand-page .deliv-doc .doc-meta .pages {
+  color: var(--bone);
+}
+.staxis-marketing .ondemand-page .deliv-count {
+  padding: 14px 20px;
+  background: rgba(232, 181, 71, 0.06);
+  border: 1px solid rgba(232, 181, 71, 0.2);
+  border-radius: 12px;
+  font-family: var(--f-mono);
+  font-size: 11px;
+  color: var(--ember);
+  text-align: center;
+  letter-spacing: 0.06em;
+}
+
+/* How it works */
+.staxis-marketing .ondemand-page .how {
+  background: var(--bone);
+  padding: clamp(64px, 9vw, 100px) 0;
+}
+.staxis-marketing .ondemand-page .how-header {
+  max-width: 780px;
+  margin-bottom: 56px;
+}
+.staxis-marketing .ondemand-page .how-header .eyebrow {
+  display: block;
+  margin-bottom: 16px;
+}
+.staxis-marketing .ondemand-page .how-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+@media (max-width: 800px) {
+  .staxis-marketing .ondemand-page .how-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.staxis-marketing .ondemand-page .how-card {
+  padding: 32px;
+  background: var(--bone-2);
+  border: 1px solid var(--line-dark);
+  border-radius: var(--r-lg);
+}
+.staxis-marketing .ondemand-page .how-num {
+  font-family: var(--f-display);
+  font-size: 56px;
+  color: var(--signal);
+  line-height: 1;
+  font-variation-settings: "opsz" 144;
+  letter-spacing: -0.03em;
+  margin-bottom: 16px;
+}
+.staxis-marketing .ondemand-page .how-card h4 {
+  font-family: var(--f-display);
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  margin-bottom: 12px;
+}
+.staxis-marketing .ondemand-page .how-card p {
+  font-size: 14px;
+  color: var(--text-mute-dark);
+  line-height: 1.55;
+}
+
+/* Category tabs */
+.staxis-marketing .ondemand-page .categories {
+  background: var(--bone-2);
+  border-top: 1px solid var(--line-dark);
+  padding: 40px 0;
+}
+.staxis-marketing .ondemand-page .cat-tabs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 4px;
+}
+.staxis-marketing .ondemand-page .cat-tabs::-webkit-scrollbar {
+  display: none;
+}
+.staxis-marketing .ondemand-page .cat-tab {
+  padding: 10px 18px;
+  background: var(--bone);
+  border: 1px solid var(--line-dark);
+  border-radius: 999px;
+  font-family: var(--f-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s;
+}
+.staxis-marketing .ondemand-page .cat-tab:hover {
+  background: var(--ash);
+}
+.staxis-marketing .ondemand-page .cat-tab.active {
+  background: var(--ink);
+  color: var(--bone);
+  border-color: var(--ink);
+}
+.staxis-marketing .ondemand-page .cat-tab .count {
+  font-family: var(--f-mono);
+  font-size: 10px;
+  margin-left: 6px;
+  opacity: 0.6;
+}
+
+/* Service grid */
+.staxis-marketing .ondemand-page .services {
+  background: var(--bone-2);
+  padding: 60px 0 clamp(80px, 10vw, 120px);
+}
+.staxis-marketing .ondemand-page .svc-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+}
+@media (max-width: 1000px) {
+  .staxis-marketing .ondemand-page .svc-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .staxis-marketing .ondemand-page .svc-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.staxis-marketing .ondemand-page .svc-card {
+  background: var(--bone);
+  border: 1px solid var(--line-dark);
+  border-radius: var(--r-lg);
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  transition: transform 0.25s, box-shadow 0.25s;
+  text-decoration: none;
+  color: inherit;
+  position: relative;
+}
+.staxis-marketing .ondemand-page .svc-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 24px 60px rgba(10, 10, 15, 0.08);
+}
+.staxis-marketing .ondemand-page .svc-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.staxis-marketing .ondemand-page .svc-code {
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  color: var(--signal);
+  font-weight: 500;
+}
+.staxis-marketing .ondemand-page .svc-cat {
+  font-family: var(--f-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-mute-dark);
+  padding: 3px 8px;
+  background: var(--ash);
+  border-radius: 999px;
+}
+.staxis-marketing .ondemand-page .svc-card h3 {
+  font-family: var(--f-display);
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  line-height: 1.15;
+  color: var(--ink);
+}
+.staxis-marketing .ondemand-page .svc-card p {
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--text-mute-dark);
+  flex: 1;
+}
+.staxis-marketing .ondemand-page .svc-meta {
+  display: flex;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line-dark);
+  border-bottom: 1px solid var(--line-dark);
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  color: var(--text-mute-dark);
+}
+.staxis-marketing .ondemand-page .svc-meta span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.staxis-marketing .ondemand-page .svc-meta span::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  background: var(--signal);
+  border-radius: 50%;
+}
+.staxis-marketing .ondemand-page .svc-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 4px;
+}
+.staxis-marketing .ondemand-page .svc-price {
+  font-family: var(--f-display);
+  font-size: 24px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+.staxis-marketing .ondemand-page .svc-price .from {
+  font-family: var(--f-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-mute-dark);
+  margin-right: 4px;
+}
+.staxis-marketing .ondemand-page .svc-link {
+  font-size: 13px;
+  color: var(--signal);
+  font-weight: 500;
+}
+.staxis-marketing .ondemand-page .svc-link::after {
+  content: " →";
+}
+
+/* Comparison band */
+.staxis-marketing .ondemand-page .vs-band {
+  background: var(--ink);
+  color: var(--bone);
+  padding: clamp(64px, 9vw, 100px) 0;
+}
+.staxis-marketing .ondemand-page .vs-inner {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  align-items: stretch;
+}
+@media (max-width: 800px) {
+  .staxis-marketing .ondemand-page .vs-inner {
+    grid-template-columns: 1fr;
+  }
+}
+.staxis-marketing .ondemand-page .vs-card {
+  padding: 40px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+}
+.staxis-marketing .ondemand-page .vs-tag {
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ember);
+  margin-bottom: 16px;
+}
+.staxis-marketing .ondemand-page .vs-card h3 {
+  font-family: var(--f-display);
+  font-weight: 500;
+  font-size: 26px;
+  letter-spacing: -0.015em;
+  margin-bottom: 20px;
+  color: var(--bone);
+}
+.staxis-marketing .ondemand-page .vs-card ul {
+  list-style: none;
+  margin-bottom: 24px;
+}
+.staxis-marketing .ondemand-page .vs-card li {
+  padding: 12px 0;
+  font-size: 14px;
+  display: grid;
+  grid-template-columns: 16px 1fr;
+  gap: 10px;
+  align-items: start;
+  color: var(--text-mute);
+  border-bottom: 1px solid var(--line);
+}
+.staxis-marketing .ondemand-page .vs-card li::before {
+  content: "✓";
+  color: var(--ember);
+  font-weight: 600;
+  font-size: 12px;
+}
+
+/* Founding client offer band */
+.staxis-marketing .ondemand-page .offer {
+  background: var(--bone);
+  padding: 60px 0;
+}
+.staxis-marketing .ondemand-page .offer-inner {
+  padding: 48px;
+  background: linear-gradient(135deg, var(--ember) 0%, #f5d08b 100%);
+  border-radius: var(--r-lg);
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 32px;
+  align-items: center;
+}
+@media (max-width: 700px) {
+  .staxis-marketing .ondemand-page .offer-inner {
+    grid-template-columns: 1fr;
+    text-align: center;
+  }
+}
+.staxis-marketing .ondemand-page .offer-tag {
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink);
+  margin-bottom: 12px;
+  font-weight: 600;
+}
+.staxis-marketing .ondemand-page .offer h3 {
+  font-family: var(--f-display);
+  font-size: 32px;
+  letter-spacing: -0.02em;
+  font-weight: 500;
+  color: var(--ink);
+  margin-bottom: 8px;
+}
+.staxis-marketing .ondemand-page .offer p {
+  font-size: 14.5px;
+  color: rgba(10, 10, 15, 0.75);
+  max-width: 560px;
+  line-height: 1.5;
+}
+.staxis-marketing .ondemand-page .offer .btn {
+  background: var(--ink);
+  color: var(--bone);
+}
+.staxis-marketing .ondemand-page .offer .btn:hover {
+  background: var(--signal);
+}
+
+/* FAQ answers open a touch taller here; the CTA gains an eyebrow. */
+.staxis-marketing .ondemand-page .faq-item.open .faq-a {
+  max-height: 500px;
+}
+.staxis-marketing .ondemand-page .cta .eyebrow {
+  display: block;
+  margin-bottom: 20px;
+}

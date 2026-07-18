@@ -1,16 +1,24 @@
 import { Suspense } from "react";
-import { AuthContainer } from "../_components/AuthContainer";
+import type { Metadata } from "next";
+import "../auth.css";
+import { fraunces, inter, jetbrainsMono } from "../../fonts";
+import { StaxisAuth } from "@/components/auth/StaxisAuth";
 
-const AuthPage = () => {
-  return (
-    <div className="min-h-screen w-full flex items-center justify-center p-4">
-      <div className="w-full max-w-xl">
-        <Suspense>
-          <AuthContainer />
-        </Suspense>
-      </div>
-    </div>
-  );
+export const metadata: Metadata = {
+  title: "Sign in · Staxis by ZDT",
+  description:
+    "Sign in to your STAXIS account, or create one. Manage your infrastructure, tickets, billing, and reports.",
 };
 
-export default AuthPage;
+export default function AuthPage() {
+  return (
+    <div
+      className={`staxis-auth ${fraunces.variable} ${inter.variable} ${jetbrainsMono.variable}`}
+    >
+      {/* Suspense: StaxisAuth reads ?view= via useSearchParams. */}
+      <Suspense>
+        <StaxisAuth />
+      </Suspense>
+    </div>
+  );
+}
