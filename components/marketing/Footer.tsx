@@ -13,22 +13,22 @@ const COLUMNS = [
   {
     heading: "On-demand",
     links: [
-      { label: "M365 setup", href: "#ondemand" },
-      { label: "Email migration", href: "#ondemand" },
-      { label: "Security audit", href: "#ondemand" },
-      { label: "Analytics build", href: "#ondemand" },
-      { label: "AI workshop", href: "#ondemand" },
-      { label: "Full catalog →", href: "#ondemand" },
+      { label: "M365 setup", href: "/on-demand" },
+      { label: "Email migration", href: "/on-demand" },
+      { label: "Security audit", href: "/on-demand" },
+      { label: "Analytics build", href: "/on-demand" },
+      { label: "AI workshop", href: "/on-demand" },
+      { label: "Full catalog →", href: "/on-demand" },
     ],
   },
   {
     heading: "Company",
     links: [
-      { label: "About Zionstand", href: "#" },
+      { label: "About Zionstand", href: "/about" },
       { label: "Case studies", href: "#stories" },
       { label: "Blog", href: "/blog" },
       { label: "Careers", href: "#" },
-      { label: "Contact", href: "#" },
+      { label: "Contact", href: "/contact" },
     ],
   },
   {

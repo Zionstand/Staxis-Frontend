@@ -2,7 +2,7 @@
 
 Continuation doc for the STAXIS frontend rebuild. Read this first when resuming.
 
-**Last updated:** 2026-07-18 · **Branch:** `redesign/landing-page` (NOT committed — all work is uncommitted on the working tree) · **Dev preview:** `next start -p 3100` (see "Running it")
+**Last updated:** 2026-07-18 · **Branch:** `redesign/landing-page` (redesign work is COMMITTED as `266959e "UI Redesign"`; the `/auth` full-bleed fix below is applied but not yet committed) · **Dev preview:** `next start -p 3100` (see "Running it")
 
 ---
 
@@ -21,7 +21,7 @@ Approach agreed with the founder:
 
 ---
 
-## Present snapshot — what's LIVE (8 of 14 screens)
+## Present snapshot — what's LIVE (8 of 14 reference screens + 2 new pages)
 
 All build static, console-clean, verified pixel-accurate vs the reference:
 
@@ -33,7 +33,9 @@ All build static, console-clean, verified pixel-accurate vs the reference:
 | `/solutions/data-analytics` | solution-data-analytics.html | insight+chart hero |
 | `/solutions/ai-operations` | solution-ai-operations.html | workflow hero |
 | `/on-demand` | ondemand.html | category-filter catalog |
-| `/auth` | login.html | split screen, login + onboarding toggle — **HAS A BUG, see below** |
+| `/auth` | login.html | split screen, login + onboarding toggle — full-bleed bug FIXED (see below) |
+| `/about` | *(no mockup — new style)* | company page; built 2026-07-18 in `.about-page` scope |
+| `/contact` | *(no mockup — new style)* | contact methods + mailto form (`ContactForm`); `.contact-page` scope |
 
 ### Founder's landing fixes applied this session (all verified)
 - Display type made **heavier + larger than the reference** (Fraunces 400→500, italic accent 300→400, sizes +8%) — the reference read too light. Body (Inter) unchanged.
@@ -43,28 +45,25 @@ All build static, console-clean, verified pixel-accurate vs the reference:
 
 ---
 
-## ⚠️ ACTIVE BUG — fix this first next session
+## ✅ RESOLVED — `/auth` full-bleed bug (2026-07-18)
 
-**`/auth` split screen is not full-bleed** — it renders centered with white/gradient
-margins around it. Cause: `app/(auth)/layout.tsx` (lines ~35-42) wraps ALL auth
-pages in `<div className="relative"><PageGradient /><div className="container flex
-items-center justify-center min-h-screen py-16">{children}</div></div>`. The
-`container` utility (95% width, centered) + `py-16` + `PageGradient` box in the
-full-bleed split.
+**Was:** the `/auth` split screen rendered centered with white/gradient margins,
+and `PageGradient`'s dashed **grid pattern** leaked around it (the "extra white
+background grid" the founder reported). Cause: `app/(auth)/layout.tsx` wrapped ALL
+auth pages in `<div className="relative"><PageGradient /><div className="container
+… min-h-screen py-16">{children}</div></div>` — the `container` (95% width) + `py-16`
++ `PageGradient` (blue gradient + 20px dashed grid) boxed in the full-bleed split.
 
-**Fix:** make `/auth` (and probably `/auth/google/complete`) bypass that wrapper.
-Add a pathname check in the layout:
-```tsx
-"use client";
-import { usePathname } from "next/navigation";
-// ...
-const pathname = usePathname();
-if (pathname === "/auth") return <>{children}</>;   // full-bleed
-// else keep the existing centered container for forgot-password/verify-code/etc.
-```
-(The discarded WIP stash had this `isSplitScreen` check — it was lost when that
-stash was dropped.) After fixing, re-verify `/auth` fills edge-to-edge at desktop
-+ mobile.
+**Fix (applied):** the layout now early-returns `<>{children}</>` for
+`pathname === "/auth"` so the split renders edge-to-edge, while the legacy sub-pages
+(forgot-password, verify-code, new-password, /auth/google/complete) keep the
+centered `container` + `PageGradient` they were designed for.
+
+**Verified:** `pnpm run build` passes; SSR HTML for `/auth` has zero
+`container`/`from-blue-50`/grid `linear-gradient` markers, while `/forgot-password`
+still has all three. Live preview: `http://localhost:3100/auth`. NOTE: a live
+visual screenshot is still pending — the Chrome extension was disconnected and the
+gstack `browse.exe` is broken on this box, so the founder should eyeball it once.
 
 ---
 
@@ -76,6 +75,7 @@ stash was dropped.) After fixing, re-verify `/auth` fills edge-to-edge at deskto
   - `app/marketing.css` — base marketing system, scoped `.staxis-marketing`. Uses `.mk-container` (NOT `.container`, which shadcn's globals.css owns as a 95%-width `@utility`).
   - `app/(marketing)/solutions/solution.css` — scoped `.solution-page`.
   - `app/(marketing)/on-demand/ondemand.css` — scoped `.ondemand-page`.
+  - `app/(marketing)/(company)/company.css` — scoped `.about-page` / `.contact-page` (imported by the `(company)` group layout).
   - `app/(auth)/auth.css` — scoped `.staxis-auth`.
   - Scoping is load-bearing: `.faq`, `.trust-strip`, `.hero`, bare `section {}`, `--line` all differ per page-type. Never merge into one global scope.
 - **Fonts:** `app/fonts.ts` (Fraunces with `axes:['opsz']` + italic, Inter, JetBrains Mono). Loaded per-layout so they preload only where used; the app/dashboard still uses Outfit.
@@ -88,12 +88,45 @@ stash was dropped.) After fixing, re-verify `/auth` fills edge-to-edge at deskto
 
 ---
 
+## Marketing link audit (2026-07-18)
+
+Swept all 8 redesigned screens for dead/placeholder links. No 404s, no auth/no-go
+leaks, no lorem/TODO copy. Fixed the placeholder (`#`) CTAs:
+
+- **DONE — wired:** plan-tier "get this plan" CTAs (solution pages) + all add-on
+  "Add" buttons (home + solution) → `/auth?view=register` (can't pay without an
+  account). Footer on-demand column (6 links) → `/on-demand`. Solution "Chat with
+  us first" → `/contact`. Footer About → `/about`, Contact → `/contact`. PromoBar
+  "See details" → `/audit`.
+- **DONE — built:** `/about` + `/contact` (new style, `(company)` group).
+
+### ⏳ Parked punch-list — dead `#` links still needing their pages
+Approach agreed: build in new style with **on-brand copy + clearly-marked DRAFT
+legal** (no founder content dependency). Build after the dashboards.
+
+| Dead link (location) | Page to build |
+|---|---|
+| Footer "Careers" (`#`) | `/careers` |
+| Footer "Case studies" (`#stories`) + SolutionPage "Read the full story" / "More case studies" (`SolutionPage.tsx` ~242/245, `#`) | `/case-studies` (+ detail) |
+| Footer "SLA agreement" (`#`) | `/sla` (DRAFT legal) |
+| Footer "NDPR compliance" (`#`) | `/ndpr` (DRAFT legal) |
+| Old `components/Footer.tsx:88` (`#`) | old footer on un-redesigned /blog,/privacy,/terms,/audit — low priority |
+
 ## Remaining work
 
-1. **Fix the `/auth` full-bleed bug** (above) — first thing.
-2. **App/dashboard screens** (6, no mockups exist — build in new style): client dashboard/billing/support, admin dashboard/subscribers/plans/tickets. Need a NEW dashboard shell in the STAXIS style (the current one is shadcn + old `staxis-app.css`).
-3. **Mobile port (Task):** translate tokens/type into the Staxis-App (Expo) theme (NativeWind or StyleSheet); verify Fraunces italic/opsz on device.
-4. Screens still needing designs from the founder: see `../design-reference/MISSING-DESIGNS.md` (29 uncovered routes; admin detail pages, onboarding flow, legal, auth sub-flows, blog).
+1. ~~Fix the `/auth` full-bleed bug~~ — DONE (2026-07-18).
+2. ~~Wire placeholder CTAs + build /about, /contact~~ — DONE (2026-07-18, see audit above).
+3. **App/dashboard screens — NEXT.** ⚠️ Correction: mockups **DO** now exist in
+   `design-reference/` (dated Jul 16): `client-dashboard.html`, `client-billing.html`,
+   `client-support.html`, `admin-dashboard.html`, `admin-plans.html`,
+   `admin-subscribers.html`, `admin-tickets.html` (+ detail pages listed in
+   MISSING-DESIGNS Tier 1). Reproduce these, not "build in new style from scratch."
+   Still need a NEW dashboard shell in the STAXIS style (current live shell is shadcn
+   `SidebarProvider` + `app-sidebar.tsx` + `site-header.tsx`; the old `staxis-shell.tsx`
+   WIP was dropped and no longer exists). Shell is shared by `(user)` + `(a)` layouts.
+4. **Parked marketing pages** (careers / case-studies / sla / ndpr — see punch-list above).
+5. **Mobile port (Task):** translate tokens/type into the Staxis-App (Expo) theme.
+6. Other uncovered routes + founder-design needs: see `../design-reference/MISSING-DESIGNS.md`.
 
 ## Open decisions for the founder
 - `/auth` register route naming (keep `?view=register`, or `/auth/register` / `/get-started`).

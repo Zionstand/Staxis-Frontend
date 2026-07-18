@@ -14,6 +14,8 @@ This file is the single source of truth for the repo. It supersedes the former `
 
 **`README.md` is untouched create-next-app boilerplate. Ignore it entirely.**
 
+**Frontend redesign in progress (STAXIS editorial style).** The marketing home, `/solutions/*`, `/on-demand`, and `/auth` have been rebuilt to match the static mockups in `../design-reference/` (warm cream/ink, signal red, Fraunces + JetBrains Mono) — committed as `266959e "UI Redesign"` on branch `redesign/landing-page`. The design system's source of truth is **`DESIGN.md`**; the running status + what's next is in **`nextSteps.md`** (read it first when resuming redesign work). Redesign CSS is scoped per page-type (`.staxis-marketing`, `.solution-page`, `.ondemand-page`, `.staxis-auth`) and the scoping is load-bearing — never merge scopes; marketing uses `.mk-container`, not shadcn's `.container`. The dashboards have NOT been redesigned yet.
+
 ## Commands
 
 Use **pnpm**, never npm or yarn.
@@ -127,16 +129,11 @@ It tracks **`_hasHydrated`**, and this matters: guards must wait for it before d
 - `hooks/use-auth-guard.ts` — protects both dashboard layouts. Detects the admin area with `pathname.startsWith("/a")`, pushes clients out of admin routes and admins out of client routes. `/settings` is a deliberate shared exemption.
 - `hooks/use-admin-position-guard.ts` — enforces `adminPosition` (`SUPER_ADMIN | ADMIN | MODERATOR`) separately from role.
 
-### The dashboard shell (currently mid-refactor)
+### The dashboard shell
 
 Both `app/(user)/layout.tsx` and `app/(a)/layout.tsx` are byte-identical and render one shared shell, so **any shell change hits both audiences**.
 
-There is an **uncommitted refactor in the working tree** replacing the old shell with a new one. Check `git status` before assuming which is live:
-
-- **Committed/old:** `SidebarProvider` + `components/app-sidebar.tsx` + `components/site-header.tsx`.
-- **Working tree/new:** `components/staxis-shell.tsx` (untracked), rendered as a single `<StaxisShell>{children}</StaxisShell>`, alongside a large `app/globals.css` rewrite.
-
-`staxis-shell.tsx` is untracked while the layouts that import it are modified — **committing the layouts without it would break the build.** The old `app-sidebar.tsx` / `site-header.tsx` are still present and still referenced by nothing once the refactor lands; don't delete them until it's committed and settled.
+The **live shell is the shadcn one**: `SidebarProvider` + `components/app-sidebar.tsx` + `components/site-header.tsx`. An earlier WIP `components/staxis-shell.tsx` refactor was NOT kept — that file no longer exists, and the layouts import the old shell (verified 2026-07-18, working tree clean). Building a NEW dashboard shell in the STAXIS editorial style is planned future work (see `nextSteps.md`); marketing/auth/solutions/on-demand were redesigned, the dashboards were not.
 
 ### Navigation
 
@@ -172,7 +169,7 @@ The backend's `Role` enum is **only `CLIENT | ADMIN`**. The frontend disagrees:
 
 - `constants/roleNavMap.ts` declares `ADMINISTRATOR | USER | SUPER_ADMIN | ADMIN` — **`CLIENT` is not a key**. Every real client user misses the map and lands on `getNavByRole`'s `?? userNavLinks` fallback. That fallback is the *only* reason client navigation works. Removing it as "dead code" would break nav for every non-admin user.
 - `ADMINISTRATOR` and `USER` are dead keys that no live user can ever match.
-- `components/staxis-shell.tsx` hedges with `ADMIN_ROLES = ["ADMIN", "ADMINISTRATOR", "SUPER_ADMIN"]`; `components/app-sidebar.tsx` still checks `role === "ADMINISTRATOR"`.
+- `components/app-sidebar.tsx` still checks `role === "ADMINISTRATOR"` (a dead key no live user matches).
 - `useAuthGuard` and `components/UserDropdown.tsx` are the ones that get it right (`role === "ADMIN"`, with a `CLIENT` config key).
 
 Fix this deliberately as one pass against the backend enum — don't half-migrate it while doing something else.

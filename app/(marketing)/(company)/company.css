@@ -1,0 +1,277 @@
+/* =========================================================
+   STAXIS — Company pages (/about, /contact)
+   No design-reference mockup exists for these; built in the
+   STAXIS marketing style from the shared tokens + generic
+   classes in marketing.css. Scoped under `.about-page` /
+   `.contact-page` (both inside `.staxis-marketing` from the
+   marketing layout) so nothing leaks into the landing page.
+   ========================================================= */
+
+/* Shared section rhythm ---------------------------------------------------- */
+.staxis-marketing .about-page section,
+.staxis-marketing .contact-page section {
+  padding-block: clamp(64px, 9vw, 120px);
+}
+.staxis-marketing .about-page .lede,
+.staxis-marketing .contact-page .lede {
+  max-width: 640px;
+  margin-top: 20px;
+}
+.staxis-marketing .page-ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 36px;
+}
+
+/* ── About ────────────────────────────────────────────────────────────────*/
+.staxis-marketing .about-page .ab-hero {
+  border-bottom: 1px solid var(--line-dark);
+  padding-top: clamp(72px, 10vw, 132px);
+}
+.staxis-marketing .about-page .ab-hero h1 {
+  max-width: 14ch;
+  margin-top: 22px;
+}
+
+/* Mission / story two-column */
+.staxis-marketing .about-page .ab-story-grid {
+  display: grid;
+  grid-template-columns: 0.8fr 1.2fr;
+  gap: clamp(32px, 6vw, 96px);
+  align-items: start;
+}
+.staxis-marketing .about-page .ab-story-grid p {
+  color: var(--text-mute-dark);
+  font-size: clamp(16px, 1.2vw, 19px);
+  line-height: 1.7;
+  margin-bottom: 20px;
+}
+.staxis-marketing .about-page .ab-story-grid p:last-child {
+  margin-bottom: 0;
+}
+.staxis-marketing .about-page .ab-story-grid .col-label {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--signal);
+  padding-top: 8px;
+  border-top: 2px solid var(--ink);
+  display: inline-block;
+}
+
+/* Dark stats band */
+.staxis-marketing .about-page .ab-stats {
+  background: var(--ink);
+  color: var(--bone);
+}
+.staxis-marketing .about-page .ab-stats .stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0;
+}
+.staxis-marketing .about-page .ab-stats .stat {
+  padding: 8px 28px;
+  border-left: 1px solid rgba(255, 255, 255, 0.1);
+}
+.staxis-marketing .about-page .ab-stats .stat:first-child {
+  border-left: none;
+  padding-left: 0;
+}
+.staxis-marketing .about-page .ab-stats .stat .k {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(245, 242, 236, 0.55);
+  margin-bottom: 14px;
+}
+.staxis-marketing .about-page .ab-stats .stat .v {
+  font-family: var(--f-display);
+  font-weight: 500;
+  font-size: clamp(38px, 4.4vw, 60px);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variation-settings: "opsz" 144;
+}
+.staxis-marketing .about-page .ab-stats .stat .v .u {
+  color: var(--ember);
+  font-style: italic;
+  font-weight: 400;
+  font-size: 0.5em;
+  margin-left: 2px;
+}
+
+/* Disciplines + values card grids */
+.staxis-marketing .about-page .card-grid {
+  display: grid;
+  gap: 20px;
+  margin-top: 48px;
+}
+.staxis-marketing .about-page .disc-grid {
+  grid-template-columns: repeat(2, 1fr);
+}
+.staxis-marketing .about-page .val-grid {
+  grid-template-columns: repeat(3, 1fr);
+}
+.staxis-marketing .about-page .s-card {
+  display: block;
+  padding: 32px;
+  border: 1px solid var(--line-dark);
+  border-radius: var(--r-lg);
+  background: #fff;
+  transition: border-color 0.15s, transform 0.15s;
+}
+.staxis-marketing .about-page a.s-card:hover {
+  border-color: var(--signal);
+  transform: translateY(-2px);
+}
+.staxis-marketing .about-page .s-card .num {
+  font-family: var(--f-mono);
+  font-size: 12px;
+  letter-spacing: 0.1em;
+  color: var(--signal);
+}
+.staxis-marketing .about-page .s-card h3 {
+  font-family: var(--f-display);
+  font-weight: 500;
+  font-size: 22px;
+  letter-spacing: -0.01em;
+  margin: 14px 0 8px;
+  font-variation-settings: "opsz" 144;
+}
+.staxis-marketing .about-page .s-card p {
+  color: var(--text-mute-dark);
+  font-size: 14.5px;
+  line-height: 1.6;
+}
+.staxis-marketing .about-page .s-card .go {
+  display: inline-block;
+  margin-top: 16px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--signal);
+}
+
+/* ── Contact ───────────────────────────────────────────────────────────── */
+.staxis-marketing .contact-page .ct-hero {
+  border-bottom: 1px solid var(--line-dark);
+  padding-top: clamp(72px, 10vw, 132px);
+}
+.staxis-marketing .contact-page .ct-grid {
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  gap: clamp(32px, 5vw, 72px);
+  align-items: start;
+}
+.staxis-marketing .contact-page .ct-methods {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.staxis-marketing .contact-page .ct-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 22px 24px;
+  border: 1px solid var(--line-dark);
+  border-radius: var(--r-md);
+  background: #fff;
+  transition: border-color 0.15s;
+}
+.staxis-marketing .contact-page a.ct-card:hover {
+  border-color: var(--signal);
+}
+.staxis-marketing .contact-page .ct-card .k {
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--signal);
+}
+.staxis-marketing .contact-page .ct-card .v {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.staxis-marketing .contact-page .ct-card .sub {
+  font-size: 13px;
+  color: var(--text-mute-dark);
+}
+
+/* Contact form (mailto-based, ContactForm.tsx) */
+.staxis-marketing .contact-page .ct-form {
+  padding: clamp(24px, 3vw, 36px);
+  border: 1px solid var(--line-dark);
+  border-radius: var(--r-lg);
+  background: #fff;
+}
+.staxis-marketing .contact-page .ct-form .field {
+  margin-bottom: 16px;
+}
+.staxis-marketing .contact-page .ct-form .row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+.staxis-marketing .contact-page .ct-form label {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 500;
+  margin-bottom: 6px;
+}
+.staxis-marketing .contact-page .ct-form input,
+.staxis-marketing .contact-page .ct-form textarea {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid var(--line-dark);
+  border-radius: var(--r-sm);
+  background: var(--bone);
+  font-family: var(--f-body);
+  font-size: 14px;
+  color: var(--ink);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.staxis-marketing .contact-page .ct-form input:focus,
+.staxis-marketing .contact-page .ct-form textarea:focus {
+  outline: none;
+  border-color: var(--signal);
+  box-shadow: 0 0 0 3px var(--signal-glow);
+  background: #fff;
+}
+.staxis-marketing .contact-page .ct-form textarea {
+  min-height: 130px;
+  resize: vertical;
+}
+.staxis-marketing .contact-page .ct-form .form-note {
+  margin-top: 14px;
+  font-size: 12px;
+  color: var(--text-mute-dark);
+}
+
+/* ── Responsive ────────────────────────────────────────────────────────── */
+@media (max-width: 860px) {
+  .staxis-marketing .about-page .ab-story-grid,
+  .staxis-marketing .contact-page .ct-grid {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+  .staxis-marketing .about-page .disc-grid,
+  .staxis-marketing .about-page .val-grid {
+    grid-template-columns: 1fr;
+  }
+  .staxis-marketing .about-page .ab-stats .stat-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 32px 0;
+  }
+  .staxis-marketing .about-page .ab-stats .stat:nth-child(3) {
+    border-left: none;
+    padding-left: 0;
+  }
+}
+@media (max-width: 520px) {
+  .staxis-marketing .contact-page .ct-form .row {
+    grid-template-columns: 1fr;
+  }
+}

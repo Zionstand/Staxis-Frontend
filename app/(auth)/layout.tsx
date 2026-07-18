@@ -5,11 +5,12 @@ import { useAuth } from "@/store/useAuth";
 import { toast } from "sonner";
 import { useEffect } from "react";
 import { useRoleRedirect } from "@/hooks/use-role-redirect";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const router = useRouter();
+  const pathname = usePathname();
   useRoleRedirect(user);
 
   useEffect(() => {
@@ -31,6 +32,13 @@ export default function Layout({ children }: { children: React.ReactNode }) {
       // window.history.replaceState({}, "", cleanUrl);
     }
   }, []);
+
+  // The /auth split screen is a full-bleed, edge-to-edge layout (its own
+  // grid fills 100vw/100vh). Bypass the centered container + PageGradient
+  // wrapper — those are for the legacy auth sub-pages (forgot-password,
+  // verify-code, new-password), whose dashed-grid gradient must NOT leak
+  // around the new split screen.
+  if (pathname === "/auth") return <>{children}</>;
 
   return (
     <div className="relative">

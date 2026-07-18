@@ -149,15 +149,20 @@ export function SolutionPage({
                   ))}
                 </ul>
                 <div className="tier-cta">
-                  <a href="#" className="btn btn-primary">
+                  <Link
+                    href="/auth?view=register"
+                    className="btn btn-primary"
+                    prefetch={false}
+                  >
                     {t.ctaPrimary}
-                  </a>
-                  <a
-                    href="#"
+                  </Link>
+                  <Link
+                    href="/contact"
                     className={`btn btn-ghost${t.featured ? " on-dark" : ""}`}
+                    prefetch={false}
                   >
                     Chat with us first
-                  </a>
+                  </Link>
                 </div>
               </div>
             ))}
@@ -335,7 +340,9 @@ export function SolutionPage({
                 <p>{a.blurb}</p>
                 <div className="addon-price-row">
                   <span className="price">{a.price}</span>
-                  <a href="#">Add →</a>
+                  <Link href="/auth?view=register" prefetch={false}>
+                    Add →
+                  </Link>
                 </div>
               </div>
             ))}

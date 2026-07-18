@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 type AddOn = { num: string; name: string; desc: string; price: string };
 
 const ADDONS: AddOn[] = [
@@ -33,9 +35,13 @@ export function AddOns() {
               <span className="addon-name">{a.name}</span>
               <span className="addon-desc">{a.desc}</span>
               <span className="addon-price">{a.price}</span>
-              <a className="addon-btn" href="#">
+              <Link
+                className="addon-btn"
+                href="/auth?view=register"
+                prefetch={false}
+              >
                 Add
-              </a>
+              </Link>
             </div>
           ))}
         </div>
