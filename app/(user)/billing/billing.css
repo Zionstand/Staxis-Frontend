@@ -1,0 +1,97 @@
+/* Billing page — the amount-due hero (was inline <style> in
+   design-reference/client-billing.html). Scoped under `.staxis-app`. */
+.staxis-app .pay-hero {
+  background: var(--ink);
+  color: var(--bone);
+  border-radius: var(--r-md);
+  padding: 32px;
+  margin-bottom: 24px;
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 32px;
+  align-items: center;
+  position: relative;
+  overflow: hidden;
+}
+.staxis-app .pay-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(600px 300px at 0% 100%, rgba(176, 30, 40, 0.24), transparent 60%);
+  pointer-events: none;
+}
+.staxis-app .pay-hero > * {
+  position: relative;
+  z-index: 1;
+}
+@media (max-width: 800px) {
+  .staxis-app .pay-hero {
+    grid-template-columns: 1fr;
+  }
+}
+.staxis-app .pay-hero .amount-label {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ember);
+  margin-bottom: 12px;
+}
+.staxis-app .pay-hero .amount {
+  font-family: var(--f-display);
+  font-size: 56px;
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  line-height: 1;
+  color: var(--bone);
+  font-variation-settings: "opsz" 144;
+  margin-bottom: 8px;
+}
+.staxis-app .pay-hero .amount .u {
+  font-size: 24px;
+  color: var(--ember);
+  font-style: italic;
+  font-weight: 300;
+}
+.staxis-app .pay-hero .amount-sub {
+  color: rgba(245, 242, 236, 0.7);
+  font-size: 14px;
+  margin-bottom: 20px;
+}
+.staxis-app .pay-hero .amount-details {
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 13px;
+  color: rgba(245, 242, 236, 0.7);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.staxis-app .pay-hero .amount-details b {
+  color: var(--bone);
+  font-weight: 500;
+  display: block;
+  margin-top: 2px;
+}
+/* Right-side pay panel (honest Paystack panel, replaces the mockup's
+   fabricated saved-card list). */
+.staxis-app .pay-panel h4 {
+  color: var(--bone);
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+.staxis-app .pay-panel p {
+  color: rgba(245, 242, 236, 0.7);
+  font-size: 13px;
+  line-height: 1.55;
+  margin-bottom: 16px;
+}
+.staxis-app .pay-panel .pay-secure {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: rgba(245, 242, 236, 0.6);
+  margin-top: 12px;
+  text-align: center;
+}

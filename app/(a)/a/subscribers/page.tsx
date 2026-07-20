@@ -1,32 +1,12 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useAdminPositionGuard } from "@/hooks/use-admin-position-guard";
-import { PageHeader } from "@/components/PageHeader";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Search } from "lucide-react";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent } from "@/components/ui/card";
-import { IconDots } from "@tabler/icons-react";
+import { toast } from "sonner";
 import api from "@/lib/api";
 import { Loader } from "@/components/Loader";
-import { toast } from "sonner";
+import { useAdminPositionGuard } from "@/hooks/use-admin-position-guard";
 
 interface Subscriber {
   id: string;
@@ -36,20 +16,27 @@ interface Subscriber {
   amount: number;
   nextBilling: string | null;
   paymentVerified: boolean;
-  users: Array<{
-    id: string;
-    firstName: string;
-    lastName: string;
-    email: string;
-  }>;
+  users: Array<{ id: string; firstName: string; lastName: string; email: string }>;
 }
 
-const SubscriberManagement = () => {
+const STATUS_TAG: Record<string, string> = {
+  ACTIVE: "tag-success",
+  TRIAL: "tag-info",
+  PAST_DUE: "tag-warn",
+  CANCELLED: "tag-danger",
+};
+
+const naira = (n: number) => `₦${(n ?? 0).toLocaleString("en-NG")}`;
+const fmtDate = (d: string | null) =>
+  d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "—";
+
+export default function SubscriberManagement() {
   useAdminPositionGuard(["SUPER_ADMIN", "ADMIN"]);
   const router = useRouter();
   const [subscribers, setSubscribers] = useState<Subscriber[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("ALL");
 
   const fetchSubscribers = (q = "") => {
     setLoading(true);
@@ -72,9 +59,7 @@ const SubscriberManagement = () => {
 
   const updateStatus = async (companyId: string, status: string) => {
     try {
-      await api.patch("/admin/subscribers/" + companyId + "/status", {
-        status,
-      });
+      await api.patch("/admin/subscribers/" + companyId + "/status", { status });
       toast.success("Status updated");
       fetchSubscribers(search);
     } catch {
@@ -82,168 +67,114 @@ const SubscriberManagement = () => {
     }
   };
 
+  const count = (s: string) => subscribers.filter((x) => x.status === s).length;
+  const mrr = subscribers
+    .filter((s) => s.status === "ACTIVE")
+    .reduce((sum, s) => sum + (s.amount ?? 0), 0);
+  const visible =
+    statusFilter === "ALL" ? subscribers : subscribers.filter((s) => s.status === statusFilter);
+
   return (
-    <div className="space-y-4">
-      <PageHeader
-        title="Subscribers"
-        description="Manage your platform and subscribers"
-        back
-      />
-      <div className="relative w-full">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-        <Input
-          placeholder="Search company or plan..."
-          className="pl-10"
-          value={search}
-          onChange={handleSearch}
-        />
-      </div>
-      {loading ? (
-        <div className="flex items-center justify-center h-32">
-          <Loader text="Loading..." />
+    <>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Subscribers</h1>
+          <p className="page-sub">Manage your platform and subscribers</p>
         </div>
-      ) : (
-        <Card className="py-2">
-          <CardContent className="px-2">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Company</TableHead>
-                  <TableHead>Contact</TableHead>
-                  <TableHead>Plans</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Amount</TableHead>
-                  <TableHead>Next Billing</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {subscribers.length === 0 ? (
-                  <TableRow>
-                    <TableCell
-                      colSpan={7}
-                      className="text-center text-muted-foreground py-8"
-                    >
-                      No subscribers found
-                    </TableCell>
-                  </TableRow>
-                ) : (
-                  subscribers.map((sub) => {
-                    const contact = sub.users[0];
-                    const nextBilling = sub.nextBilling
-                      ? new Date(sub.nextBilling).toLocaleDateString("en-GB", {
-                          day: "numeric",
-                          month: "short",
-                          year: "numeric",
-                        })
-                      : "—";
-                    return (
-                      <TableRow
-                        key={sub.id}
-                        className="cursor-pointer hover:bg-slate-50 dark:hover:bg-gray-900"
-                        onClick={() => router.push(`/a/subscribers/${sub.id}`)}
-                      >
-                        <TableCell className="font-medium">
-                          {sub.name}
-                        </TableCell>
-                        <TableCell>
-                          {contact ? (
-                            <div>
-                              <p className="text-xs font-medium">
-                                {contact.firstName} {contact.lastName}
-                              </p>
-                              <p className="text-xs text-muted-foreground">
-                                {contact.email}
-                              </p>
-                            </div>
-                          ) : (
-                            "—"
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex flex-wrap gap-1">
-                            {sub.selectedPlans.map((p) => (
-                              <Badge
-                                key={p}
-                                variant="secondary"
-                                className="text-[10px]"
-                              >
-                                {p}
-                              </Badge>
-                            ))}
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <StatusBadge status={sub.status} />
-                        </TableCell>
-                        <TableCell className="font-medium">
-                          {sub.amount > 0
-                            ? "₦" + sub.amount.toLocaleString()
-                            : "—"}
-                        </TableCell>
-                        <TableCell>{nextBilling}</TableCell>
-                        <TableCell
-                          className="flex items-end justify-end"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button size="icon" variant="ghost">
-                                <IconDots />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem
-                                onClick={() => updateStatus(sub.id, "ACTIVE")}
-                              >
-                                Activate
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                className="text-amber-600"
-                                onClick={() => updateStatus(sub.id, "PAST_DUE")}
-                              >
-                                Mark Past Due
-                              </DropdownMenuItem>
-                              <DropdownMenuItem
-                                className="text-red-600"
-                                onClick={() =>
-                                  updateStatus(sub.id, "CANCELLED")
-                                }
-                              >
-                                Cancel Plan
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })
-                )}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      )}
-    </div>
-  );
-};
+      </div>
 
-const StatusBadge = ({ status }: { status: string }) => {
-  const styles: Record<string, string> = {
-    ACTIVE: "bg-emerald-100 text-emerald-700",
-    PAST_DUE: "bg-red-100 text-red-700",
-    CANCELLED: "bg-slate-100 text-slate-500",
-  };
-  return (
-    <Badge
-      className={
-        (styles[status] || "bg-slate-100 text-slate-600") +
-        " border-none px-3 py-1 rounded-lg font-bold text-[11px]"
-      }
-    >
-      {status.replace("_", " ")}
-    </Badge>
-  );
-};
+      <div className="metrics four">
+        <div className="metric">
+          <div className="metric-head"><span className="metric-label">Total companies</span></div>
+          <div className="metric-value">{subscribers.length}</div>
+          <div className="metric-foot">All accounts</div>
+        </div>
+        <div className="metric">
+          <div className="metric-head"><span className="metric-label">Active</span></div>
+          <div className="metric-value">{count("ACTIVE")}</div>
+          <div className="metric-foot">Verified &amp; paying</div>
+        </div>
+        <div className={`metric${count("PAST_DUE") > 0 ? " highlight" : ""}`}>
+          <div className="metric-head"><span className="metric-label">Past due</span></div>
+          <div className="metric-value">{count("PAST_DUE")}</div>
+          <div className="metric-foot">Needs follow-up</div>
+        </div>
+        <div className="metric">
+          <div className="metric-head"><span className="metric-label">MRR</span></div>
+          <div className="metric-value">{naira(mrr)}</div>
+          <div className="metric-foot">From active accounts</div>
+        </div>
+      </div>
 
-export default SubscriberManagement;
+      <div className="table-wrap" style={{ marginTop: 24 }}>
+        <div className="table-toolbar">
+          <input
+            className="search-input"
+            placeholder="Search company or plan..."
+            value={search}
+            onChange={handleSearch}
+          />
+          <div className="filters">
+            <select className="filter-select" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+              <option value="ALL">All statuses</option>
+              <option value="ACTIVE">Active</option>
+              <option value="TRIAL">Trial</option>
+              <option value="PAST_DUE">Past due</option>
+              <option value="CANCELLED">Cancelled</option>
+            </select>
+          </div>
+        </div>
+
+        {loading ? (
+          <div style={{ display: "flex", justifyContent: "center", padding: "48px 0" }}>
+            <Loader text="Loading subscribers..." />
+          </div>
+        ) : visible.length === 0 ? (
+          <div className="empty">
+            <div className="empty-title">No subscribers in this view.</div>
+            <div className="empty-sub">Try a different search or filter.</div>
+          </div>
+        ) : (
+          <table>
+            <thead>
+              <tr>
+                <th>Company</th><th>Plan</th><th>MRR</th><th>Status</th><th>Next billing</th>
+                <th style={{ textAlign: "right" }}>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {visible.map((s) => (
+                <tr key={s.id} style={{ cursor: "pointer" }} onClick={() => router.push(`/a/subscribers/${s.id}`)}>
+                  <td>
+                    <div className="td-primary">{s.name}</div>
+                    <div className="td-sub">
+                      {s.users?.[0] ? `${s.users[0].firstName} ${s.users[0].lastName}` : "—"}
+                      {s.users?.length > 1 ? ` +${s.users.length - 1}` : ""}
+                    </div>
+                  </td>
+                  <td>
+                    <div className="td-sub">{s.selectedPlans?.join(", ") || "No plan"}</div>
+                  </td>
+                  <td className="td-mono">{naira(s.amount)}</td>
+                  <td>
+                    <span className={`tag ${STATUS_TAG[s.status] ?? "tag-neutral"}`}>{s.status}</span>
+                    {!s.paymentVerified && <span className="tag tag-warn" style={{ marginLeft: 6 }}>Unpaid</span>}
+                  </td>
+                  <td className="td-mono">{fmtDate(s.nextBilling)}</td>
+                  <td className="td-actions" onClick={(e) => e.stopPropagation()}>
+                    <Link href={`/a/subscribers/${s.id}`} className="btn btn-ghost btn-sm">View</Link>
+                    {s.status !== "ACTIVE" ? (
+                      <button className="btn btn-primary btn-sm" onClick={() => updateStatus(s.id, "ACTIVE")}>Activate</button>
+                    ) : (
+                      <button className="btn btn-ghost btn-sm" onClick={() => updateStatus(s.id, "CANCELLED")}>Cancel</button>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </>
+  );
+}

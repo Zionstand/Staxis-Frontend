@@ -1,0 +1,324 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import api from "@/lib/api";
+import { useAuth } from "@/store/useAuth";
+import { usePaystackPayment } from "react-paystack";
+import { env } from "@/lib/env";
+import { Loader } from "@/components/Loader";
+import "./renew.css";
+
+// ── Types ─────────────────────────────────────────────────────────────────────
+type BillingCycle = "monthly" | "quarterly" | "annually";
+
+interface ApiPlan {
+  id: string;
+  name: string;
+  price: number;
+  setupFee?: number;
+  forLabel: string;
+  features: string[];
+  highlight: boolean;
+  isCustom: boolean;
+  responseTime: string;
+  paystackMonthlyId?: string;
+}
+interface ApiTrack {
+  id: string;
+  label: string;
+  color: string;
+  title: string;
+  subtitle: string;
+  plans: ApiPlan[];
+}
+
+// ── Constants ─────────────────────────────────────────────────────────────────
+const BILLING_OPTIONS: { value: BillingCycle; label: string; badge?: string }[] = [
+  { value: "monthly", label: "Monthly" },
+  { value: "quarterly", label: "Quarterly", badge: "5% off" },
+  { value: "annually", label: "Annually", badge: "10% off" },
+];
+const BILLING_MULTIPLIERS: Record<BillingCycle, number> = { monthly: 1, quarterly: 3, annually: 12 };
+const BILLING_DISCOUNTS: Record<BillingCycle, number> = { monthly: 0, quarterly: 0.05, annually: 0.1 };
+const PER_LABEL: Record<BillingCycle, string> = { monthly: "mo", quarterly: "qtr", annually: "yr" };
+
+const generateRef = () =>
+  `REF_${Date.now()}_${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
+const CUSTOM_EMAIL = "staxis@zionstand.com";
+const naira = (n: number) => `₦${n.toLocaleString()}`;
+
+// ── Page ─────────────────────────────────────────────────────────────────────
+export default function RenewPage() {
+  const { user } = useAuth();
+  const router = useRouter();
+
+  const [tracks, setTracks] = useState<ApiTrack[]>([]);
+  const [loadingTracks, setLoadingTracks] = useState(true);
+  const [activeTrackIndex, setActiveTrackIndex] = useState(0);
+  const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
+  const [selectedPlans, setSelectedPlans] = useState<Record<string, string>>({});
+  const [pending, setPending] = useState(false);
+  const [paystackRef, setPaystackRef] = useState(generateRef);
+  const [currentPlanIds, setCurrentPlanIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    Promise.all([api.get("/plans"), api.get("/user/dashboard")])
+      .then(([plansRes, dashRes]) => {
+        const tracksData: ApiTrack[] = plansRes.data;
+        setTracks(tracksData);
+        const company = dashRes.data?.company;
+        if (company) {
+          const existingPlanIds: string[] = company.plans?.map((p: ApiPlan) => p.id) ?? [];
+          setCurrentPlanIds(existingPlanIds);
+          const prefilled: Record<string, string> = {};
+          for (const track of tracksData) {
+            const match = track.plans.find((p) => existingPlanIds.includes(p.id));
+            if (match) prefilled[track.id] = match.id;
+          }
+          setSelectedPlans(prefilled);
+          if (company.subscriptionType === "annually") setBillingCycle("annually");
+          else if (company.subscriptionType === "quarterly") setBillingCycle("quarterly");
+        }
+      })
+      .catch(() => toast.error("Failed to load plans"))
+      .finally(() => setLoadingTracks(false));
+  }, []);
+
+  const activeTrack = tracks[activeTrackIndex];
+
+  const togglePlan = (trackId: string, planId: string) => {
+    setSelectedPlans((prev) => {
+      if (prev[trackId] === planId) {
+        const next = { ...prev };
+        delete next[trackId];
+        return next;
+      }
+      return { ...prev, [trackId]: planId };
+    });
+  };
+
+  const planMap: Record<string, ApiPlan & { trackTitle: string }> = {};
+  for (const track of tracks) {
+    for (const plan of track.plans) planMap[plan.id] = { ...plan, trackTitle: track.title };
+  }
+
+  const selectedPlanIds = Object.values(selectedPlans);
+  const subtotal = selectedPlanIds.reduce((sum, id) => sum + (planMap[id]?.price ?? 0), 0);
+  const multiplier = BILLING_MULTIPLIERS[billingCycle];
+  const discountRate = BILLING_DISCOUNTS[billingCycle];
+  const periodTotal = subtotal * multiplier;
+  const bundleDiscount = selectedPlanIds.length >= 2 ? Math.round(periodTotal * 0.075) : 0;
+  const cycleDiscount = Math.round(periodTotal * discountRate);
+  const totalDiscount = bundleDiscount + cycleDiscount;
+  const finalAmount = periodTotal - totalDiscount;
+
+  const singlePlanPaystackId =
+    billingCycle === "monthly" && selectedPlanIds.length === 1
+      ? planMap[selectedPlanIds[0]]?.paystackMonthlyId
+      : undefined;
+
+  const paystackConfig = {
+    reference: paystackRef,
+    email: user?.email ?? "",
+    amount: finalAmount * 100,
+    publicKey: env.NEXT_PUBLIC_PAYSTACK_KEY ?? "",
+    currency: "NGN",
+    ...(singlePlanPaystackId ? { plan: singlePlanPaystackId } : {}),
+  };
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const initializePayment = usePaystackPayment(paystackConfig as any);
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const onPaymentSuccess = async (response: any) => {
+    setPending(true);
+    try {
+      await api.post("/payment/verify", {
+        reference: response.reference ?? paystackRef,
+        selectedPlans: selectedPlanIds,
+        amount: finalAmount,
+        discountAmount: totalDiscount,
+        billingCycle,
+      });
+      toast.success("Subscription renewed successfully!");
+      router.push("/dashboard");
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } catch (error: any) {
+      toast.error(error?.response?.data?.message ?? "Payment verification failed");
+    } finally {
+      setPending(false);
+    }
+  };
+
+  const onPaymentClose = () => {
+    setPaystackRef(generateRef());
+    toast.info("Payment cancelled. You can try again anytime.");
+  };
+
+  const handleRenew = () => {
+    if (selectedPlanIds.length === 0) {
+      toast.error("Please select at least one plan");
+      return;
+    }
+    setPending(true);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (initializePayment as any)({ onSuccess: onPaymentSuccess, onClose: onPaymentClose });
+    setPending(false);
+  };
+
+  if (loadingTracks) {
+    return (
+      <div style={{ display: "flex", justifyContent: "center", padding: "60px 0" }}>
+        <Loader text="Loading your plans..." />
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <div className="page-header">
+        <div>
+          <Link href="/billing" className="card-link" style={{ fontSize: 13 }}>← Back to billing</Link>
+          <h1 className="page-title" style={{ marginTop: 6 }}>Renew or change plan</h1>
+          <p className="page-sub">Your current plans are pre-selected. Adjust before paying.</p>
+        </div>
+      </div>
+
+      {/* Billing cycle */}
+      <div className="seg">
+        {BILLING_OPTIONS.map((opt) => (
+          <button
+            key={opt.value}
+            type="button"
+            className={`seg-chip${billingCycle === opt.value ? " active" : ""}`}
+            onClick={() => setBillingCycle(opt.value)}
+          >
+            {opt.label}
+            {opt.badge && <span className="tag tag-success">{opt.badge}</span>}
+          </button>
+        ))}
+      </div>
+
+      <div className="renew-grid">
+        {/* Plan selector */}
+        <div>
+          <div className="track-tabs">
+            {tracks.map((track, i) => (
+              <button
+                key={track.id}
+                type="button"
+                className={`track-tab${activeTrackIndex === i ? " active" : ""}`}
+                onClick={() => setActiveTrackIndex(i)}
+              >
+                {track.label}
+                {selectedPlans[track.id] && <span className="dot" />}
+              </button>
+            ))}
+          </div>
+
+          {activeTrack && (
+            <>
+              <p style={{ fontSize: 12.5, color: "var(--text-2)", marginBottom: 12 }}>
+                {activeTrack.title} — {activeTrack.subtitle}
+              </p>
+              <div className="plan-grid">
+                {activeTrack.plans.filter((p) => !p.isCustom).map((plan) => {
+                  const isSelected = selectedPlans[activeTrack.id] === plan.id;
+                  const displayPrice = plan.price * multiplier;
+                  const isCurrent = currentPlanIds.includes(plan.id);
+                  return (
+                    <div
+                      key={plan.id}
+                      className={`plan-card${isSelected ? " selected" : ""}`}
+                      onClick={() => togglePlan(activeTrack.id, plan.id)}
+                    >
+                      <div className="pc-head">
+                        <span className="pc-name">
+                          {plan.name}
+                          {isCurrent && <span className="tag tag-info">Current</span>}
+                          {plan.highlight && <span className="tag tag-warn">Popular</span>}
+                        </span>
+                        <span className="pc-check">{isSelected ? "✓" : ""}</span>
+                      </div>
+                      <div className="pc-for">{plan.forLabel}</div>
+                      <div className="pc-price">
+                        {naira(displayPrice)}
+                        <span className="per">/{PER_LABEL[billingCycle]}</span>
+                      </div>
+                      <ul className="pc-list">
+                        {plan.features.slice(0, 4).map((f) => (
+                          <li key={f}><span style={{ color: "var(--signal)" }}>✓</span>{f}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  );
+                })}
+
+                {activeTrack.plans.some((p) => p.isCustom) && (
+                  <div className="plan-card dashed">
+                    <div className="pc-name">Enterprise</div>
+                    <div className="pc-for">Custom pricing for large teams</div>
+                    <p style={{ fontSize: 13, color: "var(--text-2)", margin: "8px 0 12px" }}>
+                      Need something tailored? Let&apos;s talk.
+                    </p>
+                    <a href={`mailto:${CUSTOM_EMAIL}`} className="btn btn-ghost btn-sm btn-block">
+                      Contact sales
+                    </a>
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+
+        {/* Summary */}
+        <div className="card card-lg">
+          <div className="card-header">
+            <div>
+              <div className="card-title">Order summary</div>
+              <div className="card-sub">
+                {billingCycle === "monthly" ? "Billed monthly" : `Billed ${billingCycle}`}
+              </div>
+            </div>
+          </div>
+
+          {selectedPlanIds.length === 0 ? (
+            <p style={{ fontSize: 13, color: "var(--text-2)", padding: "12px 0" }}>
+              Select at least one plan to continue.
+            </p>
+          ) : (
+            <div style={{ marginBottom: 16 }}>
+              {selectedPlanIds.map((id) => (
+                <div className="sum-row" key={id}>
+                  <span>{planMap[id]?.trackTitle} · {planMap[id]?.name}</span>
+                  <b>{naira((planMap[id]?.price ?? 0) * multiplier)}</b>
+                </div>
+              ))}
+              {bundleDiscount > 0 && (
+                <div className="sum-row"><span>Bundle discount</span><b style={{ color: "var(--success)" }}>−{naira(bundleDiscount)}</b></div>
+              )}
+              {cycleDiscount > 0 && (
+                <div className="sum-row"><span>{billingCycle} discount</span><b style={{ color: "var(--success)" }}>−{naira(cycleDiscount)}</b></div>
+              )}
+              <div className="sum-row total"><span>Total</span><span>{naira(finalAmount)}</span></div>
+            </div>
+          )}
+
+          <button
+            type="button"
+            className="btn btn-primary btn-lg btn-block"
+            onClick={handleRenew}
+            disabled={pending || selectedPlanIds.length === 0}
+          >
+            {pending ? "Processing..." : `Pay ${naira(finalAmount)} & renew`}
+          </button>
+          <p style={{ fontSize: 11.5, color: "var(--text-3)", textAlign: "center", marginTop: 10 }}>
+            🔒 Secured by Paystack · invoice emailed on payment
+          </p>
+        </div>
+      </div>
+    </>
+  );
+}

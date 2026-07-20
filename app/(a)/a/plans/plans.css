@@ -1,0 +1,102 @@
+/* Admin Plans — card grid from design-reference/admin-plans.html.
+   Scoped `.staxis-app`. NOTE: classes are namespaced `aplan-*` on purpose —
+   `.plan-card` / `.plan-grid` are already taken by the client renew selector
+   (app/(user)/billing/renew/renew.css) and would collide. */
+.staxis-app .aplan-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+.staxis-app .aplan-card {
+  background: var(--bg-card);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  position: relative;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.staxis-app .aplan-card:hover {
+  border-color: var(--line-strong);
+  box-shadow: var(--shadow-sm);
+}
+.staxis-app .aplan-card.featured {
+  border-color: var(--signal);
+  background: linear-gradient(0deg, var(--signal-tint) 0%, var(--bg-card) 40%);
+}
+.staxis-app .aplan-card.inactive {
+  opacity: 0.6;
+}
+.staxis-app .aplan-badge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 3px 8px;
+  font-family: var(--f-mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  background: var(--signal);
+  color: var(--bone);
+  border-radius: var(--r-pill);
+  font-weight: 500;
+}
+.staxis-app .aplan-header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.staxis-app .aplan-track {
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-2);
+  font-weight: 500;
+}
+.staxis-app .aplan-name {
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  line-height: 1.1;
+}
+.staxis-app .aplan-price {
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+.staxis-app .aplan-price .unit {
+  font-size: 13px;
+  color: var(--text-2);
+  font-weight: 400;
+}
+.staxis-app .aplan-stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+.staxis-app .aplan-stat .k {
+  font-size: 11px;
+  color: var(--text-2);
+  margin-bottom: 2px;
+}
+.staxis-app .aplan-stat .v {
+  font-family: var(--f-mono);
+  font-weight: 600;
+  font-size: 14px;
+}
+.staxis-app .aplan-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+}
+.staxis-app .aplan-actions .btn {
+  flex: 1;
+}

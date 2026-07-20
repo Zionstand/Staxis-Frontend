@@ -2,42 +2,32 @@
 
 import React, { useEffect, useState } from "react";
 import { useAdminPositionGuard } from "@/hooks/use-admin-position-guard";
-import { PageHeader } from "@/components/PageHeader";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Badge } from "@/components/ui/badge";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import { IconPencil, IconExternalLink, IconCheck } from "@tabler/icons-react";
 import api from "@/lib/api";
 import { Loader } from "@/components/Loader";
 import { toast } from "sonner";
 import type { SeoData } from "@/lib/seo";
 
-// ── Known pages ───────────────────────────────────────────────────────────────
-// Add new routes here as the site grows.
+// Every public page that actually calls fetchSeo(slug). Keep in sync when new
+// marketing routes are added — a slug listed here that no page reads is a
+// control that does nothing.
 const KNOWN_PAGES: { slug: string; pageLabel: string; path: string }[] = [
-  { slug: "home", pageLabel: "Home Page", path: "/" },
-  { slug: "privacy", pageLabel: "Privacy Policy", path: "/privacy" },
-  { slug: "terms", pageLabel: "Terms of Service", path: "/terms" },
+  { slug: "home", pageLabel: "Home page", path: "/" },
+  { slug: "about", pageLabel: "About", path: "/about" },
+  { slug: "contact", pageLabel: "Contact", path: "/contact" },
+  { slug: "on-demand", pageLabel: "On-demand catalog", path: "/on-demand" },
+  { slug: "solution-business-it", pageLabel: "Solution · Business IT", path: "/solutions/business-it" },
+  { slug: "solution-digital-systems", pageLabel: "Solution · Digital Systems", path: "/solutions/digital-systems" },
+  { slug: "solution-data-analytics", pageLabel: "Solution · Data & Analytics", path: "/solutions/data-analytics" },
+  { slug: "solution-ai-operations", pageLabel: "Solution · AI Operations", path: "/solutions/ai-operations" },
+  { slug: "case-studies", pageLabel: "Client stories", path: "/case-studies" },
+  { slug: "careers", pageLabel: "Careers", path: "/careers" },
+  { slug: "privacy", pageLabel: "Privacy policy", path: "/privacy" },
+  { slug: "terms", pageLabel: "Terms of service", path: "/terms" },
+  { slug: "sla", pageLabel: "SLA agreement", path: "/sla" },
+  { slug: "ndpr", pageLabel: "NDPR compliance", path: "/ndpr" },
 ];
 
-const blankForm = (slug: string, pageLabel: string) => ({
+const blankForm = (pageLabel: string) => ({
   pageLabel,
   title: "",
   description: "",
@@ -55,14 +45,10 @@ export default function AdminSeoPage() {
   useAdminPositionGuard(["SUPER_ADMIN", "ADMIN"]);
   const [records, setRecords] = useState<Record<string, SeoRecord>>({});
   const [loading, setLoading] = useState(true);
-
-  // Dialog state
-  const [dialog, setDialog] = useState<{
-    open: boolean;
-    slug: string;
-    pageLabel: string;
-  }>({ open: false, slug: "", pageLabel: "" });
-  const [form, setForm] = useState(blankForm("", ""));
+  const [dialog, setDialog] = useState<{ open: boolean; slug: string; pageLabel: string }>({
+    open: false, slug: "", pageLabel: "",
+  });
+  const [form, setForm] = useState(blankForm(""));
   const [saving, setSaving] = useState(false);
 
   const fetchAll = async () => {
@@ -79,9 +65,7 @@ export default function AdminSeoPage() {
     }
   };
 
-  useEffect(() => {
-    fetchAll();
-  }, []);
+  useEffect(() => { fetchAll(); }, []);
 
   const openEdit = (slug: string, pageLabel: string) => {
     const existing = records[slug];
@@ -104,10 +88,7 @@ export default function AdminSeoPage() {
     try {
       await api.patch(`/admin/seo/${dialog.slug}`, {
         ...form,
-        keywords: form.keywords
-          .split(",")
-          .map((k) => k.trim())
-          .filter(Boolean),
+        keywords: form.keywords.split(",").map((k) => k.trim()).filter(Boolean),
         ogTitle: form.ogTitle || undefined,
         ogDescription: form.ogDescription || undefined,
         ogImage: form.ogImage || undefined,
@@ -115,6 +96,7 @@ export default function AdminSeoPage() {
       toast.success("SEO settings saved");
       setDialog((p) => ({ ...p, open: false }));
       fetchAll();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (e: any) {
       toast.error(e?.response?.data?.message ?? "Failed to save");
     } finally {
@@ -122,252 +104,166 @@ export default function AdminSeoPage() {
     }
   };
 
+  const configured = KNOWN_PAGES.filter((p) => records[p.slug]?.title).length;
+  const noIndexed = KNOWN_PAGES.filter((p) => records[p.slug]?.noIndex).length;
+
   return (
-    <div className="space-y-4">
-      <PageHeader
-        title="SEO Management"
-        description="Control meta tags, Open Graph, and Twitter cards for each public page"
-        back
-      />
-
-      {loading ? (
-        <div className="flex items-center justify-center h-40">
-          <Loader text="Loading SEO settings..." />
+    <>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">SEO</h1>
+          <p className="page-sub">Meta tags, Open Graph, and Twitter cards for each public page</p>
         </div>
-      ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {KNOWN_PAGES.map(({ slug, pageLabel, path }) => {
-            const rec = records[slug];
-            const hasData = !!rec?.title;
-            return (
-              <Card key={slug}>
-                <CardHeader className="pb-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <CardTitle className="text-base">{pageLabel}</CardTitle>
-                        {hasData ? (
-                          <Badge className="bg-green-100 text-green-700 border-none text-[10px] flex items-center gap-0.5">
-                            <IconCheck className="size-3" /> Configured
-                          </Badge>
-                        ) : (
-                          <Badge className="bg-amber-100 text-amber-700 border-none text-[10px]">
-                            Using defaults
-                          </Badge>
-                        )}
-                      </div>
-                      <CardDescription className="mt-1 font-mono text-xs">
-                        {path}
-                      </CardDescription>
-                    </div>
-                    <div className="flex gap-1 shrink-0">
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        asChild
-                      >
-                        <a href={path} target="_blank" rel="noopener noreferrer">
-                          <IconExternalLink className="size-4" />
-                        </a>
-                      </Button>
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        onClick={() => openEdit(slug, pageLabel)}
-                      >
-                        <IconPencil className="size-4" />
-                      </Button>
-                    </div>
-                  </div>
-                </CardHeader>
-                {hasData && (
-                  <CardContent className="pt-0 space-y-1.5">
-                    <p className="text-xs font-medium text-foreground line-clamp-1">
-                      {rec!.title}
-                    </p>
-                    <p className="text-xs text-muted-foreground line-clamp-2">
-                      {rec!.description}
-                    </p>
-                    {rec!.keywords && rec!.keywords.length > 0 && (
-                      <div className="flex flex-wrap gap-1 pt-1">
-                        {rec!.keywords.slice(0, 4).map((k) => (
-                          <span
-                            key={k}
-                            className="text-[10px] bg-muted px-1.5 py-0.5 rounded"
-                          >
-                            {k}
-                          </span>
-                        ))}
-                        {rec!.keywords.length > 4 && (
-                          <span className="text-[10px] text-muted-foreground">
-                            +{rec!.keywords.length - 4} more
-                          </span>
-                        )}
-                      </div>
-                    )}
-                    {rec!.noIndex && (
-                      <Badge className="bg-red-100 text-red-700 border-none text-[10px]">
-                        noindex
-                      </Badge>
-                    )}
-                  </CardContent>
-                )}
-              </Card>
-            );
-          })}
+      </div>
+
+      <div className="metrics four">
+        <div className="metric">
+          <div className="metric-head"><span className="metric-label">Public Pages</span></div>
+          <div className="metric-value">{KNOWN_PAGES.length}</div>
+          <div className="metric-foot">Managed here</div>
         </div>
-      )}
+        <div className="metric">
+          <div className="metric-head"><span className="metric-label">Configured</span></div>
+          <div className="metric-value" style={{ color: "var(--success)" }}>{configured}</div>
+          <div className="metric-foot">Have a custom title</div>
+        </div>
+        <div className="metric">
+          <div className="metric-head"><span className="metric-label">Using Fallback</span></div>
+          <div className="metric-value">{KNOWN_PAGES.length - configured}</div>
+          <div className="metric-foot">Default metadata</div>
+        </div>
+        <div className="metric">
+          <div className="metric-head"><span className="metric-label">No-index</span></div>
+          <div className="metric-value" style={{ color: noIndexed ? "var(--warn)" : undefined }}>{noIndexed}</div>
+          <div className="metric-foot">Hidden from search</div>
+        </div>
+      </div>
 
-      {/* ── Edit Dialog ──────────────────────────────────────────────────────── */}
-      <Dialog
-        open={dialog.open}
-        onOpenChange={(o) => !o && setDialog((p) => ({ ...p, open: false }))}
-      >
-        <DialogContent className="max-w-xl max-h-[90vh] flex flex-col">
-          <DialogHeader>
-            <DialogTitle>Edit SEO — {dialog.pageLabel}</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 py-2 overflow-y-auto flex-1 pr-1">
-            <Field label="Page Title">
-              <Input
-                value={form.title}
-                onChange={(e) =>
-                  setForm((p) => ({ ...p, title: e.target.value }))
-                }
-                placeholder="Staxis | Zionstand Digital Technologies"
-              />
-              <p className="text-xs text-muted-foreground mt-1">
-                {form.title.length}/60 characters recommended
-              </p>
-            </Field>
-
-            <Field label="Meta Description">
-              <Textarea
-                rows={3}
-                value={form.description}
-                onChange={(e) =>
-                  setForm((p) => ({ ...p, description: e.target.value }))
-                }
-                placeholder="A short description of the page shown in search results…"
-              />
-              <p className="text-xs text-muted-foreground mt-1">
-                {form.description.length}/160 characters recommended
-              </p>
-            </Field>
-
-            <Field label="Keywords (comma-separated)">
-              <Input
-                value={form.keywords}
-                onChange={(e) =>
-                  setForm((p) => ({ ...p, keywords: e.target.value }))
-                }
-                placeholder="managed IT, website care, digital support, Nigeria"
-              />
-            </Field>
-
-            <div className="border-t pt-4 space-y-4">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                Open Graph / Social Preview
-              </p>
-              <Field label="OG Title (defaults to Page Title if blank)">
-                <Input
-                  value={form.ogTitle}
-                  onChange={(e) =>
-                    setForm((p) => ({ ...p, ogTitle: e.target.value }))
-                  }
-                  placeholder={form.title || "Same as Page Title"}
-                />
-              </Field>
-              <Field label="OG Description (defaults to Meta Description if blank)">
-                <Textarea
-                  rows={2}
-                  value={form.ogDescription}
-                  onChange={(e) =>
-                    setForm((p) => ({ ...p, ogDescription: e.target.value }))
-                  }
-                  placeholder={form.description || "Same as Meta Description"}
-                />
-              </Field>
-              <Field label="OG Image URL">
-                <Input
-                  value={form.ogImage}
-                  onChange={(e) =>
-                    setForm((p) => ({ ...p, ogImage: e.target.value }))
-                  }
-                  placeholder="https://staxis.zionstand.com/assets/og-image.png"
-                />
-                <p className="text-xs text-muted-foreground mt-1">
-                  Recommended: 1200×630px
-                </p>
-              </Field>
-              <Field label="Twitter Card Type">
-                <div className="flex gap-3">
-                  {["summary", "summary_large_image"].map((v) => (
-                    <button
-                      key={v}
-                      type="button"
-                      onClick={() =>
-                        setForm((p) => ({ ...p, twitterCard: v }))
-                      }
-                      className={`flex-1 text-xs border rounded-lg px-3 py-2 transition-colors ${
-                        form.twitterCard === v
-                          ? "border-primary bg-primary/10 text-primary font-semibold"
-                          : "border-border text-muted-foreground hover:border-primary/50"
-                      }`}
-                    >
-                      {v === "summary" ? "Summary (small image)" : "Summary Large Image"}
-                    </button>
-                  ))}
-                </div>
-              </Field>
-            </div>
-
-            <div className="flex items-center gap-2 pt-2">
-              <Checkbox
-                id="noIndex"
-                checked={form.noIndex}
-                onCheckedChange={(v) =>
-                  setForm((p) => ({ ...p, noIndex: !!v }))
-                }
-              />
-              <Label htmlFor="noIndex" className="text-sm flex flex-col">
-                <span className="font-medium">
-                  Exclude from search engines (noindex)
-                </span>
-                <span className="text-xs text-muted-foreground font-normal">
-                  Tells crawlers not to index this page
-                </span>
-              </Label>
+      <div className="table-wrap" style={{ marginTop: 24 }}>
+        <div className="table-toolbar">
+          <div>
+            <div style={{ fontSize: 15, fontWeight: 600 }}>Public pages</div>
+            <div style={{ fontSize: 12.5, color: "var(--text-2)", marginTop: 2 }}>
+              Pages without a custom title fall back to their built-in metadata
             </div>
           </div>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setDialog((p) => ({ ...p, open: false }))}
-            >
-              Cancel
-            </Button>
-            <Button onClick={save} disabled={saving}>
-              {saving ? <Loader text="Saving..." /> : "Save SEO"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
+        </div>
+
+        {loading ? (
+          <div style={{ display: "flex", justifyContent: "center", padding: "48px 0" }}>
+            <Loader text="Loading SEO settings..." />
+          </div>
+        ) : (
+          <table>
+            <thead>
+              <tr>
+                <th>Page</th><th>Title</th><th>Status</th>
+                <th style={{ textAlign: "right" }}>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {KNOWN_PAGES.map((page) => {
+                const rec = records[page.slug];
+                return (
+                  <tr key={page.slug}>
+                    <td>
+                      <div className="td-primary">{page.pageLabel}</div>
+                      <div className="td-sub td-mono">{page.path}</div>
+                    </td>
+                    <td>
+                      {rec?.title ? (
+                        <span style={{ fontSize: 13 }}>{rec.title}</span>
+                      ) : (
+                        <span style={{ fontSize: 13, color: "var(--text-3)" }}>Using fallback</span>
+                      )}
+                    </td>
+                    <td>
+                      <span style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                        <span className={`tag ${rec?.title ? "tag-success" : "tag-neutral"}`}>
+                          {rec?.title ? "Configured" : "Default"}
+                        </span>
+                        {rec?.noIndex && <span className="tag tag-warn">No-index</span>}
+                      </span>
+                    </td>
+                    <td className="td-actions">
+                      <a href={page.path} target="_blank" rel="noopener noreferrer" className="btn btn-ghost btn-sm">
+                        Visit
+                      </a>
+                      <button className="btn btn-ghost btn-sm" type="button" onClick={() => openEdit(page.slug, page.pageLabel)}>
+                        Edit
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </div>
+
+      {/* Edit modal */}
+      <div
+        className={`modal-backdrop${dialog.open ? " open" : ""}`}
+        onClick={(e) => { if (e.target === e.currentTarget && !saving) setDialog((p) => ({ ...p, open: false })); }}
+      >
+        <div className="modal" role="dialog" aria-modal="true">
+          <div className="modal-header">
+            <div className="modal-title">SEO · {dialog.pageLabel}</div>
+            <button className="icon-btn modal-close" type="button" onClick={() => setDialog((p) => ({ ...p, open: false }))} aria-label="Close">
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+            </button>
+          </div>
+          <div className="modal-body">
+            <div className="form-group">
+              <label className="form-label">Meta title</label>
+              <input className="form-input" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} placeholder="Page title shown in search results" />
+            </div>
+            <div className="form-group">
+              <label className="form-label">Meta description</label>
+              <textarea className="form-textarea" value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="A short summary shown under the title in search results" />
+            </div>
+            <div className="form-group">
+              <label className="form-label">Keywords</label>
+              <input className="form-input" value={form.keywords} onChange={(e) => setForm({ ...form, keywords: e.target.value })} placeholder="managed IT, Lagos, support" />
+              <div className="form-hint">Comma-separated.</div>
+            </div>
+            <div className="form-group">
+              <label className="form-label">Open Graph title</label>
+              <input className="form-input" value={form.ogTitle} onChange={(e) => setForm({ ...form, ogTitle: e.target.value })} placeholder="Falls back to the meta title" />
+            </div>
+            <div className="form-group">
+              <label className="form-label">Open Graph description</label>
+              <textarea className="form-textarea" value={form.ogDescription} onChange={(e) => setForm({ ...form, ogDescription: e.target.value })} placeholder="Falls back to the meta description" />
+            </div>
+            <div className="form-group">
+              <label className="form-label">Open Graph image URL</label>
+              <input className="form-input" value={form.ogImage} onChange={(e) => setForm({ ...form, ogImage: e.target.value })} placeholder="https://…/og-image.png" />
+            </div>
+            <div className="form-group">
+              <label className="form-label">Twitter card</label>
+              <select className="form-select" value={form.twitterCard} onChange={(e) => setForm({ ...form, twitterCard: e.target.value })}>
+                <option value="summary_large_image">summary_large_image</option>
+                <option value="summary">summary</option>
+              </select>
+            </div>
+            <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, cursor: "pointer" }}>
+              <input
+                type="checkbox"
+                checked={form.noIndex}
+                onChange={(e) => setForm({ ...form, noIndex: e.target.checked })}
+                style={{ width: 16, height: 16, accentColor: "var(--signal)" }}
+              />
+              Hide this page from search engines (no-index)
+            </label>
+          </div>
+          <div className="modal-foot">
+            <button className="btn btn-ghost" type="button" onClick={() => setDialog((p) => ({ ...p, open: false }))}>Cancel</button>
+            <button className="btn btn-primary" type="button" onClick={save} disabled={saving}>
+              {saving ? "Saving…" : "Save SEO settings"}
+            </button>
+          </div>
+        </div>
+      </div>
+    </>
   );
 }
-
-const Field = ({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) => (
-  <div className="space-y-1.5">
-    <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-      {label}
-    </Label>
-    {children}
-  </div>
-);

@@ -1,0 +1,84 @@
+/* Support page hero + contact options (was inline <style> in
+   design-reference/client-support.html). Scoped under `.staxis-app`. */
+.staxis-app .support-hero {
+  background: linear-gradient(135deg, var(--signal-tint) 0%, var(--bone-2) 100%);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: 32px;
+  margin-bottom: 24px;
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 32px;
+  align-items: center;
+}
+@media (max-width: 800px) {
+  .staxis-app .support-hero {
+    grid-template-columns: 1fr;
+  }
+}
+.staxis-app .support-hero h2 {
+  font-family: var(--f-display);
+  font-size: 28px;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  margin-bottom: 8px;
+  font-variation-settings: "opsz" 144;
+}
+.staxis-app .support-hero h2 .accent {
+  font-style: italic;
+  color: var(--signal);
+  font-weight: 400;
+}
+.staxis-app .support-hero p {
+  color: var(--text-2);
+  font-size: 14px;
+  margin-bottom: 20px;
+  max-width: 440px;
+  line-height: 1.55;
+}
+.staxis-app .contact-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.staxis-app .contact-opt {
+  padding: 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+}
+.staxis-app a.contact-opt:hover {
+  border-color: var(--signal);
+}
+.staxis-app .contact-opt-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-sm);
+  background: var(--signal-tint);
+  color: var(--signal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.staxis-app .contact-opt-icon svg {
+  width: 16px;
+  height: 16px;
+}
+.staxis-app .contact-opt-body {
+  flex: 1;
+}
+.staxis-app .contact-opt-name {
+  font-weight: 600;
+  font-size: 13px;
+}
+.staxis-app .contact-opt-sub {
+  font-size: 12px;
+  color: var(--text-2);
+  margin-top: 2px;
+}

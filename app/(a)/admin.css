@@ -1,0 +1,154 @@
+/* Shared admin-area utilities, scoped `.staxis-app`.
+   Imported once by app/(a)/layout.tsx so every admin page can use them. */
+
+/* Two-column detail layout (thread/content + sidebar) used by
+   /a/tickets/[id] and /a/subscribers/[id]. */
+.staxis-app .detail-grid {
+  display: grid;
+  grid-template-columns: 1.7fr 1fr;
+  gap: 24px;
+  align-items: start;
+}
+@media (max-width: 1000px) {
+  .staxis-app .detail-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── Legacy shadcn skin ──────────────────────────────────────────────────────
+   Some admin surfaces still render shadcn primitives — most notably the deep
+   plans editor (`/a/plans/manage`, ~1750 lines of @dnd-kit + feature matrix)
+   and the TipTap toolbars in the blog/broadcast composers.
+
+   Rather than rewrite that intricate, untestable JSX, we remap shadcn's design
+   tokens to the STAXIS palette inside `.staxis-app`. shadcn is entirely
+   CSS-variable driven, so this re-skins every one of its components (buttons,
+   cards, inputs, badges, dialogs, popovers) with ZERO changes to logic or
+   markup — no risk of breaking drag-and-drop or the matrix editor.
+
+   If a surface is later rewritten in native `.staxis-app` markup, it simply
+   stops depending on these. */
+.staxis-app {
+  --radius: 12px;
+
+  --background: var(--bg-app);
+  --foreground: var(--text);
+  --card: var(--bg-card);
+  --card-foreground: var(--text);
+  --popover: var(--bg-card);
+  --popover-foreground: var(--text);
+
+  --primary: var(--signal);
+  --primary-foreground: var(--bone);
+  --secondary: var(--bone-2);
+  --secondary-foreground: var(--text);
+
+  --muted: var(--bone-2);
+  --muted-foreground: var(--text-2);
+  --accent: var(--bone-2);
+  --accent-foreground: var(--text);
+
+  --destructive: var(--signal);
+  --border: var(--line-strong);
+  --input: var(--line-strong);
+  --ring: var(--signal);
+}
+
+/* shadcn cards inside the admin scope pick up the app's softer elevation */
+.staxis-app [data-slot="card"] {
+  box-shadow: var(--shadow-sm);
+}
+
+/* Form helpers not present in staxis-app.css (mirrors the ones the client
+   settings page defines for the (user) area — each route group loads its own). */
+.staxis-app .form-error {
+  font-size: 11.5px;
+  color: var(--signal);
+  margin-top: 5px;
+}
+.staxis-app .input-wrap {
+  position: relative;
+}
+.staxis-app .input-toggle {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  color: var(--text-3);
+  display: flex;
+  padding: 4px;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.staxis-app .input-toggle:hover {
+  color: var(--text);
+}
+.staxis-app .form-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 560px) {
+  .staxis-app .form-row-2 {
+    grid-template-columns: 1fr;
+  }
+}
+.staxis-app .pw-strength {
+  margin-top: 12px;
+}
+.staxis-app .pw-bar {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--ash);
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+.staxis-app .pw-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--signal);
+  transition: width 0.25s ease;
+}
+.staxis-app .pw-label {
+  font-size: 12.5px;
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+.staxis-app .pw-reqs {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.staxis-app .pw-reqs li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--text-2);
+}
+.staxis-app .pw-reqs li.met {
+  color: var(--success);
+}
+
+/* Key/value rows inside sidebar cards */
+.staxis-app .kv-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+.staxis-app .kv-row:last-child {
+  margin-bottom: 0;
+}
+.staxis-app .kv-row .k {
+  color: var(--text-2);
+  flex-shrink: 0;
+}
+.staxis-app .kv-row .v {
+  font-weight: 500;
+  text-align: right;
+  word-break: break-word;
+}

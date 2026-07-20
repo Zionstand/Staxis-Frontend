@@ -1,34 +1,49 @@
 "use client";
 
-import { PageHeader } from "@/components/PageHeader";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useState } from "react";
 import { ProfileForm } from "./_components/ProfileForm";
 import { CompanyForm } from "./_components/CompanyForm";
 import { PasswordForm } from "./_components/PasswordForm";
+import "./settings.css";
+
+type Tab = "profile" | "company" | "security";
+
+const TABS: { id: Tab; label: string }[] = [
+  { id: "profile", label: "Personal Profile" },
+  { id: "company", label: "Company Details" },
+  { id: "security", label: "Security" },
+];
 
 export default function SettingsPage() {
+  const [tab, setTab] = useState<Tab>("profile");
+
   return (
-    <div>
-      <PageHeader back title="Settings" />
-      <Tabs defaultValue="profile" className="mt-4 w-full">
-        <TabsList className="w-full">
-          <TabsTrigger value="profile">Personal Profile</TabsTrigger>
-          <TabsTrigger value="company">Company Details</TabsTrigger>
-          <TabsTrigger value="security">Security</TabsTrigger>
-        </TabsList>
+    <>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Settings</h1>
+          <p className="page-sub">Manage your profile, company details, and security</p>
+        </div>
+      </div>
 
-        <TabsContent value="profile" className="mt-4">
-          <ProfileForm />
-        </TabsContent>
+      <div className="settings-tabs">
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            className={`settings-tab${tab === t.id ? " active" : ""}`}
+            onClick={() => setTab(t.id)}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
 
-        <TabsContent value="company" className="mt-4">
-          <CompanyForm />
-        </TabsContent>
-
-        <TabsContent value="security" className="mt-4">
-          <PasswordForm />
-        </TabsContent>
-      </Tabs>
-    </div>
+      <div style={{ maxWidth: 640 }}>
+        {tab === "profile" && <ProfileForm />}
+        {tab === "company" && <CompanyForm />}
+        {tab === "security" && <PasswordForm />}
+      </div>
+    </>
   );
 }
