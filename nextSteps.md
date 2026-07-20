@@ -308,17 +308,76 @@ the app carries a `src/global.css` with CSS variables.
 4. Decide dark mode: the app still follows `useColorScheme`, but DESIGN.md's two-surface rule
    says the app surface is **light throughout**. Left as-is — that's a design call.
 
-## ⬜ DELIBERATELY LEFT ON THE OLD DESIGN
-Never part of the redesign scope (no mockups) — listed so nothing is a surprise:
+## DONE — everything else brought onto the design system (2026-07-20)
 
-| Page(s) | Why |
+Founder's rule, applied everywhere: **no mockup → follow the design-reference HTML**
+(forms, layout, colours). Type-clean throughout.
+
+### Auth sub-flows — rebuilt
+New shared **`components/auth/StaxisAuthShell.tsx`** renders the `login.html` split screen
+(form side + the dark marketing panel with the stats strip). Every auth screen now uses it:
+- `/forgot-password` → `StaxisForgotPasswordForm` (Turnstile + `/auth/forgot-password` preserved)
+- `/verify-code` → `StaxisVerifyCodeForm` (mono OTP field, resend countdown preserved)
+- `/new-password` → `StaxisNewPasswordForm` (show/hide + live `.pw-*` strength meter)
+- `/new-password/success` → confirmation panel + continue-to-sign-in
+- `/auth/google/complete` → brand-marked splash so the redirect doesn't flash off-brand
+
+`app/(auth)/layout.tsx` no longer wraps anything — all auth screens are full-bleed, so the
+centred container **and `PageGradient` are gone for good**.
+
+### Onboarding — rebuilt
+`/onboarding` now has a STAXIS shell: own top bar, eyebrow → Fraunces title with the italic
+accent, and a real 3-step stepper (done ✓ / active / to-do) in `onboarding.css`. Its layout
+no longer pulls in the old site Header/Footer — it's a focused full-screen flow. The three step
+forms keep all their logic and now inherit the STAXIS palette (below).
+
+### `(root)` pages — new shell
+`app/(root)/layout.tsx` now renders the **STAXIS PromoBar + Nav + Footer** inside
+`.staxis-marketing` with the design-system fonts, so `/blog`, `/blog/[slug]`, `/audit`,
+`/privacy`, `/terms` no longer jump to a different-looking site.
+
+### 🔑 shadcn tokens ARE the STAXIS palette
+`app/globals.css` `:root` now maps every shadcn token (`--background`, `--card`, `--primary`,
+`--border`, `--muted`, `--sidebar*`, `--radius: 12px`…) to the STAXIS hex values. shadcn is
+entirely variable-driven, so **every remaining shadcn surface renders in cream/ink/signal red
+with zero component changes** — the onboarding step forms, the plans editor, and the bodies of
+blog/privacy/terms/audit. One source of truth; the duplicate block in `(a)/admin.css` was removed.
+
+### Dead code removed (verified 0 imports)
+`components/Header.tsx`, `components/Footer.tsx`, and `(auth)/_components/{AuthContainer,
+ForgotPasswordForm, VerifyCodeForm, NewPasswordForm, PageGradient}.tsx`.
+**No bare `#` links remain anywhere in `app/` or `components/`.**
+
+## DONE — public `(root)` page bodies (2026-07-20)
+
+The frames were already swapped; these were still generic grey inside. **Important gotcha
+learned:** the global shadcn token map does NOT reach hardcoded Tailwind palette classes
+(`text-slate-600`, `bg-slate-50`…) — only semantic ones (`bg-primary`, `text-muted-foreground`).
+Those three pages had 19 / 38 / 26 hardcoded colour classes respectively.
+
+- **`/audit`** — the public lead funnel every "Book free audit" CTA points at — fully rebuilt in
+  the marketing system with a new scoped `app/(root)/audit/audit.css`. All four steps: intro
+  (eyebrow → Fraunces headline → mono meta pills), questions (thin signal progress bar, mono
+  counter, selectable option cards with the tick marker), lead capture, and results (huge Fraunces
+  score with ember `%`, coloured band chip, per-track bars tinted by band, recommendation rows,
+  dark CTA card). **Every API call, the scoring, the localStorage plan pre-fill and the Make.com
+  webhook are untouched.**
+- **`/privacy`** and **`/terms`** — converted to the shared `.legal-body` prose treatment already
+  used by `/sla` and `/ndpr`, so all four legal pages now read identically. Styling was isolated in
+  four helper components + the hero, so **not a word of the legal copy changed**. Added `.subhead`,
+  `.callout` and `.contact-box` to `company.css` for their inline patterns, and removed the
+  Tailwind `list-disc` classes that would have double-bulleted against `.legal-body`'s red markers.
+- `(root)/layout.tsx` now also imports `company.css` so `.legal-body`/`.about-page` resolve there.
+- `/blog` + `/blog/[slug]` needed nothing — 0 hardcoded colours; they inherit cleanly.
+
+**All five public `(root)` pages are now at 0 hardcoded colour classes.**
+
+## ⬜ Still open
+| Item | Status |
 |---|---|
-| `/forgot-password`, `/verify-code`, `/new-password`, `/new-password/success` | Auth sub-flows; use the old `(auth)/_components/*` + `PageGradient`. MISSING-DESIGNS Tier 4. |
-| `/auth/google/complete` | Invisible loader/redirect — MISSING-DESIGNS explicitly says no design needed. |
-| `/onboarding` | The 4-step post-signup flow (profile → company → plan → summary). MISSING-DESIGNS Tier 1. |
-| `/blog`, `/blog/[slug]`, `/audit`, `/privacy`, `/terms` | Sit in the `(root)` group, which still uses the **OLD `components/Header` + `components/Footer`**, not the new marketing shell. |
-| `/analytics` | Intentionally disabled ("Soon" in nav) — founder decision. |
-| `/a/plans/manage` | shadcn markup kept on purpose (too risky to rewrite untested); re-skinned to STAXIS colours via the token map in `app/(a)/admin.css`, so it *looks* right. |
+| `/analytics` | Intentionally disabled ("Soon") — founder decision, leave. |
+| `/a/plans/manage` | Renders in STAXIS colours via the global token map, but the **markup is still shadcn cards** (1750 lines: @dnd-kit for tracks AND plans, feature matrix, bundle combobox). Admin-only, behind `useAuthGuard` + `useAdminPositionGuard(["SUPER_ADMIN","ADMIN"])`, so no customer ever sees it. A native `.staxis-app` rewrite is the last cosmetic job in the web app. |
+| Mobile screens | Theme + primitives + fonts are in place; `src/app/(auth)` and `src/app/(tabs)` still use the Expo starter look. |
 Then: **admin dashboards** (flip `(a)/layout.tsx` to `StaxisShell variant="admin"` + admin nav;
 build admin-dashboard/plans/subscribers/tickets + detail pages), then the **parked marketing
 pages** (careers/case-studies/sla/ndpr), then the **mobile port**.

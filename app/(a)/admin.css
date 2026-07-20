@@ -15,44 +15,10 @@
   }
 }
 
-/* ── Legacy shadcn skin ──────────────────────────────────────────────────────
-   Some admin surfaces still render shadcn primitives — most notably the deep
-   plans editor (`/a/plans/manage`, ~1750 lines of @dnd-kit + feature matrix)
-   and the TipTap toolbars in the blog/broadcast composers.
-
-   Rather than rewrite that intricate, untestable JSX, we remap shadcn's design
-   tokens to the STAXIS palette inside `.staxis-app`. shadcn is entirely
-   CSS-variable driven, so this re-skins every one of its components (buttons,
-   cards, inputs, badges, dialogs, popovers) with ZERO changes to logic or
-   markup — no risk of breaking drag-and-drop or the matrix editor.
-
-   If a surface is later rewritten in native `.staxis-app` markup, it simply
-   stops depending on these. */
-.staxis-app {
-  --radius: 12px;
-
-  --background: var(--bg-app);
-  --foreground: var(--text);
-  --card: var(--bg-card);
-  --card-foreground: var(--text);
-  --popover: var(--bg-card);
-  --popover-foreground: var(--text);
-
-  --primary: var(--signal);
-  --primary-foreground: var(--bone);
-  --secondary: var(--bone-2);
-  --secondary-foreground: var(--text);
-
-  --muted: var(--bone-2);
-  --muted-foreground: var(--text-2);
-  --accent: var(--bone-2);
-  --accent-foreground: var(--text);
-
-  --destructive: var(--signal);
-  --border: var(--line-strong);
-  --input: var(--line-strong);
-  --ring: var(--signal);
-}
+/* NOTE: shadcn's design tokens are mapped to the STAXIS palette globally in
+   app/globals.css `:root`, so any leftover shadcn primitive (the plans editor,
+   the TipTap toolbars) already renders in cream/ink/signal red. Don't
+   re-declare those tokens here — one source of truth. */
 
 /* shadcn cards inside the admin scope pick up the app's softer elevation */
 .staxis-app [data-slot="card"] {

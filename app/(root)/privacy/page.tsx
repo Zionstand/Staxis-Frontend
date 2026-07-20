@@ -12,6 +12,9 @@ export async function generateMetadata(): Promise<Metadata> {
   return buildMetadata(seo, FALLBACK);
 }
 
+// Styling lives entirely in these helpers + the hero, so the legal copy below
+// is untouched. `.legal-body` is the shared prose treatment from
+// app/(marketing)/(company)/company.css, also used by /sla and /ndpr.
 const Section = ({
   number,
   title,
@@ -21,65 +24,60 @@ const Section = ({
   title: string;
   children: React.ReactNode;
 }) => (
-  <section className="mb-10">
-    <h2 className="text-xl font-bold text-slate-900 mb-4">
+  <section>
+    <h2>
       {number}. {title}
     </h2>
-    <div className="space-y-3 text-slate-600 leading-relaxed">{children}</div>
+    {children}
   </section>
 );
 
 const TableWrapper = ({ children }: { children: React.ReactNode }) => (
-  <div className="overflow-x-auto rounded-lg border border-slate-200 my-4">
-    <table className="w-full text-sm text-left">{children}</table>
+  <div style={{ overflowX: "auto" }}>
+    <table className="sla-table">{children}</table>
   </div>
 );
 
-const Th = ({ children }: { children: React.ReactNode }) => (
-  <th className="px-4 py-3 bg-slate-50 font-semibold text-slate-700 border-b border-slate-200 whitespace-nowrap">
-    {children}
-  </th>
-);
+const Th = ({ children }: { children: React.ReactNode }) => <th>{children}</th>;
 
-const Td = ({ children }: { children: React.ReactNode }) => (
-  <td className="px-4 py-3 text-slate-600 border-b border-slate-100 align-top">
-    {children}
-  </td>
-);
+const Td = ({ children }: { children: React.ReactNode }) => <td>{children}</td>;
 
 export default function PrivacyPage() {
   return (
-    <main className=" bg-white">
+    <main className="about-page legal-page">
       {/* Hero */}
-      <div className="bg-slate-900 text-white py-16 px-4">
-        <div className="container">
-          <p className="text-sm font-semibold uppercase tracking-widest text-amber-400 mb-3">
-            Legal
-          </p>
-          <h1 className="text-4xl md:text-5xl font-black mb-4">
-            Privacy Policy
+      <section className="ab-hero">
+        <div className="mk-container">
+          <span className="eyebrow">Legal</span>
+          <h1 className="display-lg">
+            Privacy <span className="italic-hl accent">policy.</span>
           </h1>
-          <p className="text-slate-400 text-lg">
-            Zionstand Digital Technologies | Staxis
-          </p>
-          <div className="mt-6 flex flex-wrap gap-4 text-sm text-slate-400">
-            <span>
-              <span className="font-semibold text-white">Effective Date:</span>{" "}
-              2 February 2026
-            </span>
+          <p className="body-lg lede">Zionstand Digital Technologies · Staxis</p>
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: 16,
+              marginTop: 20,
+              fontFamily: "var(--f-mono)",
+              fontSize: 11,
+              letterSpacing: "0.1em",
+              textTransform: "uppercase",
+              color: "var(--text-mute-dark)",
+            }}
+          >
+            <span>Effective 2 February 2026</span>
             <span>·</span>
-            <span>
-              <span className="font-semibold text-white">Last Reviewed:</span>{" "}
-              February 2026
-            </span>
+            <span>Last reviewed February 2026</span>
           </div>
         </div>
-      </div>
+      </section>
 
       {/* Body */}
-      <div className="container py-14">
-        {/* Intro */}
-        <p className="text-slate-600 leading-relaxed mb-10">
+      <section style={{ paddingTop: 0 }}>
+        <div className="mk-container legal-body">
+          {/* Intro */}
+          <p>
           This Privacy Policy ("Policy") explains how Zionstand Digital
           Technologies Limited ("ZDT", "we", "us", or "our") collects,
           processes, stores, and protects personal data when you use our Staxis
@@ -95,7 +93,7 @@ export default function PrivacyPage() {
             This Policy applies to all individuals whose personal data we
             process in connection with Staxis , including:
           </p>
-          <ul className="list-disc pl-6 space-y-1">
+          <ul>
             <li>
               <strong>Clients</strong> — organisations and businesses that
               subscribe to the Service.
@@ -282,7 +280,7 @@ export default function PrivacyPage() {
             access systems, databases, or files that contain personal data
             belonging to a Client&apos;s own end-users ("Client System Data").
           </p>
-          <ul className="list-disc pl-6 space-y-1">
+          <ul>
             <li>
               We access Client System Data only to the extent necessary to
               provide the contracted service.
@@ -363,7 +361,7 @@ export default function PrivacyPage() {
         {/* 7 */}
         <Section number="7" title="Legal Bases for Processing">
           <p>Under the NDPA, we rely on the following legal bases:</p>
-          <ul className="list-disc pl-6 space-y-2">
+          <ul>
             <li>
               <strong>Contract:</strong> Processing is necessary to perform the
               Staxis subscription agreement.
@@ -458,7 +456,7 @@ export default function PrivacyPage() {
             protect your personal data against unauthorised access, loss,
             destruction, or alteration, including:
           </p>
-          <ul className="list-disc pl-6 space-y-1">
+          <ul>
             <li>
               Encryption of data in transit (TLS 1.2+) and at rest (AES-256
               where applicable)
@@ -549,7 +547,7 @@ export default function PrivacyPage() {
             located outside Nigeria. Where personal data is transferred
             internationally, we ensure adequate protection through:
           </p>
-          <ul className="list-disc pl-6 space-y-1">
+          <ul>
             <li>
               Standard Contractual Clauses (SCCs) or equivalent contractual
               safeguards
@@ -730,7 +728,7 @@ export default function PrivacyPage() {
             practices, technology, legal requirements, or for other operational
             reasons. When we make material changes, we will:
           </p>
-          <ul className="list-disc pl-6 space-y-1">
+          <ul>
             <li>Update the "Last Reviewed" date at the top of this page</li>
             <li>
               Notify subscribed users via email at least 14 days before changes
@@ -750,14 +748,14 @@ export default function PrivacyPage() {
             For all privacy-related queries, requests, or complaints, please
             contact:
           </p>
-          <div className="bg-slate-50 rounded-xl p-6 border border-slate-200 space-y-2">
-            <p className="font-semibold text-slate-800">
+          <div className="contact-box">
+            <p className="subhead">
               Data Protection Officer
             </p>
-            <p className="text-slate-600">
+            <p>
               Zionstand Digital Technologies Limited
             </p>
-            <p className="text-slate-600">RC Number: 7676055, Nigeria</p>
+            <p>RC Number: 7676055, Nigeria</p>
             <a
               href="mailto:staxis@zionstand.com"
               className="text-primary underline underline-offset-4 font-medium"
@@ -781,15 +779,25 @@ export default function PrivacyPage() {
           </p>
         </Section>
 
-        {/* Footer note */}
-        <div className="border-t border-slate-200 pt-8 mt-4 text-sm text-slate-400 text-center">
-          © {new Date().getFullYear()} Zionstand Digital Technologies Limited.
-          All rights reserved.
-          <br />
-          This Policy is governed by the laws of the Federal Republic of
-          Nigeria.
+          {/* Footer note */}
+          <div
+            style={{
+              borderTop: "1px solid var(--line-dark)",
+              paddingTop: 28,
+              marginTop: 40,
+              fontSize: 13,
+              color: "var(--text-mute-dark)",
+              textAlign: "center",
+            }}
+          >
+            © {new Date().getFullYear()} Zionstand Digital Technologies Limited.
+            All rights reserved.
+            <br />
+            This Policy is governed by the laws of the Federal Republic of
+            Nigeria.
+          </div>
         </div>
-      </div>
+      </section>
     </main>
   );
 }
