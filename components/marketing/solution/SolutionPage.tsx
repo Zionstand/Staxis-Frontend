@@ -239,12 +239,12 @@ export function SolutionPage({
               </div>
             </div>
             <div className="story-actions">
-              <a href="#" className="btn btn-primary">
+              <Link href="/case-studies" className="btn btn-primary" prefetch={false}>
                 Read the full story
-              </a>
-              <a href="#" className="btn btn-ghost">
+              </Link>
+              <Link href="/case-studies" className="btn btn-ghost" prefetch={false}>
                 More case studies
-              </a>
+              </Link>
             </div>
           </div>
         </div>

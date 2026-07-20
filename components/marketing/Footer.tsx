@@ -25,9 +25,9 @@ const COLUMNS = [
     heading: "Company",
     links: [
       { label: "About Zionstand", href: "/about" },
-      { label: "Case studies", href: "#stories" },
+      { label: "Case studies", href: "/case-studies" },
       { label: "Blog", href: "/blog" },
-      { label: "Careers", href: "#" },
+      { label: "Careers", href: "/careers" },
       { label: "Contact", href: "/contact" },
     ],
   },
@@ -36,8 +36,8 @@ const COLUMNS = [
     links: [
       { label: "Privacy policy", href: "/privacy" },
       { label: "Terms of service", href: "/terms" },
-      { label: "SLA agreement", href: "#" },
-      { label: "NDPR compliance", href: "#" },
+      { label: "SLA agreement", href: "/sla" },
+      { label: "NDPR compliance", href: "/ndpr" },
     ],
   },
 ];

@@ -259,13 +259,66 @@ that actually call `fetchSeo()` — home, about, contact, on-demand, the 4 solut
 ## ✅ ADMIN COMPLETE — whole app is on the STAXIS design system
 Client area + admin area + marketing + auth. Remaining work is net-new, not restyling:
 
-### NEXT
-1. **Parked marketing pages** — `/careers`, `/case-studies` (+ detail), `/sla`, `/ndpr`
-   (build with on-brand copy + clearly-marked DRAFT legal; their footer/solution links are still `#`).
-2. **Mobile port** — translate tokens/type into the Staxis-App (Expo) theme; verify Fraunces
-   italic/opsz on device.
-3. Optional: native rewrite of `/a/plans/manage`; restyle the old `(root)` layout pages
-   (`/blog`, `/privacy`, `/terms`, `/audit`) which still use the OLD Header/Footer.
+## DONE — parked marketing pages (2026-07-20)
+
+All four built in `app/(marketing)/(company)/` (inherit the marketing shell + `company.css`):
+
+| Route | Notes |
+|---|---|
+| `/case-studies` | Built from the **real** story data already in `components/marketing/solution/data/*.ts` — imports `businessIt`/`digitalSystems`/`dataAnalytics`/`aiOperations` so a story is never written twice or drifts. Each card links to its solution page. |
+| `/careers` | Honest: **no fabricated vacancies.** States there are no listed openings, lists the 4 disciplines we hire into, routes to a real `mailto:` open application. |
+| `/sla` | Uptime, response-times-by-severity table, maintenance, exclusions, service credits. **Marked DRAFT — pending legal review**, points to the executed schedule. |
+| `/ndpr` | Controller/processor split, lawful basis, security, retention, data-subject rights, breach response, DPA offer. **Marked DRAFT — pending legal review.** |
+
+**All `#` placeholder links in marketing are now gone** (verified by grep). Footer Company/Legal
+columns and the solution-page "Read the full story"/"More case studies" CTAs all point at real
+pages. The 4 new slugs were added to the admin SEO manager's `KNOWN_PAGES`.
+
+## DONE — mobile design-system port (Staxis-App, Expo SDK 56)
+
+⚠️ **Read `Staxis-App/AGENTS.md` first — it mandates the versioned docs at
+docs.expo.dev/versions/v56.0.0/ before writing code.** SDK 56 / RN 0.85 differs from older Expo:
+`ThemeProvider` comes from `expo-router`, `Stack.Protected guard={...}` handles auth gating, and
+the app carries a `src/global.css` with CSS variables.
+
+- **Fonts shipped** — `assets/fonts/` now holds 8 verified static TTFs (Fraunces Display +
+  DisplayItalic at the **opsz-144 cut baked in**, Inter 400/500/600/700, JetBrains Mono 400/500).
+  Variable-font axes are NOT documented as supported on RN, so static cuts are correct here
+  (DESIGN.md §7 anticipated this).
+- **Loaded two ways** (per the v56 docs): the `expo-font` **config plugin** in `app.json`
+  (embeds at build time, recommended) *and* `useFonts` in `src/app/_layout.tsx` (keeps web +
+  Expo Go working with no native rebuild). Splash is released even if a font errors, so a bad
+  font can never leave a blank screen.
+- **`src/constants/staxis-theme.ts`** — the design system as typed tokens: full palette,
+  two-surface line tokens, fixed type scale (clamp() → fixed), radii (lg = 16 on app surfaces),
+  RN `shadow*`/`elevation` (not box-shadow), motion durations.
+- **`src/components/staxis/index.tsx`** — primitives mirroring DESIGN.md §5: `Display`,
+  `Accent` (the italic signature), `Eyebrow`, `Body`, `Mono`, `Metric`, `Button`, `Card`,
+  `Tag`, `Divider`, `Screen`.
+- Type-checks clean.
+
+### Mobile — what's left
+1. **Verify Fraunces italic + the display cut on a real device** (DESIGN.md §7 flags this as the
+   thing that most often breaks in RN).
+2. Compose the actual screens from these primitives — `src/app/(auth)` and `src/app/(tabs)` are
+   still on the Expo starter look.
+3. Branding assets are still Expo defaults: `assets/images/splash-icon.png`, the android adaptive
+   icons, `favicon.png`, and the splash `backgroundColor` is **#208AEF (blue)** — off-brand.
+   Founder to supply STAXIS icons; then set splash to bone `#F5F2EC` or ink `#0A0A0F`.
+4. Decide dark mode: the app still follows `useColorScheme`, but DESIGN.md's two-surface rule
+   says the app surface is **light throughout**. Left as-is — that's a design call.
+
+## ⬜ DELIBERATELY LEFT ON THE OLD DESIGN
+Never part of the redesign scope (no mockups) — listed so nothing is a surprise:
+
+| Page(s) | Why |
+|---|---|
+| `/forgot-password`, `/verify-code`, `/new-password`, `/new-password/success` | Auth sub-flows; use the old `(auth)/_components/*` + `PageGradient`. MISSING-DESIGNS Tier 4. |
+| `/auth/google/complete` | Invisible loader/redirect — MISSING-DESIGNS explicitly says no design needed. |
+| `/onboarding` | The 4-step post-signup flow (profile → company → plan → summary). MISSING-DESIGNS Tier 1. |
+| `/blog`, `/blog/[slug]`, `/audit`, `/privacy`, `/terms` | Sit in the `(root)` group, which still uses the **OLD `components/Header` + `components/Footer`**, not the new marketing shell. |
+| `/analytics` | Intentionally disabled ("Soon" in nav) — founder decision. |
+| `/a/plans/manage` | shadcn markup kept on purpose (too risky to rewrite untested); re-skinned to STAXIS colours via the token map in `app/(a)/admin.css`, so it *looks* right. |
 Then: **admin dashboards** (flip `(a)/layout.tsx` to `StaxisShell variant="admin"` + admin nav;
 build admin-dashboard/plans/subscribers/tickets + detail pages), then the **parked marketing
 pages** (careers/case-studies/sla/ndpr), then the **mobile port**.

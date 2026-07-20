@@ -19,8 +19,12 @@ const KNOWN_PAGES: { slug: string; pageLabel: string; path: string }[] = [
   { slug: "solution-digital-systems", pageLabel: "Solution · Digital Systems", path: "/solutions/digital-systems" },
   { slug: "solution-data-analytics", pageLabel: "Solution · Data & Analytics", path: "/solutions/data-analytics" },
   { slug: "solution-ai-operations", pageLabel: "Solution · AI Operations", path: "/solutions/ai-operations" },
+  { slug: "case-studies", pageLabel: "Client stories", path: "/case-studies" },
+  { slug: "careers", pageLabel: "Careers", path: "/careers" },
   { slug: "privacy", pageLabel: "Privacy policy", path: "/privacy" },
   { slug: "terms", pageLabel: "Terms of service", path: "/terms" },
+  { slug: "sla", pageLabel: "SLA agreement", path: "/sla" },
+  { slug: "ndpr", pageLabel: "NDPR compliance", path: "/ndpr" },
 ];
 
 const blankForm = (pageLabel: string) => ({
