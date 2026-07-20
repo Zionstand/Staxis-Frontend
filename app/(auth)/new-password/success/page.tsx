@@ -8,6 +8,7 @@ import { maskEmail } from "@/lib/utils";
 export const metadata: Metadata = {
   title: "Password updated · Staxis by ZDT",
   description: "Your STAXIS password has been changed successfully.",
+  robots: { index: false, follow: false },
 };
 
 type SearchParams = Promise<{ email: string }>;

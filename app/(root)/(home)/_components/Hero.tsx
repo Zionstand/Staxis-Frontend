@@ -1,13 +1,8 @@
 import React from "react";
+import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import {
-  Shield,
-  Clock,
-  BarChart3,
-  MessageCircle,
-  ArrowRight,
-} from "lucide-react";
+import { Shield, Clock, BarChart3 } from "lucide-react";
 import { WHATSAPP_LINK } from "@/constants";
 import Link from "next/link";
 
@@ -63,7 +58,7 @@ export const Hero = () => {
             </div>
 
             {/* Stats Row - Simplified for side-layout */}
-            <div className="grid grid-cols-3 gap-6 pt-8 border-t border-[#3d1010]/60">
+            <div className="hidden  grid-cols-3 gap-6 pt-8 border-t border-[#3d1010]/60">
               <div className="flex items-center gap-3">
                 <Shield className="h-5 w-5 text-primary shrink-0" />
                 <div>
@@ -92,10 +87,13 @@ export const Hero = () => {
           <div className="relative group lg:h-[600px] hidden lg:flex items-center justify-center">
             {/* Image Container with Decorative Borders */}
             <div className="relative z-10 w-full aspect-square lg:aspect-auto lg:h-full overflow-hidden rounded-2xl border border-[#3d1010]/50 shadow-2xl">
-              <img
+              <Image
                 src="/assets/images/hero-bg.png"
                 alt="Infrastructure"
-                className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity duration-700"
+                fill
+                priority
+                sizes="(max-width: 1024px) 0vw, 50vw"
+                className="object-cover opacity-80 group-hover:opacity-100 transition-opacity duration-700"
               />
 
               {/* Gradient Overlay on image to blend with background */}

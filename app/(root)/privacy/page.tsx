@@ -1,15 +1,38 @@
 import type { Metadata } from "next";
 import { fetchSeo, buildMetadata } from "@/lib/seo";
 
+const BASE_URL = "https://staxis.zionstand.com";
+
 const FALLBACK: Metadata = {
   title: "Privacy Policy",
   description:
     "Zionstand Digital Technologies Staxis Privacy Policy — how we collect, use, and protect your data.",
+  alternates: {
+    canonical: `${BASE_URL}/privacy`,
+  },
+  openGraph: {
+    title: "Privacy Policy | Staxis by ZDT",
+    description:
+      "Zionstand Digital Technologies Staxis Privacy Policy — how we collect, use, and protect your data.",
+    url: `${BASE_URL}/privacy`,
+    images: [{ url: "/assets/images/og-image.png", width: 1200, height: 630 }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Privacy Policy | Staxis by ZDT",
+    description:
+      "Zionstand Digital Technologies Staxis Privacy Policy — how we collect, use, and protect your data.",
+    images: ["/assets/images/og-image.png"],
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
 };
 
 export async function generateMetadata(): Promise<Metadata> {
   const seo = await fetchSeo("privacy");
-  return buildMetadata(seo, FALLBACK);
+  return buildMetadata(seo, FALLBACK, `${BASE_URL}/privacy`);
 }
 
 // Styling lives entirely in these helpers + the hero, so the legal copy below

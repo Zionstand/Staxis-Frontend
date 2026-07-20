@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import api from "@/lib/api";
+import { useSubscription } from "@/hooks/use-subscription";
 
 // Shared "open a support ticket" modal in the STAXIS app style
 // (design-reference modal markup). Reuses the real POST /tickets wiring that
@@ -43,8 +44,13 @@ export function TicketModal({
   onCreated?: (ticket: { id: string }) => void;
 }) {
   const router = useRouter();
+  const { subscription } = useSubscription();
   const [form, setForm] = useState(EMPTY);
   const [submitting, setSubmitting] = useState(false);
+
+  // Locked out of general tickets — mirror the backend, which still permits a
+  // BILLING ticket so a lapsed customer can reach us about their payment.
+  const gated = subscription ? !subscription.allowed : false;
 
   function close() {
     if (submitting) return;
@@ -53,20 +59,26 @@ export function TicketModal({
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    // Locked-out users may only file a billing ticket (backend enforces this too).
+    const category = gated ? "BILLING" : form.category;
     if (!form.subject.trim() || !form.description.trim()) {
       toast.error("Subject and description are required");
       return;
     }
     setSubmitting(true);
     try {
-      const res = await api.post("/tickets", form);
+      const res = await api.post("/tickets", { ...form, category });
       toast.success("Ticket submitted. We'll respond within your SLA window.");
       setForm(EMPTY);
       onOpenChange(false);
       if (onCreated) onCreated(res.data);
       else if (res.data?.id) router.push(`/support/${res.data.id}`);
-    } catch {
-      toast.error("Failed to create ticket");
+    } catch (err) {
+      // A 402 (subscription required) is already surfaced by the API interceptor
+      // with a "View plans" action — don't stack a misleading generic error on it.
+      if ((err as { response?: { status?: number } })?.response?.status !== 402) {
+        toast.error("Failed to create ticket");
+      }
     } finally {
       setSubmitting(false);
     }
@@ -88,6 +100,25 @@ export function TicketModal({
         </div>
         <form onSubmit={submit}>
           <div className="modal-body">
+            {gated && (
+              <div className="banner banner-warn">
+                <svg className="banner-icon" viewBox="0 0 20 20" fill="none"><path d="M10 7v4m0 3h.01M8.6 2.9L1.5 15a1.6 1.6 0 001.4 2.4h14.2A1.6 1.6 0 0018.5 15L11.4 2.9a1.6 1.6 0 00-2.8 0z" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                <div className="banner-body">
+                  <span className="banner-sub">
+                    {subscription?.message ??
+                      "Your subscription is inactive. Subscribe to open general support tickets."}{" "}
+                    You can still contact us about billing or payment issues below.
+                  </span>
+                </div>
+                <button
+                  className="banner-action"
+                  type="button"
+                  onClick={() => router.push("/billing")}
+                >
+                  View plans
+                </button>
+              </div>
+            )}
             <div className="form-group">
               <label className="form-label">Subject <span className="req">*</span></label>
               <input
@@ -103,7 +134,8 @@ export function TicketModal({
                 <label className="form-label">Category</label>
                 <select
                   className="form-select"
-                  value={form.category}
+                  value={gated ? "BILLING" : form.category}
+                  disabled={gated}
                   onChange={(e) => setForm({ ...form, category: e.target.value })}
                 >
                   {CATEGORIES.map((c) => (

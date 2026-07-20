@@ -2,10 +2,13 @@
 
 import React from "react";
 import "../staxis-app.css";
-import { fraunces, inter, jetbrainsMono } from "../fonts";
 import { StaxisShell } from "@/components/staxis-shell/StaxisShell";
 import { useAuthGuard } from "@/hooks/use-auth-guard";
 
+// NOTE: the STAXIS font variables are applied to <body> in the root layout
+// (app/layout.tsx). Do NOT import `next/font` here — this is a Client Component
+// (useAuthGuard), and next/font in a client bundle fails the build with
+// "Font loader calls must be assigned to a const".
 export default function DashboardLayout({
   children,
 }: {
@@ -16,9 +19,7 @@ export default function DashboardLayout({
   if (!isReady) return null;
 
   return (
-    <div
-      className={`staxis-app ${fraunces.variable} ${inter.variable} ${jetbrainsMono.variable}`}
-    >
+    <div className="staxis-app">
       <StaxisShell variant="client">{children}</StaxisShell>
     </div>
   );

@@ -8,6 +8,7 @@ import { StaxisVerifyCodeForm } from "@/components/auth/StaxisVerifyCodeForm";
 export const metadata: Metadata = {
   title: "Verify your code · Staxis by ZDT",
   description: "Enter the verification code we sent to your email.",
+  robots: { index: false, follow: false },
 };
 
 type SearchParams = Promise<{ email: string }>;

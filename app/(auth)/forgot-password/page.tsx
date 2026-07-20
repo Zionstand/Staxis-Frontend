@@ -8,6 +8,7 @@ import { StaxisForgotPasswordForm } from "@/components/auth/StaxisForgotPassword
 export const metadata: Metadata = {
   title: "Reset your password · Staxis by ZDT",
   description: "Request a verification code to reset your STAXIS password.",
+  robots: { index: false, follow: false },
 };
 
 export default function ForgotPasswordPage() {

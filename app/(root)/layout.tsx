@@ -10,12 +10,14 @@ import { Footer } from "@/components/marketing/Footer";
 
 /**
  * Public pages that aren't part of the redesigned marketing set — /blog,
- * /blog/[slug], /audit, /privacy, /terms — now share the SAME shell as the
- * rest of the site: the STAXIS PromoBar + Nav + Footer inside the
- * `.staxis-marketing` scope, with the design-system fonts.
+ * /blog/[slug], /audit, /privacy, /terms — share the SAME shell as the rest of
+ * the site: the STAXIS PromoBar + Nav + Footer inside the `.staxis-marketing`
+ * scope, with the design-system fonts.
  *
- * (Previously these used the old components/Header + components/Footer, so a
- * visitor jumped between two different-looking sites.)
+ * Note: children are NOT wrapped in a <main> here on purpose — several of these
+ * pages (/privacy, /terms) render their own <main>, and nesting <main> is
+ * invalid HTML. The old shell's `pt-20` offset is also gone: the STAXIS Nav
+ * handles its own spacing.
  */
 export default function RootLayout({
   children,

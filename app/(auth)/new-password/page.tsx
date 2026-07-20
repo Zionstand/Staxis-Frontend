@@ -8,6 +8,7 @@ import { StaxisNewPasswordForm } from "@/components/auth/StaxisNewPasswordForm";
 export const metadata: Metadata = {
   title: "Set a new password · Staxis by ZDT",
   description: "Choose a new password for your STAXIS account.",
+  robots: { index: false, follow: false },
 };
 
 type SearchParams = Promise<{ email: string; otp: string }>;
