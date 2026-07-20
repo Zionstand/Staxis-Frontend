@@ -77,6 +77,7 @@ gstack `browse.exe` is broken on this box, so the founder should eyeball it once
   - `app/(marketing)/on-demand/ondemand.css` — scoped `.ondemand-page`.
   - `app/(marketing)/(company)/company.css` — scoped `.about-page` / `.contact-page` (imported by the `(company)` group layout).
   - `app/(auth)/auth.css` — scoped `.staxis-auth`.
+  - `app/(user)/staxis-app.css` — scoped `.staxis-app` (the DASHBOARD app surface). **Auto-ported** from `design-reference/staxis-app.css` via `scratchpad/scope-css.js` (prefixes every selector; `:root`/`html`/`body`→`.staxis-app`). Regenerate with that script if the reference changes — don't hand-edit.
   - Scoping is load-bearing: `.faq`, `.trust-strip`, `.hero`, bare `section {}`, `--line` all differ per page-type. Never merge into one global scope.
 - **Fonts:** `app/fonts.ts` (Fraunces with `axes:['opsz']` + italic, Inter, JetBrains Mono). Loaded per-layout so they preload only where used; the app/dashboard still uses Outfit.
 - **Components:** `components/marketing/*`, `components/marketing/solution/*` (data-driven `SolutionPage` template + per-page data files), `components/marketing/OnDemandCatalog.tsx`, `components/auth/*` (StaxisAuth + StaxisLoginForm + StaxisRegisterForm), `components/ui-staxis/Button.tsx`.
@@ -112,11 +113,168 @@ legal** (no founder content dependency). Build after the dashboards.
 | Footer "NDPR compliance" (`#`) | `/ndpr` (DRAFT legal) |
 | Old `components/Footer.tsx:88` (`#`) | old footer on un-redesigned /blog,/privacy,/terms,/audit — low priority |
 
+## Dashboard build (2026-07-18) — CLIENT phase, in progress
+
+Decisions locked with founder: client dashboard first; `/support/new` **deleted**,
+use a ticket **modal**; app surface **switches to STAXIS fonts** (Fraunces/Inter/Mono,
+not Outfit); `/analytics` stays **disabled** (nav "Soon"). Scope = **UI only**; the
+data layer is already wired — reuse it, don't rewrite. Founder tests actual button
+behaviour (ticket create, Paystack, etc.); agent only fixes what blocks the frontend.
+
+### DONE — foundation (builds green; `/dashboard` serves 200)
+- **Scoped app CSS**: `app/(user)/staxis-app.css` (`.staxis-app`), auto-ported (see scoped-CSS list).
+- **New shell**: `components/staxis-shell/StaxisShell.tsx` — sidebar + topbar + mobile drawer,
+  role-aware (`variant="client"|"admin"`), reuses `useAuth`, `useSignout`, `useUnreadCount`,
+  and the existing `NotificationSheet`. Client nav hardcoded to match the mockup.
+- **Client layout rewired**: `app/(user)/layout.tsx` now renders `<StaxisShell>` inside
+  `.staxis-app` + the STAXIS font vars, keeping `useAuthGuard`. (Admin `(a)/layout.tsx`
+  still on the OLD shadcn shell — untouched, so admin can't break.)
+- **`/dashboard` rebuilt** to `client-dashboard.html` (greeting, past-due banner, quick
+  actions, 4 metrics, billing-history card, plan-benefits + SLA), reusing `GET /user/dashboard`.
+
+⚠️ **Verify limitation:** dashboard is auth-gated (layout returns null until hydrated) and
+the browser/screenshot tools are down on this box — founder must **log in to eyeball it**.
+Old shell files (`app-sidebar.tsx`, `site-header.tsx`, `nav-*`) still used by admin — keep
+until admin migrates.
+
+### DONE — client screens (2026-07-18, UI only; type-clean)
+- **`/billing`** rebuilt to `client-billing.html` (amount-due hero, subscription summary, invoice
+  history from `GET /user/dashboard` transactions). Honest: no fabricated saved cards — the
+  hero's right panel is a Paystack panel. Scoped `billing.css` (pay-hero). The old plan-selector
+  /renew flow (tracks + `react-paystack`) was **moved verbatim to `/billing/renew`**; "Change plan /
+  Pay" link there.
+- **`/support`** rebuilt to `client-support.html` (hero + contact-opts from env, metrics from
+  `GET /tickets/my`, ticket table + status filter). Scoped `support.css`.
+- **Shared `components/staxis-shell/TicketModal.tsx`** (reuses `POST /tickets`) replaces `/support/new`
+  — mounted on `/support` AND the dashboard "Open a Ticket". **`/support/new` deleted**; it-manager
+  link repointed to `/support`. (Stale `.next/types` ref to /support/new clears on dev recompile.)
+
+### DONE — restyles (2026-07-18, founder flagged these as "looks bad")
+- **Notifications** rebuilt as a `.staxis-app` slide-over (`components/notifications/notification-panel.css` +
+  rewritten `notification-sheet.tsx`) — dropped the shadcn `Sheet`/portal so the scope applies; ALL
+  data logic (fetch/mark-read/delete/tabs/load-more) preserved. Rendered by StaxisShell inside `.staxis-app`.
+- **`/billing/renew`** restyled to `.staxis-app` (`renew.css`): cycle chips, track tabs, selectable plan
+  cards, order summary. Dropped shadcn `PlanSummary` (kept onboarding untouched). ALL tracks +
+  `react-paystack` + `/payment/verify` logic preserved.
+
+### DONE — remaining client screens (2026-07-18, type-clean)
+- **`/settings`** restyled: `.staxis-app` tabs (page.tsx) + all 3 forms rewritten to RHF `register` +
+  `.staxis-app` form classes (dropped shadcn `Form`/`Input`/`Select`/`Card`). Scoped `settings.css`
+  (tabs, `.form-error`, password toggle/`input-wrap`, `.pw-*` strength meter, avatar). ALL logic kept
+  (profile+image upload → `/onboarding/profile` + `/upload/profile/:id`; company → `/user/me` +
+  `/onboarding/company`; password strength + `/user/password`).
+- **`/support/[id]`** rebuilt to `.staxis-app` (thread bubbles, support-vs-you, reply box). Reuses
+  `GET /tickets/my/:id` + `POST /tickets/my/:id/reply`.
+- **`/it-manager`** restyled to `.staxis-app` (manager cards, contact links, empty state). Reuses
+  `GET /user/my-managers`.
+
+### ✅ CLIENT DASHBOARD SURFACE COMPLETE
+All client `(user)` routes now in the STAXIS system: shell, /dashboard, /billing (+/renew),
+/support (+ modal, +/[id]), /settings, /it-manager, notifications. /analytics stays disabled.
+Old shadcn shell files (`app-sidebar.tsx`, `site-header.tsx`, `nav-*`, `PageHeader`, ui/form etc.)
+are now unused by `(user)` but STILL used by admin `(a)` — keep until admin migrates.
+
+### ADMIN — in progress (2026-07-18, type-clean)
+**DONE:**
+- `StaxisShell` gained `ADMIN_NAV` (Dashboard, Subscribers, Plans, Tickets, Blog, SEO, Broadcast,
+  Audit, Team + Settings/Get Help/Notifications) and switches on `variant`.
+- **`app/(a)/layout.tsx` flipped** to `<StaxisShell variant="admin">` inside `.staxis-app` + STAXIS fonts
+  (imports `../(user)/staxis-app.css`).
+- **`/a/dashboard`** rebuilt to `admin-dashboard.html` — metrics, revenue bar chart, subscriber-health
+  donut (computed from `statusBreakdown`), ticket breakdown, trial conversion, plan adoption, activity
+  feed, audit pipeline. Reuses `GET /admin/stats` unchanged.
+- **`/a/subscribers`** rebuilt to `admin-subscribers.html` (metrics + search + status filter + table).
+  Reuses `GET /admin/subscribers` + `PATCH /admin/subscribers/:id/status`.
+- **`/a/tickets`** rebuilt to `admin-tickets.html` (metrics + search + status/priority filters + table).
+  Reuses `GET /tickets/admin` + `/tickets/admin/stats`.
+
+⚠️ **Flipping `(a)/layout.tsx` means EVERY admin route now renders in `.staxis-app`.** The ones not yet
+restyled still use shadcn and will look inconsistent (same issue the founder flagged for /settings):
+`/a/plans`, `/a/blog`, `/a/seo`, `/a/broadcast`, `/a/audit`, `/a/team`, and all detail pages
+(`/a/subscribers/[id]`, `/a/tickets/[id]`, `/a/audit/[id]`, `/a/blog/[id]`…).
+
+🚧 **`/a/plans` needs a decision.** It is a ~900-line management tool (tracks, feature matrix with
+per-plan values, bundles CRUD, drag reorder) — far richer than `admin-plans.html`, which only shows
+plan cards. Restyling it faithfully ≠ reproducing the mockup. Options: (a) restyle in place keeping all
+tooling, (b) build the mockup's card view as the landing screen and keep the matrix/bundles behind a
+tab, (c) leave until last. **Ask the founder.**
+
+## Admin build (2026-07-18) — in progress
+
+**Shell:** `app/(a)/layout.tsx` now renders `<StaxisShell variant="admin">` (admin nav lives in
+StaxisShell: Dashboard/Subscribers/Plans/Tickets/Blog/SEO/Broadcast/Audit/Team).
+**CSS moved:** `app/(user)/staxis-app.css` → **`app/staxis-app.css`** (shared by `(user)` + `(a)`;
+regenerate with `scratchpad/scope-css.js` to that path). New shared **`app/(a)/admin.css`**
+(`.detail-grid`, `.kv-row`) imported by the admin layout.
+
+### DONE (type-clean)
+- `/a/dashboard`, `/a/subscribers`, `/a/tickets` — already rebuilt to the mockups.
+- **`/a/plans`** → mockup card grid (`plans.css`, classes namespaced **`aplan-*`** because
+  `.plan-card`/`.plan-grid` are already owned by `(user)/billing/renew/renew.css` — do NOT reuse
+  those names). Data: `GET /plans` + `GET /admin/stats` (per-plan subscriber counts).
+  ⚠️ The full editor (drag-reorder via @dnd-kit, feature matrix, create track/bundle) was **moved
+  verbatim to `/a/plans/manage`** — founder chose "pretty cards + keep editor". Still shadcn-styled.
+- **`/a/tickets/[id]`** rebuilt: thread, internal-note toggle (amber), status select + quick actions,
+  customer/assignee sidebar. Reuses `/tickets/admin/:id` (+ `/reply`, `/status`).
+- **`/a/subscribers/[id]`** rebuilt: metrics, plans/transactions/tickets/users tables, IT-manager
+  assign+remove modal, company + Paystack sidebar. Reuses `/admin/subscribers/:id` (+ `/managers`,
+  `/status`, `/admin/team`).
+
+### DONE — no-mockup admin pages (built to design-reference layout/spacing/colors)
+`/a/blog` (list) · `/a/broadcast` (list + view modal) · `/a/seo` · `/a/audit` (list + CSV export)
+· `/a/audit/[id]` (score gauge, recommendations, answers by track, follow-up) · `/a/team`
+(list + create-admin modal w/ password strength + change-role modal). All type-clean, all data
+wiring reused. Shared form helpers (`.form-error`, `.input-wrap/.input-toggle`, `.pw-*`,
+`.form-row-2`) added to `app/(a)/admin.css` for the admin area.
+
+**`/a/seo` gained pages:** `KNOWN_PAGES` was stale (only home/privacy/terms). Now lists all 9 slugs
+that actually call `fetchSeo()` — home, about, contact, on-demand, the 4 solution pages, privacy
+(+ terms). Keep in sync when new marketing routes are added.
+
+### DONE — admin editors restyled (all logic preserved, type-clean)
+- **`/a/audit/thresholds`** — per-track score bands with a colour range bar, add/edit modal
+  (track locked on edit), delete. Reuses `/audit/thresholds` GET/POST/PATCH/DELETE + `/plans`.
+- **`/a/broadcast/new`** — TipTap composer (kept `Menubar` + `EditorContent`), audience track
+  chips, searchable recipient picker with select-all, attachments (base64). Reuses
+  `/broadcast/tracks`, `/broadcast/recipients`, `POST /broadcast`.
+- **`/a/blog/new`** + **`/a/blog/[id]`** — kept `RichTextEditor` + `RenderDescription`; new
+  two-column layout, preview modal, cover-image drop zone extracted to shared
+  `app/(a)/a/blog/_components/CoverImageField.tsx`. Edit page adds status tag, slug/author info
+  and a delete "danger zone". Reuses all `lib/blog-api` calls.
+
+### DONE — the two deep editors
+- **`/a/audit/questions`** fully rebuilt in `.staxis-app`: per-track cards with @dnd-kit
+  drag-reorder, expandable option/score lists, edit modal with add/remove options, activate/
+  deactivate, duplicate, delete, CSV template download + paste-import with a validated preview.
+  Every handler ported verbatim (`/audit/questions` CRUD + `/reorder` + `/bulk` + `/duplicate` +
+  per-option endpoints).
+- **`/a/plans/manage`** — **deliberately NOT rewritten.** Its 1750 lines of @dnd-kit (tracks AND
+  plans), feature matrix, bundle combobox and track/plan CRUD are the most intricate, least
+  testable code in the app. Instead the shadcn design tokens are remapped to the STAXIS palette
+  inside `.staxis-app` (see the "Legacy shadcn skin" block in `app/(a)/admin.css`), which re-skins
+  every shadcn component with **zero JSX/logic changes**. Only its page header was swapped to the
+  STAXIS one. Same trick also tidies the TipTap toolbars in the blog/broadcast composers.
+  → If it's ever rewritten natively, just delete the skin block's dependence on it.
+
+## ✅ ADMIN COMPLETE — whole app is on the STAXIS design system
+Client area + admin area + marketing + auth. Remaining work is net-new, not restyling:
+
+### NEXT
+1. **Parked marketing pages** — `/careers`, `/case-studies` (+ detail), `/sla`, `/ndpr`
+   (build with on-brand copy + clearly-marked DRAFT legal; their footer/solution links are still `#`).
+2. **Mobile port** — translate tokens/type into the Staxis-App (Expo) theme; verify Fraunces
+   italic/opsz on device.
+3. Optional: native rewrite of `/a/plans/manage`; restyle the old `(root)` layout pages
+   (`/blog`, `/privacy`, `/terms`, `/audit`) which still use the OLD Header/Footer.
+Then: **admin dashboards** (flip `(a)/layout.tsx` to `StaxisShell variant="admin"` + admin nav;
+build admin-dashboard/plans/subscribers/tickets + detail pages), then the **parked marketing
+pages** (careers/case-studies/sla/ndpr), then the **mobile port**.
+
 ## Remaining work
 
 1. ~~Fix the `/auth` full-bleed bug~~ — DONE (2026-07-18).
 2. ~~Wire placeholder CTAs + build /about, /contact~~ — DONE (2026-07-18, see audit above).
-3. **App/dashboard screens — NEXT.** ⚠️ Correction: mockups **DO** now exist in
+3. **Client dashboard** — foundation DONE; remaining screens listed in "Dashboard build" above. ⚠️ Correction: mockups **DO** now exist in
    `design-reference/` (dated Jul 16): `client-dashboard.html`, `client-billing.html`,
    `client-support.html`, `admin-dashboard.html`, `admin-plans.html`,
    `admin-subscribers.html`, `admin-tickets.html` (+ detail pages listed in

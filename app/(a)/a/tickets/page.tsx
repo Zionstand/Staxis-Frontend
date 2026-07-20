@@ -1,39 +1,11 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { PageHeader } from "@/components/PageHeader";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  IconSearch,
-  IconEye,
-  IconTicket,
-  IconClock,
-  IconCircleCheck,
-  IconMessageCirclePause,
-} from "@tabler/icons-react";
+import { toast } from "sonner";
 import api from "@/lib/api";
 import { Loader } from "@/components/Loader";
-import { toast } from "sonner";
-import { cn } from "@/lib/utils";
 
 type TicketStatus = "OPEN" | "IN_PROGRESS" | "ON_HOLD" | "RESOLVED" | "CLOSED";
 type Priority = "LOW" | "MEDIUM" | "HIGH" | "URGENT";
@@ -49,7 +21,6 @@ interface Ticket {
   company: { id: string; name: string };
   createdBy: { id: string; firstName: string; lastName: string; email: string };
 }
-
 interface Stats {
   open: number;
   inProgress: number;
@@ -57,27 +28,22 @@ interface Stats {
   resolved: number;
 }
 
-const STATUS_CONFIG: Record<
-  TicketStatus,
-  { label: string; className: string }
-> = {
-  OPEN: { label: "Open", className: "bg-blue-100 text-blue-700" },
-  IN_PROGRESS: {
-    label: "In Progress",
-    className: "bg-amber-100 text-amber-700",
-  },
-  ON_HOLD: { label: "On Hold", className: "bg-purple-100 text-purple-700" },
-  RESOLVED: { label: "Resolved", className: "bg-green-100 text-green-700" },
-  CLOSED: { label: "Closed", className: "bg-slate-100 text-slate-500" },
+const STATUS_TAG: Record<TicketStatus, { label: string; cls: string }> = {
+  OPEN: { label: "Open", cls: "tag-info" },
+  IN_PROGRESS: { label: "In progress", cls: "tag-warn" },
+  ON_HOLD: { label: "On hold", cls: "tag-neutral" },
+  RESOLVED: { label: "Resolved", cls: "tag-success" },
+  CLOSED: { label: "Closed", cls: "tag-neutral" },
+};
+const PRIORITY_TAG: Record<Priority, { label: string; cls: string }> = {
+  LOW: { label: "Low", cls: "tag-neutral" },
+  MEDIUM: { label: "Medium", cls: "tag-info" },
+  HIGH: { label: "High", cls: "tag-warn" },
+  URGENT: { label: "Urgent", cls: "tag-danger" },
 };
 
-const PRIORITY_CONFIG: Record<Priority, { label: string; className: string }> =
-  {
-    LOW: { label: "Low", className: "bg-slate-100 text-slate-600" },
-    MEDIUM: { label: "Medium", className: "bg-blue-100 text-blue-700" },
-    HIGH: { label: "High", className: "bg-orange-100 text-orange-700" },
-    URGENT: { label: "Urgent", className: "bg-red-100 text-red-700" },
-  };
+const fmtDate = (d: string) =>
+  new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
 export default function AdminTicketsPage() {
   const router = useRouter();
@@ -89,11 +55,7 @@ export default function AdminTicketsPage() {
   const [priorityFilter, setPriorityFilter] = useState<Priority | "ALL">("ALL");
 
   const fetchTickets = useCallback(
-    (
-      q = "",
-      status: TicketStatus | "ALL" = "ALL",
-      priority: Priority | "ALL" = "ALL",
-    ) => {
+    (q = "", status: TicketStatus | "ALL" = "ALL", priority: Priority | "ALL" = "ALL") => {
       setLoading(true);
       const params: Record<string, string> = {};
       if (q) params.search = q;
@@ -122,196 +84,123 @@ export default function AdminTicketsPage() {
   }
 
   return (
-    <div className="space-y-4">
-      <PageHeader
-        title="Support Tickets"
-        description="Manage and respond to customer support requests"
-        back
-      />
-
-      {/* Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-        {[
-          {
-            label: "Open",
-            value: stats?.open ?? "—",
-            icon: <IconTicket className="size-4 text-blue-600" />,
-            bg: "bg-blue-50",
-          },
-          {
-            label: "In Progress",
-            value: stats?.inProgress ?? "—",
-            icon: <IconClock className="size-4 text-amber-600" />,
-            bg: "bg-amber-50",
-          },
-          {
-            label: "On Hold",
-            value: stats?.onHold ?? "—",
-            icon: <IconMessageCirclePause className="size-4 text-purple-600" />,
-            bg: "bg-purple-50",
-          },
-          {
-            label: "Resolved",
-            value: stats?.resolved ?? "—",
-            icon: <IconCircleCheck className="size-4 text-green-600" />,
-            bg: "bg-green-50",
-          },
-        ].map((s) => (
-          <Card key={s.label}>
-            <CardContent className="flex items-center gap-3">
-              <div className={cn("p-2 rounded-lg", s.bg)}>{s.icon}</div>
-              <div>
-                <div className="text-2xl font-bold">{s.value}</div>
-                <div className="text-xs text-muted-foreground">{s.label}</div>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
+    <>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Tickets</h1>
+          <p className="page-sub">Manage and respond to customer support requests</p>
+        </div>
       </div>
 
-      {/* Filters */}
-      <form onSubmit={handleSearch} className="flex gap-2 flex-wrap">
-        <div className="relative flex-1 min-w-48">
-          <IconSearch className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search subject, company, person..."
-            className="pl-9"
-          />
+      <div className="metrics four">
+        <div className="metric">
+          <div className="metric-head"><span className="metric-label">Open</span></div>
+          <div className="metric-value">{stats?.open ?? 0}</div>
+          <div className="metric-foot">Awaiting response</div>
         </div>
-        <Select
-          value={statusFilter}
-          onValueChange={(v) => {
-            setStatusFilter(v as TicketStatus | "ALL");
-            fetchTickets(search, v as TicketStatus | "ALL", priorityFilter);
-          }}
-        >
-          <SelectTrigger className="w-40">
-            <SelectValue placeholder="All Statuses" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="ALL">All Statuses</SelectItem>
-            {Object.entries(STATUS_CONFIG).map(([k, v]) => (
-              <SelectItem key={k} value={k}>
-                {v.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select
-          value={priorityFilter}
-          onValueChange={(v) => {
-            setPriorityFilter(v as Priority | "ALL");
-            fetchTickets(search, statusFilter, v as Priority | "ALL");
-          }}
-        >
-          <SelectTrigger className="w-36">
-            <SelectValue placeholder="All Priorities" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="ALL">All Priorities</SelectItem>
-            {Object.entries(PRIORITY_CONFIG).map(([k, v]) => (
-              <SelectItem key={k} value={k}>
-                {v.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Button type="submit" variant="outline">
-          Search
-        </Button>
-      </form>
+        <div className="metric">
+          <div className="metric-head"><span className="metric-label">In progress</span></div>
+          <div className="metric-value" style={{ color: "var(--info)" }}>{stats?.inProgress ?? 0}</div>
+          <div className="metric-foot">Engineers working</div>
+        </div>
+        <div className="metric">
+          <div className="metric-head"><span className="metric-label">On hold</span></div>
+          <div className="metric-value">{stats?.onHold ?? 0}</div>
+          <div className="metric-foot">Blocked or waiting</div>
+        </div>
+        <div className="metric">
+          <div className="metric-head"><span className="metric-label">Resolved</span></div>
+          <div className="metric-value" style={{ color: "var(--success)" }}>{stats?.resolved ?? 0}</div>
+          <div className="metric-foot">Closed out</div>
+        </div>
+      </div>
 
-      {/* Table */}
-      {loading ? (
-        <div className="flex items-center justify-center h-40">
-          <Loader text="Loading tickets..." />
+      <div className="table-wrap" style={{ marginTop: 24 }}>
+        <div className="table-toolbar">
+          <form onSubmit={handleSearch} style={{ flex: 1, minWidth: 200 }}>
+            <input
+              className="search-input"
+              placeholder="Search tickets..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </form>
+          <div className="filters">
+            <select
+              className="filter-select"
+              value={statusFilter}
+              onChange={(e) => {
+                const v = e.target.value as TicketStatus | "ALL";
+                setStatusFilter(v);
+                fetchTickets(search, v, priorityFilter);
+              }}
+            >
+              <option value="ALL">All statuses</option>
+              {Object.entries(STATUS_TAG).map(([k, v]) => (
+                <option key={k} value={k}>{v.label}</option>
+              ))}
+            </select>
+            <select
+              className="filter-select"
+              value={priorityFilter}
+              onChange={(e) => {
+                const v = e.target.value as Priority | "ALL";
+                setPriorityFilter(v);
+                fetchTickets(search, statusFilter, v);
+              }}
+            >
+              <option value="ALL">All priorities</option>
+              {Object.entries(PRIORITY_TAG).map(([k, v]) => (
+                <option key={k} value={k}>{v.label}</option>
+              ))}
+            </select>
+          </div>
         </div>
-      ) : tickets.length === 0 ? (
-        <div className="text-center py-16 text-muted-foreground text-sm">
-          No tickets found.
-        </div>
-      ) : (
-        <Card className="p-0">
-          <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>#</TableHead>
-                  <TableHead>Subject</TableHead>
-                  <TableHead>Company</TableHead>
-                  <TableHead>Priority</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {tickets.map((t) => {
-                  const sc = STATUS_CONFIG[t.status];
-                  const pc = PRIORITY_CONFIG[t.priority];
-                  return (
-                    <TableRow
-                      key={t.id}
-                      className="cursor-pointer hover:bg-muted/40"
-                    >
-                      <TableCell className="text-xs text-muted-foreground font-mono">
-                        #{t.ticketNumber}
-                      </TableCell>
-                      <TableCell>
-                        <div className="font-medium text-sm">{t.subject}</div>
-                        <div className="text-xs text-muted-foreground">
-                          {t.createdBy.firstName} {t.createdBy.lastName}
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-sm">
-                        {t.company.name}
-                      </TableCell>
-                      <TableCell>
-                        <span
-                          className={cn(
-                            "text-[10px] font-bold px-2 py-0.5 rounded",
-                            pc.className,
-                          )}
-                        >
-                          {pc.label}
-                        </span>
-                      </TableCell>
-                      <TableCell>
-                        <span
-                          className={cn(
-                            "text-[10px] font-semibold px-2 py-0.5 rounded",
-                            sc.className,
-                          )}
-                        >
-                          {sc.label}
-                        </span>
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
-                        {new Date(t.createdAt).toLocaleDateString("en-GB", {
-                          day: "numeric",
-                          month: "short",
-                          year: "numeric",
-                        })}
-                      </TableCell>
-                      <TableCell>
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          onClick={() => router.push(`/a/tickets/${t.id}`)}
-                        >
-                          <IconEye className="size-4" />
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      )}
-    </div>
+
+        {loading ? (
+          <div style={{ display: "flex", justifyContent: "center", padding: "48px 0" }}>
+            <Loader text="Loading tickets..." />
+          </div>
+        ) : tickets.length === 0 ? (
+          <div className="empty">
+            <div className="empty-title">No tickets in this view.</div>
+            <div className="empty-sub">Try a different search or filter.</div>
+          </div>
+        ) : (
+          <table>
+            <thead>
+              <tr>
+                <th>Ticket</th><th>Company</th><th>Category</th><th>Priority</th><th>Status</th><th>Opened</th>
+                <th style={{ textAlign: "right" }}>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {tickets.map((t) => {
+                const st = STATUS_TAG[t.status];
+                const pr = PRIORITY_TAG[t.priority];
+                return (
+                  <tr key={t.id} style={{ cursor: "pointer" }} onClick={() => router.push(`/a/tickets/${t.id}`)}>
+                    <td>
+                      <div className="td-primary">{t.subject}</div>
+                      <div className="td-sub">
+                        #{t.ticketNumber} · {t.createdBy?.firstName} {t.createdBy?.lastName}
+                      </div>
+                    </td>
+                    <td><div className="td-sub">{t.company?.name ?? "—"}</div></td>
+                    <td>{t.category}</td>
+                    <td><span className={`tag ${pr.cls}`}>{pr.label}</span></td>
+                    <td><span className={`tag ${st.cls}`}>{st.label}</span></td>
+                    <td className="td-mono">{fmtDate(t.createdAt)}</td>
+                    <td className="td-actions" onClick={(e) => e.stopPropagation()}>
+                      <Link href={`/a/tickets/${t.id}`} className="btn btn-primary btn-sm">Open</Link>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </>
   );
 }

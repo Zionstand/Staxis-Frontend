@@ -1,31 +1,14 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { PageHeader } from "@/components/PageHeader";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Loader } from "@/components/Loader";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
 import api from "@/lib/api";
-import { IconPlus, IconSearch, IconChevronRight } from "@tabler/icons-react";
+import { env } from "@/lib/env";
+import { Loader } from "@/components/Loader";
+import { TicketModal } from "@/components/staxis-shell/TicketModal";
+import "./support.css";
 
 type TicketStatus = "OPEN" | "IN_PROGRESS" | "ON_HOLD" | "RESOLVED" | "CLOSED";
 type Priority = "LOW" | "MEDIUM" | "HIGH" | "URGENT";
@@ -40,313 +23,184 @@ interface Ticket {
   createdAt: string;
 }
 
-const STATUS_CONFIG: Record<
-  TicketStatus,
-  { label: string; className: string }
-> = {
-  OPEN: { label: "Open", className: "bg-blue-100 text-blue-700" },
-  IN_PROGRESS: {
-    label: "In Progress",
-    className: "bg-amber-100 text-amber-700",
-  },
-  ON_HOLD: { label: "On Hold", className: "bg-purple-100 text-purple-700" },
-  RESOLVED: { label: "Resolved", className: "bg-green-100 text-green-700" },
-  CLOSED: { label: "Closed", className: "bg-slate-100 text-slate-500" },
+const STATUS_TAG: Record<TicketStatus, { label: string; cls: string }> = {
+  OPEN: { label: "Open", cls: "tag-info" },
+  IN_PROGRESS: { label: "In progress", cls: "tag-warn" },
+  ON_HOLD: { label: "On hold", cls: "tag-neutral" },
+  RESOLVED: { label: "Resolved", cls: "tag-success" },
+  CLOSED: { label: "Closed", cls: "tag-neutral" },
+};
+const PRIORITY_TAG: Record<Priority, { label: string; cls: string }> = {
+  LOW: { label: "Low", cls: "tag-neutral" },
+  MEDIUM: { label: "Medium", cls: "tag-info" },
+  HIGH: { label: "High", cls: "tag-warn" },
+  URGENT: { label: "Urgent", cls: "tag-danger" },
 };
 
-const PRIORITY_CONFIG: Record<Priority, { label: string; className: string }> =
-  {
-    LOW: { label: "Low", className: "bg-slate-100 text-slate-600" },
-    MEDIUM: { label: "Medium", className: "bg-blue-100 text-blue-700" },
-    HIGH: { label: "High", className: "bg-orange-100 text-orange-700" },
-    URGENT: { label: "Urgent", className: "bg-red-100 text-red-700" },
-  };
-
-const CATEGORIES = [
-  { value: "GENERAL", label: "General" },
-  { value: "BILLING", label: "Billing" },
-  { value: "TECHNICAL", label: "Technical Issue" },
-  { value: "FEATURE_REQUEST", label: "Feature Request" },
-];
-
-const PRIORITIES: { value: Priority; label: string }[] = [
-  { value: "LOW", label: "Low" },
-  { value: "MEDIUM", label: "Medium" },
-  { value: "HIGH", label: "High" },
-  { value: "URGENT", label: "Urgent" },
-];
+const fmtDate = (d: string) =>
+  new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
 export default function SupportPage() {
   const router = useRouter();
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<TicketStatus | "ALL">("ALL");
-  const [showNew, setShowNew] = useState(false);
-  const [form, setForm] = useState({
-    subject: "",
-    description: "",
-    category: "GENERAL",
-    priority: "LOW" as Priority,
-  });
-  const [submitting, setSubmitting] = useState(false);
+  const [modalOpen, setModalOpen] = useState(false);
 
-  const fetchTickets = useCallback(
-    (q = "", status: TicketStatus | "ALL" = "ALL") => {
-      setLoading(true);
-      const params: Record<string, string> = {};
-      if (q) params.search = q;
-      if (status !== "ALL") params.status = status;
-      api
-        .get("/tickets/my", { params })
-        .then((res) => setTickets(res.data))
-        .catch(() => toast.error("Failed to load tickets"))
-        .finally(() => setLoading(false));
-    },
-    [],
-  );
+  const email = env.NEXT_PUBLIC_SUPPORT_EMAIL_ADDRESS;
+  const phone = env.NEXT_PUBLIC_SUPPORT_PHONE_NUMBER;
+  const phoneDigits = phone.replace(/[^\d]/g, "");
 
   useEffect(() => {
-    fetchTickets();
-  }, [fetchTickets]);
+    api
+      .get("/tickets/my")
+      .then((res) => setTickets(res.data))
+      .catch(() => toast.error("Failed to load tickets"))
+      .finally(() => setLoading(false));
+  }, []);
 
-  function handleSearch(e: React.FormEvent) {
-    e.preventDefault();
-    fetchTickets(search, statusFilter);
-  }
-
-  async function handleCreateTicket(e: React.FormEvent) {
-    e.preventDefault();
-    if (!form.subject.trim() || !form.description.trim()) {
-      toast.error("Subject and description are required");
-      return;
-    }
-    setSubmitting(true);
-    try {
-      const res = await api.post("/tickets", form);
-      setTickets((prev) => [res.data, ...prev]);
-      setShowNew(false);
-      setForm({
-        subject: "",
-        description: "",
-        category: "GENERAL",
-        priority: "LOW",
-      });
-      toast.success("Ticket created successfully");
-      router.push(`/support/${res.data.id}`);
-    } catch {
-      toast.error("Failed to create ticket");
-    } finally {
-      setSubmitting(false);
-    }
-  }
-
-  const open = tickets.filter(
-    (t) =>
-      t.status === "OPEN" ||
-      t.status === "IN_PROGRESS" ||
-      t.status === "ON_HOLD",
-  ).length;
+  const count = (s: TicketStatus) => tickets.filter((t) => t.status === s).length;
+  const visible =
+    statusFilter === "ALL" ? tickets : tickets.filter((t) => t.status === statusFilter);
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col md:flex-row items-start gap-2 md:items-center justify-between">
-        <PageHeader
-          back
-          title="Support Tickets"
-          description={`${open} open ticket${open !== 1 ? "s" : ""}`}
-        />
-        <Button className="w-full md:w-auto" onClick={() => setShowNew(true)}>
-          <IconPlus className="size-4" /> New Ticket
-        </Button>
-      </div>
-
-      {/* Filters */}
-      <form onSubmit={handleSearch} className="flex gap-2 flex-wrap">
-        <div className="relative flex-1 min-w-48">
-          <IconSearch className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-muted-foreground" />
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search tickets..."
-            className="pl-9"
-          />
-        </div>
-        <Select
-          value={statusFilter}
-          onValueChange={(v) => {
-            setStatusFilter(v as TicketStatus | "ALL");
-            fetchTickets(search, v as TicketStatus | "ALL");
-          }}
-        >
-          <SelectTrigger className="w-40">
-            <SelectValue placeholder="All Statuses" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="ALL">All Statuses</SelectItem>
-            {Object.entries(STATUS_CONFIG).map(([k, v]) => (
-              <SelectItem key={k} value={k}>
-                {v.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Button type="submit" variant="outline">
-          Search
-        </Button>
-      </form>
-
-      {/* List */}
-      {loading ? (
-        <div className="flex items-center justify-center h-40">
-          <Loader text="Loading tickets..." />
-        </div>
-      ) : tickets.length === 0 ? (
-        <div className="text-center py-16 text-muted-foreground text-sm">
-          <p>No tickets yet.</p>
-          <p className="mt-1">
-            <button
-              className="text-primary underline"
-              onClick={() => setShowNew(true)}
-            >
-              Open a new ticket
-            </button>{" "}
-            to get help from our team.
+    <>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Support</h1>
+          <p className="page-sub">
+            Get help from our engineering team, review your tickets, and check your SLA
           </p>
         </div>
-      ) : (
-        <div className="space-y-2">
-          {tickets.map((t) => {
-            const sc = STATUS_CONFIG[t.status];
-            const pc = PRIORITY_CONFIG[t.priority];
-            return (
-              <Card
-                key={t.id}
-                className="cursor-pointer hover:border-primary/30 transition-colors"
-                onClick={() => router.push(`/support/${t.id}`)}
-              >
-                <CardContent className="flex items-center gap-4">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap mb-1">
-                      <span className="font-semibold text-sm truncate">
-                        {t.subject}
-                      </span>
-                      <span
-                        className={cn(
-                          "text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0",
-                          sc.className,
-                        )}
-                      >
-                        {sc.label}
-                      </span>
-                      <span
-                        className={cn(
-                          "text-[9px] font-bold px-1.5 py-0.5 rounded shrink-0",
-                          pc.className,
-                        )}
-                      >
-                        {pc.label}
-                      </span>
-                    </div>
-                    <div className="text-xs text-muted-foreground">
-                      #{t.ticketNumber} · {t.category} ·{" "}
-                      {new Date(t.createdAt).toLocaleDateString("en-GB", {
-                        day: "numeric",
-                        month: "short",
-                        year: "numeric",
-                      })}
-                    </div>
-                  </div>
-                  <IconChevronRight className="size-4 text-muted-foreground shrink-0" />
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-      )}
+        <button className="btn btn-primary" type="button" onClick={() => setModalOpen(true)}>
+          <svg viewBox="0 0 20 20" fill="none"><path d="M10 4v12M4 10h12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+          Open a ticket
+        </button>
+      </div>
 
-      {/* New Ticket Dialog */}
-      <Dialog open={showNew} onOpenChange={setShowNew}>
-        <DialogContent className="max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Open a New Ticket</DialogTitle>
-          </DialogHeader>
-          <form onSubmit={handleCreateTicket} className="space-y-4 pt-2">
-            <div className="space-y-1.5">
-              <Label>Subject</Label>
-              <Input
-                value={form.subject}
-                onChange={(e) => setForm({ ...form, subject: e.target.value })}
-                placeholder="Brief summary of the issue"
-                maxLength={150}
-              />
+      {/* Hero */}
+      <div className="support-hero">
+        <div>
+          <h2>Need help? <span className="accent">We&apos;re on it.</span></h2>
+          <p>
+            Critical issues get a response within 4 hours, high-priority within 8
+            hours, everything else within a business day. Open a ticket below, or
+            reach us directly through the channels on the right.
+          </p>
+          <button className="btn btn-primary" type="button" onClick={() => setModalOpen(true)}>
+            Open a ticket now →
+          </button>
+        </div>
+        <div className="contact-options">
+          <a className="contact-opt" href={`mailto:${email}`}>
+            <div className="contact-opt-icon"><svg viewBox="0 0 20 20" fill="none"><path d="M3 6a2 2 0 012-2h10a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2V6zm0 0l7 5 7-5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg></div>
+            <div className="contact-opt-body">
+              <div className="contact-opt-name">Email</div>
+              <div className="contact-opt-sub">{email}</div>
             </div>
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label>Category</Label>
-                <Select
-                  value={form.category}
-                  onValueChange={(v) => setForm({ ...form, category: v })}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {CATEGORIES.map((c) => (
-                      <SelectItem key={c.value} value={c.value}>
-                        {c.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1.5">
-                <Label>Priority</Label>
-                <Select
-                  value={form.priority}
-                  onValueChange={(v) =>
-                    setForm({ ...form, priority: v as Priority })
-                  }
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {PRIORITIES.map((p) => (
-                      <SelectItem key={p.value} value={p.value}>
-                        {p.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
+          </a>
+          <a className="contact-opt" href={`tel:${phone.replace(/\s/g, "")}`}>
+            <div className="contact-opt-icon"><svg viewBox="0 0 20 20" fill="none"><path d="M4 4h4l2 4-2 2a10 10 0 004 4l2-2 4 2v4a2 2 0 01-2 2A14 14 0 012 6a2 2 0 012-2z" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg></div>
+            <div className="contact-opt-body">
+              <div className="contact-opt-name">Phone (business hours)</div>
+              <div className="contact-opt-sub">{phone}</div>
             </div>
-            <div className="space-y-1.5">
-              <Label>Description</Label>
-              <Textarea
-                value={form.description}
-                onChange={(e) =>
-                  setForm({ ...form, description: e.target.value })
-                }
-                placeholder="Describe your issue in detail..."
-                rows={5}
-              />
+          </a>
+          <a className="contact-opt" href={`https://wa.me/${phoneDigits}`} target="_blank" rel="noopener noreferrer">
+            <div className="contact-opt-icon"><svg viewBox="0 0 20 20" fill="none"><path d="M2 10a8 8 0 0114-5l3-3v6h-6l2-2a5 5 0 108 4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg></div>
+            <div className="contact-opt-body">
+              <div className="contact-opt-name">WhatsApp</div>
+              <div className="contact-opt-sub">Fastest for quick questions</div>
             </div>
-            <div className="flex justify-end gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => setShowNew(false)}
-              >
-                Cancel
-              </Button>
-              <Button type="submit" disabled={submitting}>
-                {submitting ? "Submitting..." : "Submit Ticket"}
-              </Button>
+          </a>
+        </div>
+      </div>
+
+      {/* Metrics */}
+      <div className="metrics four">
+        <div className="metric"><div className="metric-head"><span className="metric-label">Open tickets</span></div><div className="metric-value">{count("OPEN")}</div><div className="metric-foot">{count("OPEN") ? "Awaiting us" : "No pending items"}</div></div>
+        <div className="metric"><div className="metric-head"><span className="metric-label">In progress</span></div><div className="metric-value" style={{ color: "var(--info)" }}>{count("IN_PROGRESS")}</div><div className="metric-foot">Engineers working</div></div>
+        <div className="metric"><div className="metric-head"><span className="metric-label">Resolved</span></div><div className="metric-value" style={{ color: "var(--success)" }}>{count("RESOLVED")}</div><div className="metric-foot">All time</div></div>
+        <div className="metric"><div className="metric-head"><span className="metric-label">Response SLA</span></div><div className="metric-value mono">≤4h</div><div className="metric-foot">Critical issues</div></div>
+      </div>
+
+      {/* Ticket history */}
+      <div className="table-wrap" style={{ marginTop: 24 }}>
+        <div className="table-toolbar">
+          <div>
+            <div style={{ fontSize: 15, fontWeight: 600 }}>Your tickets</div>
+            <div style={{ fontSize: 12.5, color: "var(--text-2)", marginTop: 2 }}>
+              All support tickets you&apos;ve raised
             </div>
-          </form>
-        </DialogContent>
-      </Dialog>
-    </div>
+          </div>
+          <div className="filters">
+            <select
+              className="filter-select"
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value as TicketStatus | "ALL")}
+            >
+              <option value="ALL">All statuses</option>
+              <option value="OPEN">Open</option>
+              <option value="IN_PROGRESS">In progress</option>
+              <option value="ON_HOLD">On hold</option>
+              <option value="RESOLVED">Resolved</option>
+              <option value="CLOSED">Closed</option>
+            </select>
+          </div>
+        </div>
+
+        {loading ? (
+          <div style={{ display: "flex", justifyContent: "center", padding: "48px 0" }}>
+            <Loader text="Loading tickets..." />
+          </div>
+        ) : visible.length === 0 ? (
+          <div className="empty">
+            <svg className="empty-icon" viewBox="0 0 48 48" fill="none"><path d="M8 16a2 2 0 012-2h28a2 2 0 012 2v4a4 4 0 100 8v4a2 2 0 01-2 2H10a2 2 0 01-2-2v-4a4 4 0 100-8v-4z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /></svg>
+            <div className="empty-title">No tickets in this view.</div>
+            <div className="empty-sub">Try changing the filter, or open a new ticket if you need help.</div>
+            <button className="btn btn-primary" type="button" onClick={() => setModalOpen(true)} style={{ marginTop: 12 }}>
+              Open a ticket
+            </button>
+          </div>
+        ) : (
+          <table>
+            <thead>
+              <tr><th>Ticket</th><th>Category</th><th>Priority</th><th>Status</th><th>Opened</th><th style={{ textAlign: "right" }}>Actions</th></tr>
+            </thead>
+            <tbody>
+              {visible.map((t) => {
+                const st = STATUS_TAG[t.status];
+                const pr = PRIORITY_TAG[t.priority];
+                return (
+                  <tr
+                    key={t.id}
+                    style={{ cursor: "pointer" }}
+                    onClick={() => router.push(`/support/${t.id}`)}
+                  >
+                    <td>
+                      <div className="td-primary">{t.subject}</div>
+                      <div className="td-sub">#{t.ticketNumber}</div>
+                    </td>
+                    <td>{t.category}</td>
+                    <td><span className={`tag ${pr.cls}`}>{pr.label}</span></td>
+                    <td><span className={`tag ${st.cls}`}>{st.label}</span></td>
+                    <td className="td-mono">{fmtDate(t.createdAt)}</td>
+                    <td className="td-actions" onClick={(e) => e.stopPropagation()}>
+                      <Link href={`/support/${t.id}`} className="btn btn-ghost btn-sm">View thread</Link>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </div>
+
+      <TicketModal
+        open={modalOpen}
+        onOpenChange={setModalOpen}
+        onCreated={(ticket) => router.push(`/support/${ticket.id}`)}
+      />
+    </>
   );
 }

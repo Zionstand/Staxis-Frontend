@@ -1,112 +1,45 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
-import { PageHeader } from "@/components/PageHeader";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Separator } from "@/components/ui/separator";
 import api from "@/lib/api";
 import { Loader } from "@/components/Loader";
 import { toast } from "sonner";
-import { cn, formatDate } from "@/lib/utils";
+import { formatDate } from "@/lib/utils";
 
-type FollowUpStatus =
-  | "NEW"
-  | "CONTACTED"
-  | "DEMO_BOOKED"
-  | "CONVERTED"
-  | "NOT_INTERESTED";
+type FollowUpStatus = "NEW" | "CONTACTED" | "DEMO_BOOKED" | "CONVERTED" | "NOT_INTERESTED";
 
 interface SubmissionDetail {
-  id: string;
-  name: string;
-  email: string;
-  company: string;
-  role: string;
-  teamSize: string;
-  phone?: string;
-  industry?: string;
-  platform?: string;
-  painPoint?: string;
-  totalScore: number;
-  maxScore: number;
-  followUpStatus: FollowUpStatus;
-  followUpNotes?: string;
-  webhookFired: boolean;
-  createdAt: string;
+  id: string; name: string; email: string; company: string; role: string; teamSize: string;
+  phone?: string; industry?: string; platform?: string; painPoint?: string;
+  totalScore: number; maxScore: number;
+  followUpStatus: FollowUpStatus; followUpNotes?: string;
+  webhookFired: boolean; createdAt: string;
   answers: Array<{
     id: string;
     scoreSnapshot: number;
-    question: {
-      id: string;
-      text: string;
-      riskLevel: string;
-      track: { id: string; title: string; label: string; color: string };
-    };
+    question: { id: string; text: string; riskLevel: string; track: { id: string; title: string; label: string; color: string } };
     option: { id: string; text: string; score: number };
   }>;
   recommendations: Array<{
-    id: string;
-    scorePct: number;
-    label: string;
+    id: string; scorePct: number; label: string;
     track: { id: string; title: string; label: string; color: string };
     plan: { id: string; name: string; price: number } | null;
   }>;
 }
 
-const STATUS_CONFIG: Record<
-  FollowUpStatus,
-  { label: string; className: string }
-> = {
-  NEW: { label: "New", className: "bg-blue-100 text-blue-700" },
-  CONTACTED: { label: "Contacted", className: "bg-amber-100 text-amber-700" },
-  DEMO_BOOKED: {
-    label: "Demo Booked",
-    className: "bg-purple-100 text-purple-700",
-  },
-  CONVERTED: { label: "Converted", className: "bg-green-100 text-green-700" },
-  NOT_INTERESTED: {
-    label: "Not Interested",
-    className: "bg-slate-100 text-slate-500",
-  },
+const STATUS_TAG: Record<FollowUpStatus, { label: string; cls: string }> = {
+  NEW: { label: "New", cls: "tag-info" },
+  CONTACTED: { label: "Contacted", cls: "tag-warn" },
+  DEMO_BOOKED: { label: "Demo booked", cls: "tag-info" },
+  CONVERTED: { label: "Converted", cls: "tag-success" },
+  NOT_INTERESTED: { label: "Not interested", cls: "tag-neutral" },
 };
+const STATUSES: FollowUpStatus[] = ["NEW", "CONTACTED", "DEMO_BOOKED", "CONVERTED", "NOT_INTERESTED"];
 
-function ScoreGauge({ pct }: { pct: number }) {
-  const color =
-    pct <= 39
-      ? "bg-red-500"
-      : pct <= 59
-        ? "bg-amber-500"
-        : pct <= 79
-          ? "bg-blue-500"
-          : "bg-green-500";
-  return (
-    <div className="space-y-1">
-      <div className="flex items-center justify-between text-xs text-muted-foreground">
-        <span>0%</span>
-        <span className="font-bold text-foreground">{pct}%</span>
-        <span>100%</span>
-      </div>
-      <div className="h-3 bg-muted rounded-full overflow-hidden">
-        <div
-          className={cn("h-full rounded-full transition-all", color)}
-          style={{ width: `${pct}%` }}
-        />
-      </div>
-    </div>
-  );
-}
+const scoreColor = (pct: number) =>
+  pct <= 39 ? "var(--signal)" : pct <= 59 ? "var(--warn)" : pct <= 79 ? "var(--info)" : "var(--success)";
 
 export default function AuditSubmissionDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -128,16 +61,14 @@ export default function AuditSubmissionDetailPage() {
       .finally(() => setLoading(false));
   }, [id]);
 
-  async function saveFollowUp() {
+  async function handleSave() {
     setSaving(true);
     try {
-      await api.patch(`/audit/submissions/${id}/follow-up`, {
-        status: followUpStatus,
-        notes,
-      });
+      await api.patch(`/audit/submissions/${id}/follow-up`, { status: followUpStatus, notes });
       toast.success("Follow-up updated");
+      setSubmission((prev) => (prev ? { ...prev, followUpStatus, followUpNotes: notes } : prev));
     } catch {
-      toast.error("Failed to save");
+      toast.error("Failed to update follow-up");
     } finally {
       setSaving(false);
     }
@@ -145,225 +76,172 @@ export default function AuditSubmissionDetailPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-40">
+      <div style={{ display: "flex", justifyContent: "center", padding: "60px 0" }}>
         <Loader text="Loading submission..." />
       </div>
     );
   }
   if (!submission) return null;
 
-  const pct =
-    submission.maxScore > 0
-      ? Math.round((submission.totalScore / submission.maxScore) * 100)
-      : 0;
+  const pct = submission.maxScore > 0
+    ? Math.round((submission.totalScore / submission.maxScore) * 100)
+    : 0;
 
   // Group answers by track
-  const byTrack = new Map<
-    string,
-    {
-      track: SubmissionDetail["answers"][0]["question"]["track"];
-      answers: SubmissionDetail["answers"];
-    }
-  >();
+  const byTrack = new Map<string, { track: SubmissionDetail["answers"][0]["question"]["track"]; answers: SubmissionDetail["answers"] }>();
   for (const answer of submission.answers) {
     const t = answer.question.track;
     if (!byTrack.has(t.id)) byTrack.set(t.id, { track: t, answers: [] });
     byTrack.get(t.id)!.answers.push(answer);
   }
 
+  const st = STATUS_TAG[submission.followUpStatus];
+
   return (
-    <div className="space-y-4">
-      <PageHeader
-        title={`${submission.name} — ${submission.company}`}
-        description={`Audit submitted ${formatDate(submission.createdAt)}`}
-        back
-      />
-
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
-        {/* Score */}
-        <div className="md:col-span-2">
-          <Card>
-            <CardHeader className="border-b">
-              <CardTitle>Overall Score</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <ScoreGauge pct={pct} />
-              <div className="grid grid-cols-2 gap-2">
-                {submission.recommendations.map((r) => (
-                  <div key={r.id} className="text-center border rounded-lg p-3">
-                    <Badge
-                      className={cn(
-                        r.track.color,
-                        "text-[9px] border-none mb-1",
-                      )}
-                    >
-                      {r.track.title}
-                    </Badge>
-                    <div className="font-bold text-lg">
-                      {Math.round(r.scorePct)}%
-                    </div>
-                    <div className="text-[10px] text-muted-foreground">
-                      {r.label}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+    <>
+      <div className="page-header">
         <div>
-          {/* Lead info */}
-          <Card>
-            <CardHeader className="border-b">
-              <CardTitle>Lead Info</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-2 text-sm">
-              {[
-                { label: "Email", value: submission.email },
-                { label: "Role", value: submission.role },
-                { label: "Team Size", value: submission.teamSize },
-                { label: "Phone", value: submission.phone },
-                { label: "Industry", value: submission.industry },
-                { label: "Platform", value: submission.platform },
-                { label: "Pain Point", value: submission.painPoint },
-              ]
-                .filter((r) => r.value)
-                .map((row) => (
-                  <div key={row.label}>
-                    <span className="text-muted-foreground text-xs uppercase">
-                      {row.label}
-                    </span>
-                    <p className="font-medium">{row.value}</p>
-                  </div>
-                ))}
-            </CardContent>
-          </Card>
+          <Link href="/a/audit" className="card-link" style={{ fontSize: 13 }}>← Back to audit leads</Link>
+          <h1 className="page-title" style={{ marginTop: 6 }}>{submission.name}</h1>
+          <p className="page-sub">
+            {submission.company} · {submission.role} · submitted {formatDate(submission.createdAt, true)}
+          </p>
         </div>
+        <span className={`tag ${st.cls}`}>{st.label}</span>
       </div>
-      {/* Recommendations */}
-      {submission.recommendations.length > 0 && (
-        <Card className="border-2 border-teal-500 overflow-hidden">
-          <CardHeader className="border-b">
-            <CardTitle>Recommended Services</CardTitle>
-          </CardHeader>
-          <CardContent className="divide-y p-0">
-            {submission.recommendations.map((r) => (
-              <div
-                key={r.id}
-                className="flex items-center justify-between gap-4 px-5 py-4 flex-wrap"
-              >
-                <div className="flex items-center gap-3">
-                  <div>
-                    <p className="font-semibold text-sm">{r.track.title}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {r.label} · {Math.round(r.scorePct)}%
-                    </p>
-                  </div>
-                </div>
-                {r.plan && (
-                  <div className="text-right">
-                    <p className="font-bold text-sm">{r.plan.name}</p>
-                    <p className="text-xs text-muted-foreground">
-                      ₦{r.plan.price.toLocaleString()}/mo
-                    </p>
-                  </div>
-                )}
+
+      <div className="detail-grid">
+        {/* Main */}
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          {/* Score */}
+          <div className="card card-lg">
+            <div className="card-header">
+              <div>
+                <div className="card-title">Audit score</div>
+                <div className="card-sub">Lower means higher need</div>
               </div>
-            ))}
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Follow-up */}
-      <Card>
-        <CardHeader className="border-b">
-          <CardTitle>Follow-up</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-1.5">
-            <Label>Status</Label>
-            <Select
-              value={followUpStatus}
-              onValueChange={(v) => setFollowUpStatus(v as FollowUpStatus)}
-            >
-              <SelectTrigger className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {Object.entries(STATUS_CONFIG).map(([k, v]) => (
-                  <SelectItem key={k} value={k}>
-                    {v.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+              <span className="td-mono" style={{ fontSize: 22, fontWeight: 600, color: scoreColor(pct) }}>{pct}%</span>
+            </div>
+            <div style={{ height: 10, background: "var(--bone-2)", borderRadius: 999, overflow: "hidden" }}>
+              <div style={{ height: "100%", width: `${pct}%`, background: scoreColor(pct), borderRadius: 999, transition: "width .3s" }} />
+            </div>
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11.5, color: "var(--text-3)", marginTop: 6 }}>
+              <span>0%</span>
+              <span>{submission.totalScore} / {submission.maxScore} points</span>
+              <span>100%</span>
+            </div>
           </div>
-          <div className="space-y-1.5">
-            <Label>Notes</Label>
-            <Textarea
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder="Add notes about this lead..."
-              rows={4}
-            />
-          </div>
-          <Button onClick={saveFollowUp} disabled={saving}>
-            {saving ? <Loader text="Saving..." /> : "Save Follow-up"}
-          </Button>
-        </CardContent>
-      </Card>
 
-      <Separator />
-
-      {/* Answers by track */}
-      <div className="space-y-4">
-        <h3 className="font-bold text-base">Full Audit Responses</h3>
-        {[...byTrack.values()].map(({ track, answers }) => (
-          <Card className="pb-0" key={track.id}>
-            <CardHeader className="border-b">
-              <CardTitle>{track.title}</CardTitle>
-            </CardHeader>
-            <CardContent className="p-0 divide-y">
-              {answers.map((a, i) => (
-                <div
-                  key={a.id}
-                  className={cn(
-                    "px-5 pb-4 pt-6 first:pt-0 flex items-start gap-3",
-                    i % 2 === 1 && "bg-muted/20",
-                  )}
-                >
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm text-muted-foreground leading-relaxed">
-                      {a.question.text}{" "}
-                      <span
-                        className={cn(
-                          "text-[9px] font-bold uppercase tracking-wide px-1.5 py-0.5 rounded shrink-0 mt-0.5",
-                          a.question.riskLevel === "CRITICAL" &&
-                            "bg-red-100 text-red-700",
-                          a.question.riskLevel === "HIGH" &&
-                            "bg-amber-100 text-amber-700",
-                          a.question.riskLevel === "MEDIUM" &&
-                            "bg-blue-100 text-blue-700",
-                        )}
-                      >
-                        {a.question.riskLevel}
-                      </span>
-                    </p>
-                    <div className="mt-1.5 flex items-center gap-2">
-                      <span className="text-sm font-semibold text-foreground">
-                        {a.option.text}
-                      </span>
-                      <span className="text-xs text-muted-foreground">
-                        ({a.scoreSnapshot} pts)
-                      </span>
-                    </div>
+          {/* Recommendations */}
+          <div className="card card-lg">
+            <div className="card-header">
+              <div>
+                <div className="card-title">Recommendations</div>
+                <div className="card-sub">Generated from their answers</div>
+              </div>
+            </div>
+            {submission.recommendations?.length === 0 ? (
+              <div className="empty"><div className="empty-title">No recommendations generated.</div></div>
+            ) : (
+              submission.recommendations.map((r) => (
+                <div className="list-item" key={r.id}>
+                  <div className="list-body">
+                    <div className="list-title">{r.plan?.name ?? r.track.title}</div>
+                    <div className="list-sub">{r.track.title} · {r.label}</div>
                   </div>
+                  <span className={`tag ${r.scorePct <= 39 ? "tag-danger" : r.scorePct <= 59 ? "tag-warn" : r.scorePct <= 79 ? "tag-info" : "tag-success"}`}>
+                    {Math.round(r.scorePct)}%
+                  </span>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Answers by track */}
+          {Array.from(byTrack.values()).map(({ track, answers }) => (
+            <div className="card card-lg" key={track.id}>
+              <div className="card-header">
+                <div>
+                  <div className="card-title">{track.title}</div>
+                  <div className="card-sub">{answers.length} answer{answers.length !== 1 ? "s" : ""}</div>
+                </div>
+              </div>
+              {answers.map((a) => (
+                <div className="list-item" key={a.id}>
+                  <div className="list-body">
+                    <div className="list-title">{a.question.text}</div>
+                    <div className="list-sub">→ {a.option.text}</div>
+                  </div>
+                  <span className="td-mono" style={{ fontSize: 12.5, color: "var(--text-2)" }}>
+                    {a.scoreSnapshot} pt{a.scoreSnapshot !== 1 ? "s" : ""}
+                  </span>
                 </div>
               ))}
-            </CardContent>
-          </Card>
-        ))}
+            </div>
+          ))}
+        </div>
+
+        {/* Sidebar */}
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          <div className="card card-lg">
+            <div className="card-header"><div className="card-title">Lead details</div></div>
+            {[
+              ["Email", submission.email],
+              ["Phone", submission.phone ?? "—"],
+              ["Company", submission.company],
+              ["Role", submission.role],
+              ["Team size", submission.teamSize],
+              ["Industry", submission.industry ?? "—"],
+              ["Platform", submission.platform ?? "—"],
+              ["Webhook", submission.webhookFired ? "Fired" : "Not fired"],
+            ].map(([k, v]) => (
+              <div className="kv-row" key={k}>
+                <span className="k">{k}</span>
+                <span className="v">{v}</span>
+              </div>
+            ))}
+            {submission.painPoint && (
+              <div style={{ marginTop: 12, paddingTop: 12, borderTop: "1px solid var(--line)" }}>
+                <div style={{ fontSize: 12, color: "var(--text-2)", marginBottom: 4 }}>Pain point</div>
+                <p style={{ fontSize: 13, lineHeight: 1.55 }}>{submission.painPoint}</p>
+              </div>
+            )}
+          </div>
+
+          <div className="card card-lg">
+            <div className="card-header">
+              <div>
+                <div className="card-title">Follow-up</div>
+                <div className="card-sub">Track your outreach</div>
+              </div>
+            </div>
+            <div className="form-group">
+              <label className="form-label">Status</label>
+              <select
+                className="form-select"
+                value={followUpStatus}
+                onChange={(e) => setFollowUpStatus(e.target.value as FollowUpStatus)}
+              >
+                {STATUSES.map((s) => (
+                  <option key={s} value={s}>{STATUS_TAG[s].label}</option>
+                ))}
+              </select>
+            </div>
+            <div className="form-group">
+              <label className="form-label">Notes</label>
+              <textarea
+                className="form-textarea"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Add notes about this lead..."
+              />
+            </div>
+            <button className="btn btn-primary btn-block" type="button" onClick={handleSave} disabled={saving}>
+              {saving ? "Saving…" : "Save follow-up"}
+            </button>
+          </div>
+        </div>
       </div>
-    </div>
+    </>
   );
 }

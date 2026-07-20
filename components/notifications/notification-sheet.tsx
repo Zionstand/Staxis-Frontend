@@ -4,16 +4,9 @@ import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { IconBell, IconCheck, IconTrash, IconLoader2 } from "@tabler/icons-react";
-import {
-    Sheet,
-    SheetContent,
-    SheetHeader,
-    SheetTitle,
-} from "@/components/ui/sheet";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { formatDate } from "@/lib/utils";
+import "./notification-panel.css";
 import {
     getNotifications,
     getUnreadCount,
@@ -174,72 +167,57 @@ export function NotificationSheet({
     // ── Render ─────────────────────────────────────────────────────────────────
 
     return (
-        <Sheet open={open} onOpenChange={onOpenChange}>
-            <SheetContent
-                side="right"
-                className="w-full sm:max-w-md p-0 flex flex-col gap-0"
+        <>
+            {open && <div className="notif-overlay" onClick={() => onOpenChange(false)} aria-hidden="true" />}
+            <aside
+                className={cn("notif-panel", open && "open")}
+                role="dialog"
+                aria-modal="true"
+                aria-label="Notifications"
             >
                 {/* Header */}
-                <SheetHeader className="px-5 py-4 border-b shrink-0">
-                    <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2.5">
-                            <SheetTitle className="text-base font-semibold">
-                                Notifications
-                            </SheetTitle>
+                <div className="notif-head">
+                    <div className="notif-head-row">
+                        <div className="notif-title">
+                            Notifications
                             {unreadInList > 0 && (
-                                <Badge className="bg-red-100 text-red-600 hover:bg-red-100 border-none text-[11px] font-bold px-2 py-0">
-                                    {unreadInList} unread
-                                </Badge>
+                                <span className="tag tag-danger">{unreadInList} unread</span>
                             )}
                         </div>
                         {unreadInList > 0 && (
-                            <Button
-                                variant="ghost"
-                                size="sm"
-                                className="h-8 text-xs gap-1.5 text-muted-foreground hover:text-foreground"
-                                onClick={handleMarkAll}
-                            >
-                                <IconCheck size={13} />
-                                Mark all read
-                            </Button>
+                            <button className="btn btn-ghost btn-sm" onClick={handleMarkAll} type="button">
+                                <IconCheck size={13} /> Mark all read
+                            </button>
                         )}
                     </div>
-
-                    {/* Tabs */}
-                    <div className="flex gap-1 mt-3">
+                    <div className="notif-tabs">
                         {(["all", "unread"] as Tab[]).map((t) => (
                             <button
                                 key={t}
+                                type="button"
                                 onClick={() => setTab(t)}
-                                className={cn(
-                                    "px-3 py-1.5 text-xs font-medium rounded-md transition-colors capitalize",
-                                    tab === t
-                                        ? "bg-primary text-white"
-                                        : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                                )}
+                                className={cn("notif-tab", tab === t && "active")}
                             >
                                 {t === "all" ? "All" : "Unread"}
                             </button>
                         ))}
                     </div>
-                </SheetHeader>
+                </div>
 
                 {/* List */}
-                <div className="flex-1 overflow-y-auto">
+                <div className="notif-list">
                     {loading ? (
-                        <div className="flex items-center justify-center py-20 text-muted-foreground">
+                        <div className="notif-empty">
                             <IconLoader2 size={22} className="animate-spin" />
                         </div>
                     ) : notifications.length === 0 ? (
-                        <div className="flex flex-col items-center justify-center gap-3 py-20 text-muted-foreground">
-                            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-muted">
-                                <IconBell size={24} className="opacity-40" />
-                            </div>
-                            <div className="text-center">
-                                <p className="text-sm font-medium">
+                        <div className="notif-empty">
+                            <div className="notif-icon"><IconBell size={20} /></div>
+                            <div>
+                                <p style={{ fontSize: 14, fontWeight: 500, color: "var(--text)" }}>
                                     {tab === "unread" ? "All caught up!" : "No notifications yet"}
                                 </p>
-                                <p className="text-xs text-muted-foreground mt-0.5">
+                                <p style={{ fontSize: 12.5, marginTop: 2 }}>
                                     {tab === "unread"
                                         ? "You have no unread notifications."
                                         : "Activity will appear here."}
@@ -251,62 +229,37 @@ export function NotificationSheet({
                             {notifications.map((n) => {
                                 const config = NOTIFICATION_CONFIG[n.type];
                                 const link = getNotificationLink(n);
-
                                 return (
                                     <div
                                         key={n.id}
-                                        className={cn(
-                                            "group relative flex items-start gap-3 px-5 py-4 border-b transition-colors last:border-0",
-                                            !n.isRead && "bg-muted/40",
-                                            link && "cursor-pointer hover:bg-muted/60",
-                                        )}
+                                        className={cn("notif-item", !n.isRead && "unread", link && "clickable")}
                                         onClick={() => link && handleClick(n)}
                                     >
-                                        {/* Unread indicator */}
-                                        {!n.isRead && (
-                                            <span className="absolute left-1.5 top-1/2 -translate-y-1/2 h-1.5 w-1.5 rounded-full bg-blue-500" />
-                                        )}
-
-                                        {/* Icon */}
-                                        <div className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted text-lg">
-                                            {config?.icon ?? "🔔"}
-                                        </div>
-
-                                        {/* Content */}
-                                        <div className="min-w-0 flex-1">
-                                            <div className="flex items-start justify-between gap-2">
-                                                <p className={cn("text-sm leading-snug", !n.isRead && "font-semibold")}>
-                                                    {n.title}
-                                                </p>
-                                                {config?.label && (
-                                                    <span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-                                                        {config.label}
-                                                    </span>
-                                                )}
+                                        <div className="notif-icon">{config?.icon ?? "🔔"}</div>
+                                        <div className="notif-body">
+                                            <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 8 }}>
+                                                <p className="notif-item-title">{n.title}</p>
+                                                {config?.label && <span className="tag tag-neutral">{config.label}</span>}
                                             </div>
-                                            <p className="mt-1 text-xs text-muted-foreground line-clamp-2 leading-relaxed">
-                                                {n.message}
-                                            </p>
-                                            <p className="mt-1.5 text-[11px] text-muted-foreground/70">
-                                                {formatDate(n.createdAt, true)}
-                                            </p>
+                                            <p className="notif-item-msg">{n.message}</p>
+                                            <p className="notif-item-time">{formatDate(n.createdAt, true)}</p>
                                         </div>
-
-                                        {/* Hover actions */}
-                                        <div className="flex shrink-0 flex-col gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+                                        <div className="notif-actions">
                                             {!n.isRead && (
                                                 <button
+                                                    type="button"
+                                                    className="notif-act"
                                                     onClick={(e) => { e.stopPropagation(); handleMarkOne(n.id); }}
                                                     title="Mark as read"
-                                                    className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-green-100 hover:text-green-600"
                                                 >
                                                     <IconCheck size={14} />
                                                 </button>
                                             )}
                                             <button
+                                                type="button"
+                                                className="notif-act"
                                                 onClick={(e) => { e.stopPropagation(); handleDelete(n.id); }}
                                                 title="Delete"
-                                                className="flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-red-100 hover:text-red-500"
                                             >
                                                 <IconTrash size={14} />
                                             </button>
@@ -315,34 +268,24 @@ export function NotificationSheet({
                                 );
                             })}
 
-                            {/* Load more */}
                             {hasMore && (
-                                <div className="p-4 flex justify-center">
-                                    <Button
-                                        variant="outline"
-                                        size="sm"
-                                        className="text-xs w-full"
+                                <div style={{ padding: 16 }}>
+                                    <button
+                                        type="button"
+                                        className="btn btn-ghost btn-sm btn-block"
                                         disabled={loadingMore}
                                         onClick={() => fetchPage(page + 1, tab, false)}
                                     >
-                                        {loadingMore ? (
-                                            <IconLoader2 size={14} className="animate-spin mr-1.5" />
-                                        ) : null}
                                         {loadingMore ? "Loading..." : `Load more (${total - notifications.length} remaining)`}
-                                    </Button>
+                                    </button>
                                 </div>
                             )}
                         </>
                     )}
                 </div>
 
-                {/* Footer */}
-                <div className="px-5 py-3 border-t shrink-0 bg-muted/30">
-                    <p className="text-[11px] text-muted-foreground text-center">
-                        Notifications are kept for 90 days
-                    </p>
-                </div>
-            </SheetContent>
-        </Sheet>
+                <div className="notif-foot">Notifications are kept for 90 days</div>
+            </aside>
+        </>
     );
 }

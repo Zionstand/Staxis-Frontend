@@ -4,29 +4,9 @@ import { useMemo, useState, useTransition } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  IconCheck,
-  IconEye,
-  IconEyeOff,
-  IconLock,
-  IconX,
-} from "@tabler/icons-react";
+import { IconCheck, IconEye, IconEyeOff, IconX } from "@tabler/icons-react";
 import { updateData } from "@/lib/api";
 import { toast } from "sonner";
-import { Loader } from "@/components/Loader";
-import { Progress } from "@/components/ui/progress";
-import { cn } from "@/lib/utils";
 
 const schema = z
   .object({
@@ -38,32 +18,25 @@ const schema = z
     message: "Passwords do not match",
     path: ["confirmPassword"],
   });
-
 type FormValues = z.infer<typeof schema>;
 
 export const PasswordForm = () => {
   const [pending, startTransition] = useTransition();
-
-  const form = useForm<FormValues>({
+  const {
+    register,
+    handleSubmit,
+    watch,
+    reset,
+    formState: { errors },
+  } = useForm<FormValues>({
     resolver: zodResolver(schema),
-    defaultValues: {
-      currentPassword: "",
-      newPassword: "",
-      confirmPassword: "",
-    },
+    defaultValues: { currentPassword: "", newPassword: "", confirmPassword: "" },
   });
 
-  const currentPassword = form.watch("currentPassword");
-  const password = form.watch("newPassword");
-  const [isVisible, setIsVisible] = useState<boolean>(false);
-  const [isConfirmVisible, setConfirmIsVisible] = useState<boolean>(false);
-  const [isCurrentVisible, setCurrentIsVisible] = useState<boolean>(false);
-  const toggleVisibility = () => setIsVisible((prevState) => !prevState);
-  const toggleCurrentVisibility = () =>
-    setCurrentIsVisible((prevState) => !prevState);
-
-  const toggleConfirmVisibility = () =>
-    setConfirmIsVisible((prevState) => !prevState);
+  const password = watch("newPassword") ?? "";
+  const [isVisible, setIsVisible] = useState(false);
+  const [isConfirmVisible, setConfirmVisible] = useState(false);
+  const [isCurrentVisible, setCurrentVisible] = useState(false);
 
   const checkStrength = (pass: string) => {
     const requirements = [
@@ -71,227 +44,108 @@ export const PasswordForm = () => {
       { regex: /[0-9]/, text: "At least 1 number" },
       { regex: /[a-z]/, text: "At least 1 lowercase letter" },
       { regex: /[A-Z]/, text: "At least 1 uppercase letter" },
-      {
-        regex: /[!@#$%^&*(),.?":{}|<>]/,
-        text: "At least 1 special character",
-      },
+      { regex: /[!@#$%^&*(),.?":{}|<>]/, text: "At least 1 special character" },
     ];
-
-    return requirements.map((req) => ({
-      met: req.regex.test(pass),
-      text: req.text,
-    }));
+    return requirements.map((req) => ({ met: req.regex.test(pass), text: req.text }));
   };
-
   const strength = checkStrength(password);
-
-  const strengthScore = useMemo(() => {
-    return strength.filter((req) => req.met).length;
-  }, [strength]);
-
-  const getStrengthText = (score: number) => {
-    if (score === 0) return "Enter a password";
-    if (score <= 2) return "Weak password";
-    if (score === 3) return "Medium password";
-    return "Strong password";
-  };
+  const strengthScore = useMemo(() => strength.filter((r) => r.met).length, [strength]);
+  const strengthText =
+    strengthScore === 0 ? "Enter a password"
+      : strengthScore <= 2 ? "Weak password"
+      : strengthScore === 3 ? "Medium password"
+      : "Strong password";
 
   const onSubmit = (values: FormValues) => {
     startTransition(async () => {
       try {
         await updateData("/user/password", values);
         toast.success("Password changed successfully");
-        form.reset();
+        reset();
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
       } catch (err: any) {
-        const message =
-          err?.response?.data?.message ?? "Failed to change password";
+        const message = err?.response?.data?.message ?? "Failed to change password";
         toast.error(Array.isArray(message) ? message[0] : message);
       }
     });
   };
 
   return (
-    <Card>
-      <CardHeader className="border-b">
-        <CardTitle className="flex items-center gap-2 text-sm font-bold">
-          <IconLock className="size-4" />
-          Change Password
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            <FormField
-              control={form.control}
-              name="currentPassword"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Current Password</FormLabel>
-                  <div className="relative">
-                    <Input
-                      placeholder="Current password"
-                      {...field}
-                      type={isCurrentVisible ? "text" : "password"}
-                    />
-                    <Button
-                      className="absolute top-[50%] translate-y-[-50%] end-1 text-muted-foreground/80"
-                      variant={"ghost"}
-                      size="icon"
-                      type="button"
-                      onClick={toggleCurrentVisibility}
-                      aria-label={
-                        isCurrentVisible ? "Hide password" : "Show password"
-                      }
-                      aria-pressed={isCurrentVisible}
-                      aria-controls="password"
-                    >
-                      {isCurrentVisible ? (
-                        <IconEyeOff className="size-4" aria-hidden="true" />
-                      ) : (
-                        <IconEye className="size-4" aria-hidden="true" />
-                      )}
-                    </Button>
-                  </div>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+    <div className="card card-lg">
+      <div className="card-header">
+        <div className="card-title">Change Password</div>
+      </div>
 
-            <FormField
-              control={form.control}
-              name="newPassword"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>New password</FormLabel>
-                  <FormControl>
-                    <div className="relative">
-                      <Input
-                        className="pe-9"
-                        placeholder="Password"
-                        type={isVisible ? "text" : "password"}
-                        {...field}
-                      />
-                      <Button
-                        className="absolute top-[50%] translate-y-[-50%] end-1 text-muted-foreground/80"
-                        variant={"ghost"}
-                        size="icon"
-                        type="button"
-                        onClick={toggleVisibility}
-                        aria-label={
-                          isVisible ? "Hide password" : "Show password"
-                        }
-                        aria-pressed={isVisible}
-                        aria-controls="password"
-                      >
-                        {isVisible ? (
-                          <IconEyeOff className="size-4" aria-hidden="true" />
-                        ) : (
-                          <IconEye className="size-4" aria-hidden="true" />
-                        )}
-                      </Button>
-                    </div>
-                  </FormControl>
-                  <FormMessage />
-                  <div
-                    className={cn(
-                      password.length !== 0 ? "block mt-2 space-y-3" : "hidden",
-                    )}
-                  >
-                    <Progress
-                      value={(strengthScore / 5) * 100}
-                      className={cn("h-1")}
-                    />
-                    {/* Password strength description */}
-                    <p className="text-foreground mb-2 text-sm font-medium">
-                      {getStrengthText(strengthScore)}. Must contain:
-                    </p>
-
-                    {/* Password requirements list */}
-                    <ul
-                      className="space-y-1.5"
-                      aria-label="Password requirements"
-                    >
-                      {strength.map((req, index) => (
-                        <li key={index} className="flex items-center gap-2">
-                          {req.met ? (
-                            <IconCheck
-                              size={16}
-                              className="text-emerald-500"
-                              aria-hidden="true"
-                            />
-                          ) : (
-                            <IconX
-                              size={16}
-                              className="text-muted-foreground/80"
-                              aria-hidden="true"
-                            />
-                          )}
-                          <span
-                            className={`text-xs ${
-                              req.met
-                                ? "text-emerald-600"
-                                : "text-muted-foreground"
-                            }`}
-                          >
-                            {req.text}
-                            <span className="sr-only">
-                              {req.met
-                                ? " - Requirement met"
-                                : " - Requirement not met"}
-                            </span>
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                </FormItem>
-              )}
+      <form onSubmit={handleSubmit(onSubmit)}>
+        <div className="form-group">
+          <label className="form-label">Current password</label>
+          <div className="input-wrap">
+            <input
+              className="form-input"
+              type={isCurrentVisible ? "text" : "password"}
+              placeholder="Current password"
+              {...register("currentPassword")}
             />
-            <FormField
-              control={form.control}
-              name="confirmPassword"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Confirm password</FormLabel>
-                  <FormControl>
-                    <div className="relative">
-                      <Input
-                        type={isConfirmVisible ? "text" : "password"}
-                        placeholder="Enter your password"
-                        {...field}
-                      />
-                      <Button
-                        className="absolute top-[50%] translate-y-[-50%] end-1 text-muted-foreground/80"
-                        variant={"ghost"}
-                        size="icon"
-                        type="button"
-                        onClick={toggleConfirmVisibility}
-                        // FIX: Use isConfirmVisible for accessibility label
-                        aria-label={
-                          isConfirmVisible ? "Hide password" : "Show password"
-                        }
-                        aria-pressed={isConfirmVisible}
-                        aria-controls="password"
-                      >
-                        {isConfirmVisible ? ( // FIX: Use isConfirmVisible for icon
-                          <IconEyeOff className="size-4" aria-hidden="true" />
-                        ) : (
-                          <IconEye className="size-4" aria-hidden="true" />
-                        )}
-                      </Button>
-                    </div>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            <button type="button" className="input-toggle" onClick={() => setCurrentVisible((v) => !v)} aria-label="Toggle password visibility">
+              {isCurrentVisible ? <IconEyeOff className="size-4" /> : <IconEye className="size-4" />}
+            </button>
+          </div>
+          {errors.currentPassword && <p className="form-error">{errors.currentPassword.message}</p>}
+        </div>
 
-            <Button type="submit" className="w-full" disabled={pending}>
-              {pending ? <Loader text="Updating…" /> : "Update Password"}
-            </Button>
-          </form>
-        </Form>
-      </CardContent>
-    </Card>
+        <div className="form-group">
+          <label className="form-label">New password</label>
+          <div className="input-wrap">
+            <input
+              className="form-input"
+              type={isVisible ? "text" : "password"}
+              placeholder="New password"
+              {...register("newPassword")}
+            />
+            <button type="button" className="input-toggle" onClick={() => setIsVisible((v) => !v)} aria-label="Toggle password visibility">
+              {isVisible ? <IconEyeOff className="size-4" /> : <IconEye className="size-4" />}
+            </button>
+          </div>
+          {errors.newPassword && <p className="form-error">{errors.newPassword.message}</p>}
+
+          {password.length > 0 && (
+            <div className="pw-strength">
+              <div className="pw-bar">
+                <div className="pw-bar-fill" style={{ width: `${(strengthScore / 5) * 100}%` }} />
+              </div>
+              <div className="pw-label">{strengthText}. Must contain:</div>
+              <ul className="pw-reqs">
+                {strength.map((req, i) => (
+                  <li key={i} className={req.met ? "met" : undefined}>
+                    {req.met ? <IconCheck size={14} /> : <IconX size={14} />}
+                    {req.text}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+
+        <div className="form-group">
+          <label className="form-label">Confirm password</label>
+          <div className="input-wrap">
+            <input
+              className="form-input"
+              type={isConfirmVisible ? "text" : "password"}
+              placeholder="Re-enter new password"
+              {...register("confirmPassword")}
+            />
+            <button type="button" className="input-toggle" onClick={() => setConfirmVisible((v) => !v)} aria-label="Toggle password visibility">
+              {isConfirmVisible ? <IconEyeOff className="size-4" /> : <IconEye className="size-4" />}
+            </button>
+          </div>
+          {errors.confirmPassword && <p className="form-error">{errors.confirmPassword.message}</p>}
+        </div>
+
+        <button type="submit" className="btn btn-primary btn-block" disabled={pending}>
+          {pending ? "Updating…" : "Update password"}
+        </button>
+      </form>
+    </div>
   );
 };

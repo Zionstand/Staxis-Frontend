@@ -1,0 +1,179 @@
+/* Notification slide-over, STAXIS app style. Scoped under `.staxis-app`
+   (the panel renders inside the shell's .staxis-app wrapper, no portal, so
+   these scoped rules apply). */
+.staxis-app .notif-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 10, 15, 0.4);
+  z-index: 60;
+  opacity: 0;
+  animation: notif-fade 0.2s ease forwards;
+}
+@keyframes notif-fade {
+  to { opacity: 1; }
+}
+.staxis-app .notif-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  max-width: 420px;
+  background: var(--bg-app);
+  border-left: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-lg);
+  z-index: 61;
+  display: flex;
+  flex-direction: column;
+  transform: translateX(100%);
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.staxis-app .notif-panel.open {
+  transform: translateX(0);
+}
+.staxis-app .notif-head {
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--line);
+  flex-shrink: 0;
+}
+.staxis-app .notif-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.staxis-app .notif-title {
+  font-family: var(--f-display);
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  font-variation-settings: "opsz" 144;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.staxis-app .notif-tabs {
+  display: flex;
+  gap: 6px;
+  margin-top: 14px;
+}
+.staxis-app .notif-tab {
+  padding: 6px 14px;
+  border-radius: var(--r-pill);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text-2);
+  border: 1px solid var(--line-strong);
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.staxis-app .notif-tab.active {
+  background: var(--signal);
+  border-color: var(--signal);
+  color: var(--bone);
+}
+.staxis-app .notif-list {
+  flex: 1;
+  overflow-y: auto;
+}
+.staxis-app .notif-item {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  padding: 16px 20px 16px 24px;
+  border-bottom: 1px solid var(--line);
+  transition: background 0.15s;
+}
+.staxis-app .notif-item.clickable {
+  cursor: pointer;
+}
+.staxis-app .notif-item.clickable:hover {
+  background: var(--bone-2);
+}
+.staxis-app .notif-item.unread {
+  background: var(--signal-tint);
+}
+.staxis-app .notif-item.unread::before {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: 22px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--signal);
+}
+.staxis-app .notif-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--bone-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+.staxis-app .notif-body {
+  min-width: 0;
+  flex: 1;
+}
+.staxis-app .notif-item-title {
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+.staxis-app .notif-item.unread .notif-item-title {
+  font-weight: 600;
+}
+.staxis-app .notif-item-msg {
+  font-size: 12.5px;
+  color: var(--text-2);
+  margin-top: 3px;
+  line-height: 1.45;
+}
+.staxis-app .notif-item-time {
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  color: var(--text-3);
+  margin-top: 6px;
+}
+.staxis-app .notif-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex-shrink: 0;
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+.staxis-app .notif-item:hover .notif-actions {
+  opacity: 1;
+}
+.staxis-app .notif-act {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-sm);
+  color: var(--text-3);
+}
+.staxis-app .notif-act:hover {
+  background: var(--bone-2);
+  color: var(--text);
+}
+.staxis-app .notif-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 72px 24px;
+  text-align: center;
+  color: var(--text-2);
+}
+.staxis-app .notif-foot {
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
+  flex-shrink: 0;
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-3);
+}

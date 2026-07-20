@@ -1,160 +1,45 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
-import { useAdminPositionGuard } from "@/hooks/use-admin-position-guard";
-import {
-  Building2,
-  CheckCircle2,
-  Globe,
-  Mail,
-  MapPin,
-  Phone,
-  Plus,
-  Receipt,
-  ShieldCheck,
-  Tag,
-  TicketCheck,
-  Trash2,
-  User,
-  UserCheck,
-  XCircle,
-} from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { IconDots } from "@tabler/icons-react";
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { toast } from "sonner";
 import api from "@/lib/api";
 import { Loader } from "@/components/Loader";
-import { toast } from "sonner";
-import { cn, formatDate, formatMoneyInput } from "@/lib/utils";
-import { NairaIcon } from "@/components/NairaIcon";
-import { PageHeader } from "@/components/PageHeader";
+import { useAdminPositionGuard } from "@/hooks/use-admin-position-guard";
 
-// ─── Types ────────────────────────────────────────────────────────────────────
+// ─── Types (unchanged data contract) ─────────────────────────────────────────
 interface CompanyDetail {
-  id: string;
-  name: string;
-  companyID: string;
-  slug: string;
-  websiteUrl: string | null;
-  industry: string | null;
-  companySize: string | null;
-  companyPhone: string | null;
-  logoUrl: string | null;
-  address: string | null;
-  city: string | null;
-  state: string | null;
-  country: string | null;
-  rcNumber: string | null;
-  status: string;
-  amount: number;
-  bundleDiscount: number;
-  subscriptionType: string;
-  nextBilling: string | null;
-  paymentVerified: boolean;
-  paystackCustomerCode: string | null;
-  paystackSubCode: string | null;
-  createdAt: string;
+  id: string; name: string; companyID: string; slug: string;
+  websiteUrl: string | null; industry: string | null; companySize: string | null;
+  companyPhone: string | null; logoUrl: string | null; address: string | null;
+  city: string | null; state: string | null; country: string | null;
+  rcNumber: string | null; status: string; amount: number; bundleDiscount: number;
+  subscriptionType: string; nextBilling: string | null; paymentVerified: boolean;
+  paystackCustomerCode: string | null; paystackSubCode: string | null; createdAt: string;
 }
-
 interface SubscriberUser {
-  id: string;
-  firstName: string;
-  lastName: string;
-  email: string;
-  phoneNumber: string | null;
-  createdAt: string;
-  onboardingCompleted: boolean;
+  id: string; firstName: string; lastName: string; email: string;
+  phoneNumber: string | null; createdAt: string; onboardingCompleted: boolean;
 }
-
 interface Plan {
-  id: string;
-  name: string;
-  price: number;
-  forLabel: string;
-  features: string[];
-  responseTime: string;
-  track: { title: string; label: string; color: string };
+  id: string; name: string; price: number; forLabel: string; features: string[];
+  responseTime: string; track: { title: string; label: string; color: string };
 }
-
 interface Transaction {
-  id: string;
-  amount: number;
-  description: string;
-  status: string;
-  date: string;
-  paystackRef: string | null;
-  type: string;
+  id: string; amount: number; description: string; status: string;
+  date: string; paystackRef: string | null; type: string;
 }
-
 interface Ticket {
-  id: string;
-  subject: string;
-  priority: string;
-  status: string;
-  createdAt: string;
+  id: string; subject: string; priority: string; status: string; createdAt: string;
 }
-
 interface ITManager {
-  id: string;
-  adminId: string;
-  position: string;
-  firstName: string;
-  lastName: string;
-  email: string;
-  phoneNumber: string | null;
-  image: string | null;
-  assignedAt: string;
+  id: string; adminId: string; position: string; firstName: string; lastName: string;
+  email: string; phoneNumber: string | null; image: string | null; assignedAt: string;
 }
-
 interface AdminTeamMember {
-  id: string;
-  position: string;
-  firstName: string;
-  lastName: string;
-  email: string;
+  id: string; position: string; firstName: string; lastName: string; email: string;
 }
-
 interface DetailData {
   company: CompanyDetail;
   users: SubscriberUser[];
@@ -163,68 +48,31 @@ interface DetailData {
   tickets: Ticket[];
 }
 
-// ─── Status helpers ───────────────────────────────────────────────────────────
-const STATUS_STYLES: Record<string, string> = {
-  ACTIVE: "bg-emerald-100 text-emerald-700",
-  PAST_DUE: "bg-amber-100 text-amber-700",
-  CANCELLED: "bg-slate-100 text-slate-500",
-};
-const PRIORITY_STYLES: Record<string, string> = {
-  HIGH: "bg-red-100 text-red-700",
-  MEDIUM: "bg-amber-100 text-amber-700",
-  LOW: "bg-slate-100 text-slate-500",
-};
-const TICKET_STATUS_STYLES: Record<string, string> = {
-  OPEN: "bg-blue-100 text-blue-700",
-  IN_PROGRESS: "bg-violet-100 text-violet-700",
-  RESOLVED: "bg-emerald-100 text-emerald-700",
-  CLOSED: "bg-slate-100 text-slate-500",
-};
+const naira = (n: number) => `₦${(n ?? 0).toLocaleString("en-NG")}`;
+const fmtDate = (d: string | null) =>
+  d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "—";
 
-const StatusBadge = ({ status }: { status: string }) => (
-  <Badge
-    className={cn(
-      STATUS_STYLES[status] ?? "bg-slate-100 text-slate-600",
-      "border-none px-3 py-1 rounded-lg font-bold text-[11px]",
-    )}
-  >
-    {status.replace("_", " ")}
-  </Badge>
-);
+const STATUS_TAG: Record<string, string> = {
+  ACTIVE: "tag-success", TRIAL: "tag-info", PAST_DUE: "tag-warn", CANCELLED: "tag-neutral",
+};
+const TICKET_TAG: Record<string, string> = {
+  OPEN: "tag-info", IN_PROGRESS: "tag-warn", ON_HOLD: "tag-neutral",
+  RESOLVED: "tag-success", CLOSED: "tag-neutral",
+};
+const PRIORITY_TAG: Record<string, string> = {
+  URGENT: "tag-danger", HIGH: "tag-danger", MEDIUM: "tag-warn", LOW: "tag-neutral",
+};
+const STATUSES = ["ACTIVE", "TRIAL", "PAST_DUE", "CANCELLED"];
 
-// ─── Detail Row ───────────────────────────────────────────────────────────────
-const DetailRow = ({
-  icon,
-  label,
-  value,
-}: {
-  icon?: React.ReactNode;
-  label: string;
-  value: React.ReactNode;
-}) => (
-  <div className="py-2 border-b border-slate-50 last:border-0">
-    <div className="flex items-center gap-1 text-xs text-slate-500 shrink-0 min-w-28">
-      {icon}
-      {label}
-    </div>
-    <div className="text-xs font-medium break-all">
-      {value ?? <span className="text-slate-300">—</span>}
-    </div>
-  </div>
-);
-
-// ─── Page ─────────────────────────────────────────────────────────────────────
-const SubscriberDetailPage = () => {
+export default function AdminSubscriberDetailPage() {
   useAdminPositionGuard(["SUPER_ADMIN", "ADMIN"]);
   const { id } = useParams<{ id: string }>();
-  const router = useRouter();
+
   const [data, setData] = useState<DetailData | null>(null);
   const [loading, setLoading] = useState(true);
   const [statusPending, setStatusPending] = useState(false);
-
-  // IT Manager state
   const [managers, setManagers] = useState<ITManager[]>([]);
-  const [showAssignDialog, setShowAssignDialog] = useState(false);
+  const [showAssign, setShowAssign] = useState(false);
   const [adminTeam, setAdminTeam] = useState<AdminTeamMember[]>([]);
   const [selectedAdminId, setSelectedAdminId] = useState("");
   const [assigning, setAssigning] = useState(false);
@@ -232,46 +80,39 @@ const SubscriberDetailPage = () => {
 
   const fetchDetail = () => {
     setLoading(true);
-    api
-      .get(`/admin/subscribers/${id}`)
+    api.get(`/admin/subscribers/${id}`)
       .then((res) => setData(res.data))
       .catch(() => toast.error("Failed to load subscriber"))
       .finally(() => setLoading(false));
   };
-
   const fetchManagers = () => {
-    api
-      .get(`/admin/subscribers/${id}/managers`)
+    api.get(`/admin/subscribers/${id}/managers`)
       .then((res) => setManagers(res.data.managers))
       .catch(() => {});
   };
 
   useEffect(() => {
-    if (id) {
-      fetchDetail();
-      fetchManagers();
-    }
+    if (id) { fetchDetail(); fetchManagers(); }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  const openAssignDialog = () => {
+  const openAssign = () => {
     setSelectedAdminId("");
-    api
-      .get("/admin/team")
+    api.get("/admin/team")
       .then((res) => setAdminTeam(res.data.admins))
       .catch(() => toast.error("Failed to load admin team"));
-    setShowAssignDialog(true);
+    setShowAssign(true);
   };
 
   const handleAssign = async () => {
     if (!selectedAdminId) return;
     setAssigning(true);
     try {
-      await api.post(`/admin/subscribers/${id}/managers`, {
-        adminId: selectedAdminId,
-      });
+      await api.post(`/admin/subscribers/${id}/managers`, { adminId: selectedAdminId });
       toast.success("IT Manager assigned");
-      setShowAssignDialog(false);
+      setShowAssign(false);
       fetchManagers();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (e: any) {
       toast.error(e?.response?.data?.message ?? "Failed to assign");
     } finally {
@@ -307,632 +148,295 @@ const SubscriberDetailPage = () => {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-64">
+      <div style={{ display: "flex", justifyContent: "center", padding: "60px 0" }}>
         <Loader text="Loading subscriber..." />
       </div>
     );
   }
-
   if (!data) return null;
 
   const { company, users, plans, transactions, tickets } = data;
-  const contact = users[0];
-  const isBundle = plans.length >= 2;
-
-  const nextBilling = company.nextBilling
-    ? new Date(company.nextBilling).toLocaleDateString("en-GB", {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      })
-    : null;
+  const openTickets = tickets.filter((t) => t.status === "OPEN" || t.status === "IN_PROGRESS").length;
 
   return (
-    <div className="space-y-4">
-      {/* ── Header ─────────────────────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <PageHeader
-          description={
-            <>
-              <p className="text-xs text-slate-400 mt-0.5">
-                ID: {company.companyID} · Joined{" "}
-                {new Date(company.createdAt).toLocaleDateString("en-GB", {
-                  day: "numeric",
-                  month: "short",
-                  year: "numeric",
-                })}
-              </p>
-            </>
-          }
-          back
-          title={
-            <>
-              {company.name}
-              <div className="ml-2 inline-flex items-center justify-start gap-1">
-                <StatusBadge status={company.status} />
-                {company.paymentVerified ? (
-                  <Badge className="bg-blue-100 text-blue-700 border-none text-[10px] font-bold px-2 py-0.5">
-                    PAID
-                  </Badge>
-                ) : (
-                  <Badge className="bg-amber-100 text-amber-700 border-none text-[10px] font-bold px-2 py-0.5">
-                    UNPAID
-                  </Badge>
-                )}
-              </div>
-            </>
-          }
-        />
-        <div className="flex items-center w-full sm:w-auto gap-2">
-          {contact?.email && (
-            <Button className="flex-1" variant="outline" size="sm" asChild>
-              <a href={`mailto:${contact.email}`}>
-                <Mail /> Email Client
-              </a>
-            </Button>
-          )}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                className="flex-1 gap-1.5"
-                variant="outline"
-                size="sm"
-                disabled={statusPending}
-              >
-                <IconDots className="size-4" />
-                Change Status
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => updateStatus("ACTIVE")}>
-                <CheckCircle2 className="text-emerald-600" />
-                Activate
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => updateStatus("PAST_DUE")}>
-                <Receipt className="text-amber-600" />
-                Mark Past Due
-              </DropdownMenuItem>
-              <DropdownMenuItem
-                className="text-red-600"
-                onClick={() => updateStatus("CANCELLED")}
-              >
-                <XCircle />
-                Cancel Subscription
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
+    <>
+      <div className="page-header">
+        <div>
+          <Link href="/a/subscribers" className="card-link" style={{ fontSize: 13 }}>← Back to subscribers</Link>
+          <h1 className="page-title" style={{ marginTop: 6 }}>{company.name}</h1>
+          <p className="page-sub">
+            {company.companyID} · Joined {fmtDate(company.createdAt)}
+          </p>
+        </div>
+        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+          <span className={`tag ${STATUS_TAG[company.status] ?? "tag-neutral"}`}>
+            {company.status.replace("_", " ")}
+          </span>
+          <select
+            className="form-select"
+            style={{ width: "auto" }}
+            value={company.status}
+            disabled={statusPending}
+            onChange={(e) => updateStatus(e.target.value)}
+          >
+            {STATUSES.map((s) => <option key={s} value={s}>{s.replace("_", " ")}</option>)}
+          </select>
         </div>
       </div>
 
-      {/* ── Main Grid ──────────────────────────────────────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        {/* LEFT — plans + transactions + tickets */}
-        <div className="lg:col-span-2 space-y-4">
-          {/* Plans */}
-          <Card>
-            <CardHeader className="border-b">
-              <CardTitle className="flex items-center gap-2">
-                <Tag className="size-4 text-primary" />
-                Subscribed Plans
-                {isBundle && (
-                  <Badge className="bg-amber-100 text-amber-700 border-none text-[10px] font-bold ml-1">
-                    BUNDLE
-                  </Badge>
-                )}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              {plans.length === 0 ? (
-                <p className="text-xs text-slate-400">No plans selected</p>
-              ) : (
-                plans.map((plan) => (
-                  <div
-                    key={plan.id}
-                    className="flex items-start gap-3 p-3 rounded-lg border border-slate-100 bg-slate-50/50 dark:bg-gray-900/50"
-                  >
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 flex-wrap mb-1">
-                        <span className="font-bold text-sm text-slate-900 dark:text-white">
-                          {plan.name}
-                        </span>
-                        <Badge
-                          className={cn(
-                            plan.track.color,
-                            "text-[9px] border-none px-2",
-                          )}
-                        >
-                          {plan.track.label}
-                        </Badge>
-                      </div>
-                      <p className="text-xs text-slate-500 dark:text-muted-foreground mb-2">
-                        {plan.forLabel}
-                      </p>
-                      <div className="flex flex-wrap gap-x-3 gap-y-0.5">
-                        {plan.features.slice(0, 4).map((f, i) => (
-                          <span
-                            key={i}
-                            className="text-[10px] text-slate-500 dark:text-muted-foreground flex items-center gap-1"
-                          >
-                            <CheckCircle2 className="size-2.5 text-primary shrink-0" />
-                            {f}
-                          </span>
-                        ))}
-                        {plan.features.length > 4 && (
-                          <span className="text-[10px] text-slate-400">
-                            +{plan.features.length - 4} more
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <p className="font-black text-base text-primary">
-                        ₦{plan.price.toLocaleString()}
-                      </p>
-                      <p className="text-[10px] text-slate-400">/month</p>
-                    </div>
-                  </div>
-                ))
-              )}
+      <div className="metrics four">
+        <div className="metric">
+          <div className="metric-head"><span className="metric-label">Monthly Amount</span></div>
+          <div className="metric-value">{naira(company.amount)}</div>
+          <div className="metric-foot">{company.subscriptionType || "monthly"}</div>
+        </div>
+        <div className="metric">
+          <div className="metric-head"><span className="metric-label">Active Plans</span></div>
+          <div className="metric-value">{plans.length}</div>
+          <div className="metric-foot">{company.bundleDiscount > 0 ? `Bundle −${naira(company.bundleDiscount)}` : "No bundle"}</div>
+        </div>
+        <div className="metric">
+          <div className="metric-head"><span className="metric-label">Users</span></div>
+          <div className="metric-value">{users.length}</div>
+          <div className="metric-foot">On this account</div>
+        </div>
+        <div className="metric">
+          <div className="metric-head"><span className="metric-label">Open Tickets</span></div>
+          <div className="metric-value">{openTickets}</div>
+          <div className="metric-foot">{tickets.length} total</div>
+        </div>
+      </div>
 
-              {/* Pricing summary */}
-              {plans.length > 0 && (
-                <>
-                  <Separator />
-                  <div className="space-y-2">
-                    {isBundle && company.bundleDiscount > 0 && (
-                      <div className="flex justify-between text-xs text-emerald-600 font-semibold">
-                        <span>Bundle discount (7.5%)</span>
-                        <span>−₦{company.bundleDiscount.toLocaleString()}</span>
-                      </div>
-                    )}
-                    <div className="flex justify-between text-sm font-bold">
-                      <span>Monthly Total</span>
-                      <span>₦{company.amount.toLocaleString()}</span>
-                    </div>
-                    <div className="flex justify-between text-xs text-muted-foreground">
-                      <span>Billing type</span>
-                      <span className="capitalize">
-                        {company.subscriptionType === "one_time"
-                          ? "One-time payment"
-                          : "Recurring monthly"}
-                      </span>
-                    </div>
-                    {nextBilling && (
-                      <div className="flex justify-between text-xs text-muted-foreground">
-                        <span>Next billing</span>
-                        <span>{nextBilling}</span>
-                      </div>
-                    )}
+      <div className="detail-grid" style={{ marginTop: 24 }}>
+        {/* Main column */}
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          {/* Plans */}
+          <div className="card card-lg">
+            <div className="card-header">
+              <div>
+                <div className="card-title">Plans</div>
+                <div className="card-sub">Subscribed tiers</div>
+              </div>
+            </div>
+            {plans.length === 0 ? (
+              <div className="empty"><div className="empty-title">No plans on this account.</div></div>
+            ) : (
+              plans.map((p) => (
+                <div className="list-item" key={p.id}>
+                  <div className="list-body">
+                    <div className="list-title">{p.name}</div>
+                    <div className="list-sub">{p.track?.title} · {p.forLabel} · {p.responseTime}</div>
                   </div>
-                </>
-              )}
-            </CardContent>
-          </Card>
+                  <span className="td-mono">{naira(p.price)}/mo</span>
+                </div>
+              ))
+            )}
+          </div>
 
           {/* Transactions */}
-          <Card className="gap-0">
-            <CardHeader className="border-b">
-              <CardTitle className="flex items-center gap-2">
-                <Receipt className="size-4 text-primary" />
-                Transaction History
-                <span className="ml-auto text-xs text-muted-foreground">
-                  {transactions.length} record
-                  {transactions.length !== 1 ? "s" : ""}
-                </span>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="py-0">
-              {transactions.length === 0 ? (
-                <p className="text-xs text-slate-400 px-6 pb-4">
-                  No transactions yet
-                </p>
-              ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Description</TableHead>
-                      <TableHead>Reference</TableHead>
-                      <TableHead>Type</TableHead>
-                      <TableHead>Date</TableHead>
-                      <TableHead className="text-right">Amount</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {transactions.map((tx) => (
-                      <TableRow key={tx.id}>
-                        <TableCell className="max-w-56 truncate">
-                          {tx.description}
-                        </TableCell>
-                        <TableCell className="truncate">
-                          {tx.paystackRef ?? "—"}
-                        </TableCell>
-                        <TableCell>
-                          <Badge
-                            className={cn(
-                              "border-none px-2 py-0.5",
-                              tx.type === "subscription"
-                                ? "bg-blue-100 text-blue-700"
-                                : "bg-violet-100 text-violet-700",
-                            )}
-                          >
-                            {tx.type === "subscription"
-                              ? "Recurring"
-                              : "One-time"}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>{formatDate(tx.date)}</TableCell>
-                        <TableCell className="text-right">
-                          <NairaIcon />
-                          {formatMoneyInput(tx.amount)}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              )}
-            </CardContent>
-          </Card>
+          <div className="table-wrap">
+            <div className="table-toolbar">
+              <div>
+                <div style={{ fontSize: 15, fontWeight: 600 }}>Transactions</div>
+                <div style={{ fontSize: 12.5, color: "var(--text-2)", marginTop: 2 }}>Payment history</div>
+              </div>
+            </div>
+            {transactions.length === 0 ? (
+              <div className="empty"><div className="empty-title">No transactions yet.</div></div>
+            ) : (
+              <table>
+                <thead><tr><th>Description</th><th>Date</th><th>Amount</th><th>Status</th></tr></thead>
+                <tbody>
+                  {transactions.map((t) => (
+                    <tr key={t.id}>
+                      <td>
+                        <div className="td-primary">{t.description || "Payment"}</div>
+                        <div className="td-sub">{t.paystackRef ?? t.type}</div>
+                      </td>
+                      <td className="td-mono">{fmtDate(t.date)}</td>
+                      <td className="td-mono">{naira(t.amount)}</td>
+                      <td>
+                        <span className={`tag ${t.status === "SUCCESS" || t.status === "PAID" ? "tag-success" : t.status === "PENDING" ? "tag-warn" : "tag-danger"}`}>
+                          {t.status}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
 
           {/* Tickets */}
-          <Card>
-            <CardHeader className="border-b">
-              <CardTitle className="flex items-center gap-2">
-                <TicketCheck className="size-4 text-primary" />
-                Support Tickets
-                <span className="ml-auto text-xs text-muted-foreground font-normal">
-                  {tickets.length} total
-                </span>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="p-0">
-              {tickets.length === 0 ? (
-                <p className="text-xs text-muted-foreground px-6 pb-4">
-                  No tickets raised
-                </p>
-              ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>Subject</TableHead>
-                      <TableHead>Priority</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Created</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {tickets.map((ticket) => (
-                      <TableRow key={ticket.id}>
-                        <TableCell className="max-w-56 truncate">
-                          {ticket.subject}
-                        </TableCell>
-                        <TableCell>
-                          <Badge
-                            className={cn(
-                              PRIORITY_STYLES[ticket.priority] ??
-                                "bg-slate-100 text-muted-foreground",
-                              "border-none text-xs px-2 py-0.5",
-                            )}
-                          >
-                            {ticket.priority}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>
-                          <Badge
-                            className={cn(
-                              TICKET_STATUS_STYLES[ticket.status] ??
-                                "bg-slate-100 text-muted-foreground",
-                              "border-none text-xs px-2 py-0.5",
-                            )}
-                          >
-                            {ticket.status.replace("_", " ")}
-                          </Badge>
-                        </TableCell>
-                        <TableCell>{formatDate(ticket.createdAt)}</TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              )}
-            </CardContent>
-          </Card>
+          <div className="table-wrap">
+            <div className="table-toolbar">
+              <div>
+                <div style={{ fontSize: 15, fontWeight: 600 }}>Tickets</div>
+                <div style={{ fontSize: 12.5, color: "var(--text-2)", marginTop: 2 }}>Raised by this account</div>
+              </div>
+            </div>
+            {tickets.length === 0 ? (
+              <div className="empty"><div className="empty-title">No tickets raised.</div></div>
+            ) : (
+              <table>
+                <thead><tr><th>Subject</th><th>Priority</th><th>Status</th><th>Opened</th></tr></thead>
+                <tbody>
+                  {tickets.map((t) => (
+                    <tr key={t.id} style={{ cursor: "pointer" }} onClick={() => window.location.assign(`/a/tickets/${t.id}`)}>
+                      <td><div className="td-primary">{t.subject}</div></td>
+                      <td><span className={`tag ${PRIORITY_TAG[t.priority] ?? "tag-neutral"}`}>{t.priority}</span></td>
+                      <td><span className={`tag ${TICKET_TAG[t.status] ?? "tag-neutral"}`}>{t.status.replace("_", " ")}</span></td>
+                      <td className="td-mono">{fmtDate(t.createdAt)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+
+          {/* Users */}
+          <div className="table-wrap">
+            <div className="table-toolbar">
+              <div>
+                <div style={{ fontSize: 15, fontWeight: 600 }}>Users</div>
+                <div style={{ fontSize: 12.5, color: "var(--text-2)", marginTop: 2 }}>People on this account</div>
+              </div>
+            </div>
+            {users.length === 0 ? (
+              <div className="empty"><div className="empty-title">No users.</div></div>
+            ) : (
+              <table>
+                <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Onboarded</th></tr></thead>
+                <tbody>
+                  {users.map((u) => (
+                    <tr key={u.id}>
+                      <td><div className="td-primary">{u.firstName} {u.lastName}</div></td>
+                      <td className="td-mono">{u.email}</td>
+                      <td className="td-mono">{u.phoneNumber ?? "—"}</td>
+                      <td>
+                        <span className={`tag ${u.onboardingCompleted ? "tag-success" : "tag-warn"}`}>
+                          {u.onboardingCompleted ? "Yes" : "Pending"}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
         </div>
 
-        {/* RIGHT — company + contact info */}
-        <div className="space-y-4">
-          {/* Company info */}
-          <Card className="gap-2">
-            <CardHeader className="border-b">
-              <CardTitle className="flex items-center gap-2">
-                <Building2 className="size-4 text-primary" />
-                Company Details
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <DetailRow label="Company ID" value={company.companyID} />
-              <DetailRow
-                icon={<Globe className="size-3 text-slate-400" />}
-                label="Website"
-                value={
-                  company.websiteUrl ? (
-                    <a
-                      href={`mailto:${company.websiteUrl}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-primary hover:underline"
-                    >
-                      {company.websiteUrl}
-                    </a>
-                  ) : null
-                }
-              />
-              <DetailRow label="Industry" value={company.industry} />
-              <DetailRow label="Company Size" value={company.companySize} />
-              <DetailRow label="RC Number" value={company.rcNumber} />
-              <DetailRow
-                icon={<Phone className="size-3 text-slate-400" />}
-                label="Phone"
-                value={
-                  company.companyPhone ? (
-                    <a
-                      href={`tel:${company.companyPhone}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-primary hover:underline"
-                    >
-                      {company.companyPhone}
-                    </a>
-                  ) : null
-                }
-              />
-              <DetailRow
-                icon={<MapPin className="size-3 text-slate-400" />}
-                label="Address"
-                value={
-                  [
-                    company.address,
-                    company.city,
-                    company.state,
-                    company.country,
-                  ]
-                    .filter(Boolean)
-                    .join(", ") || null
-                }
-              />
-            </CardContent>
-          </Card>
-
-          {/* Contact / users */}
-          <Card className="gap-4">
-            <CardHeader className="border-b">
-              <CardTitle className="flex items-center gap-2">
-                <User className="size-4 text-primary" />
-                Account Contact{users.length > 1 ? "s" : ""}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {users.length === 0 ? (
-                <p className="text-xs text-slate-400">No users linked</p>
-              ) : (
-                users.map((u, i) => (
-                  <div key={u.id}>
-                    {i > 0 && <Separator className="my-3" />}
-                    <div className="space-y-1.5">
-                      <p className="font-bold text-sm text-slate-900">
-                        {u.firstName} {u.lastName}
-                      </p>
-                      <a
-                        href={`mailto:${u.email}`}
-                        className="text-xs text-primary hover:underline flex items-center gap-1"
-                      >
-                        <Mail className="size-3" />
-                        {u.email}
-                      </a>
-                      {u.phoneNumber && (
-                        <a
-                          href={`tel:${u.phoneNumber}`}
-                          className="text-xs text-slate-500 hover:underline flex items-center gap-1"
-                        >
-                          <Phone className="size-3" />
-                          {u.phoneNumber}
-                        </a>
-                      )}
-                      <div className="flex items-center gap-2 pt-1">
-                        <Badge
-                          className={cn(
-                            u.onboardingCompleted
-                              ? "bg-emerald-100 text-emerald-700"
-                              : "bg-amber-100 text-amber-700",
-                            "border-none text-[10px] font-bold px-2 py-0.5",
-                          )}
-                        >
-                          {u.onboardingCompleted
-                            ? "Onboarded"
-                            : "Onboarding pending"}
-                        </Badge>
-                      </div>
-                      <p className="text-[10px] text-slate-400 pt-0.5">
-                        Joined {formatDate(u.createdAt)}
-                      </p>
-                    </div>
+        {/* Sidebar */}
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          {/* IT managers */}
+          <div className="card card-lg">
+            <div className="card-header">
+              <div>
+                <div className="card-title">IT Managers</div>
+                <div className="card-sub">Assigned contacts</div>
+              </div>
+              <button className="btn btn-ghost btn-sm" onClick={openAssign} type="button">+ Assign</button>
+            </div>
+            {managers.length === 0 ? (
+              <p style={{ fontSize: 13, color: "var(--text-2)" }}>No IT manager assigned yet.</p>
+            ) : (
+              managers.map((m) => (
+                <div className="list-item" key={m.id}>
+                  <div className="list-body">
+                    <div className="list-title">{m.firstName} {m.lastName}</div>
+                    <div className="list-sub">{m.position} · {m.email}</div>
                   </div>
-                ))
-              )}
-            </CardContent>
-          </Card>
-
-          {/* IT Managers */}
-          <Card className="gap-2">
-            <CardHeader className="border-b">
-              <CardTitle className="flex items-center gap-2">
-                <UserCheck className="size-4 text-primary" />
-                IT Managers
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="ml-auto h-7 text-xs gap-1"
-                  onClick={openAssignDialog}
-                >
-                  <Plus className="size-3" />
-                  Assign
-                </Button>
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              {managers.length === 0 ? (
-                <p className="text-xs text-slate-400">
-                  No IT Managers assigned
-                </p>
-              ) : (
-                managers.map((m) => (
-                  <div
-                    key={m.id}
-                    className="flex items-start gap-3 py-2 border-b border-slate-50 last:border-0 last:pb-0"
+                  <button
+                    className="btn btn-ghost btn-sm"
+                    disabled={removingId === m.adminId}
+                    onClick={() => handleRemove(m.adminId)}
+                    type="button"
                   >
-                    <div className="size-9 rounded-full bg-primary/10 flex items-center justify-center shrink-0 text-primary font-bold text-sm">
-                      {m.firstName[0]}
-                      {m.lastName[0]}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-semibold text-sm leading-tight">
-                        {m.firstName} {m.lastName}
-                      </p>
-                      <p className="text-[10px] text-primary font-medium uppercase tracking-wide">
-                        {m.position.replace("_", " ")}
-                      </p>
-                      <a
-                        href={`mailto:${m.email}`}
-                        className="text-[11px] text-slate-500 hover:text-primary flex items-center gap-1 mt-0.5"
-                      >
-                        <Mail className="size-3" />
-                        {m.email}
-                      </a>
-                      {m.phoneNumber && (
-                        <a
-                          href={`tel:${m.phoneNumber}`}
-                          className="text-[11px] text-slate-500 hover:text-primary flex items-center gap-1"
-                        >
-                          <Phone className="size-3" />
-                          {m.phoneNumber}
-                        </a>
-                      )}
-                    </div>
-                    <AlertDialog>
-                      <AlertDialogContent>
-                        <AlertDialogHeader>
-                          <AlertDialogTitle>
-                            Remove IT Manager?
-                          </AlertDialogTitle>
-                          <AlertDialogDescription>
-                            This will unassign {m.firstName} {m.lastName} from{" "}
-                            {company.name}. They can be re-assigned later.
-                          </AlertDialogDescription>
-                        </AlertDialogHeader>
-                        <AlertDialogFooter>
-                          <AlertDialogCancel>Cancel</AlertDialogCancel>
-                          <AlertDialogAction
-                            className="bg-red-600 hover:bg-red-700"
-                            onClick={() => handleRemove(m.adminId)}
-                            disabled={removingId === m.adminId}
-                          >
-                            Remove
-                          </AlertDialogAction>
-                        </AlertDialogFooter>
-                      </AlertDialogContent>
-                    </AlertDialog>
-                    <button
-                      onClick={() => handleRemove(m.adminId)}
-                      disabled={removingId === m.adminId}
-                      className="text-slate-300 hover:text-red-500 transition-colors mt-0.5 shrink-0"
-                    >
-                      <Trash2 className="size-3.5" />
-                    </button>
-                  </div>
-                ))
-              )}
-            </CardContent>
-          </Card>
+                    {removingId === m.adminId ? "…" : "Remove"}
+                  </button>
+                </div>
+              ))
+            )}
+          </div>
 
-          {/* Paystack technical info */}
-          {(company.paystackCustomerCode || company.paystackSubCode) && (
-            <Card className="gap-2">
-              <CardHeader className="border-b">
-                <CardTitle>Paystack Details</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <DetailRow
-                  label="Customer Code"
-                  value={
-                    <span className="font-mono text-[10px]">
-                      {company.paystackCustomerCode}
-                    </span>
-                  }
-                />
-                <DetailRow
-                  label="Sub Code"
-                  value={
-                    company.paystackSubCode ? (
-                      <span className="font-mono text-[10px]">
-                        {company.paystackSubCode}
-                      </span>
-                    ) : null
-                  }
-                />
-              </CardContent>
-            </Card>
-          )}
+          {/* Company details */}
+          <div className="card card-lg">
+            <div className="card-header">
+              <div className="card-title">Company details</div>
+            </div>
+            {[
+              ["Company ID", company.companyID],
+              ["Industry", company.industry ?? "—"],
+              ["Size", company.companySize ?? "—"],
+              ["Phone", company.companyPhone ?? "—"],
+              ["Website", company.websiteUrl ?? "—"],
+              ["RC number", company.rcNumber ?? "—"],
+              ["Address", [company.address, company.city, company.state, company.country].filter(Boolean).join(", ") || "—"],
+              ["Next billing", fmtDate(company.nextBilling)],
+              ["Payment verified", company.paymentVerified ? "Yes" : "No"],
+            ].map(([k, v]) => (
+              <div className="kv-row" key={k}>
+                <span className="k">{k}</span>
+                <span className="v">{v}</span>
+              </div>
+            ))}
+          </div>
+
+          {/* Paystack */}
+          <div className="card card-lg">
+            <div className="card-header">
+              <div className="card-title">Paystack</div>
+            </div>
+            <div className="kv-row">
+              <span className="k">Customer code</span>
+              <span className="v td-mono">{company.paystackCustomerCode ?? "—"}</span>
+            </div>
+            <div className="kv-row">
+              <span className="k">Subscription code</span>
+              <span className="v td-mono">{company.paystackSubCode ?? "—"}</span>
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* Assign IT Manager Dialog */}
-      <Dialog open={showAssignDialog} onOpenChange={setShowAssignDialog}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <ShieldCheck className="size-4 text-primary" />
-              Assign IT Manager
-            </DialogTitle>
-          </DialogHeader>
-          <div className="space-y-3 py-2">
-            <p className="text-sm text-muted-foreground">
-              Select an admin team member to assign as IT Manager for{" "}
-              <strong>{company.name}</strong>.
-            </p>
-            <Select value={selectedAdminId} onValueChange={setSelectedAdminId}>
-              <SelectTrigger>
-                <SelectValue placeholder="Choose an admin..." />
-              </SelectTrigger>
-              <SelectContent>
-                {adminTeam
-                  .filter((a) => !managers.some((m) => m.adminId === a.id))
-                  .map((a) => (
-                    <SelectItem key={a.id} value={a.id}>
-                      {a.firstName} {a.lastName} —{" "}
-                      <span className="text-xs text-muted-foreground">
-                        {a.position.replace("_", " ")}
-                      </span>
-                    </SelectItem>
-                  ))}
-              </SelectContent>
-            </Select>
+      {/* Assign manager modal */}
+      <div
+        className={`modal-backdrop${showAssign ? " open" : ""}`}
+        onClick={(e) => { if (e.target === e.currentTarget && !assigning) setShowAssign(false); }}
+      >
+        <div className="modal" role="dialog" aria-modal="true">
+          <div className="modal-header">
+            <div className="modal-title">Assign an IT manager</div>
+            <button className="icon-btn modal-close" type="button" onClick={() => setShowAssign(false)} aria-label="Close">
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+            </button>
           </div>
-          <DialogFooter>
-            <Button
-              variant="outline"
-              onClick={() => setShowAssignDialog(false)}
-            >
-              Cancel
-            </Button>
-            <Button
-              onClick={handleAssign}
-              disabled={!selectedAdminId || assigning}
-            >
-              {assigning ? "Assigning..." : "Assign"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
+          <div className="modal-body">
+            <div className="form-group">
+              <label className="form-label">Admin team member</label>
+              <select
+                className="form-select"
+                value={selectedAdminId}
+                onChange={(e) => setSelectedAdminId(e.target.value)}
+              >
+                <option value="">Select an admin…</option>
+                {adminTeam.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.firstName} {a.lastName} — {a.position}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="form-hint">They&apos;ll appear as this company&apos;s dedicated IT manager.</div>
+          </div>
+          <div className="modal-foot">
+            <button className="btn btn-ghost" type="button" onClick={() => setShowAssign(false)}>Cancel</button>
+            <button className="btn btn-primary" type="button" onClick={handleAssign} disabled={assigning || !selectedAdminId}>
+              {assigning ? "Assigning…" : "Assign"}
+            </button>
+          </div>
+        </div>
+      </div>
+    </>
   );
-};
-
-export default SubscriberDetailPage;
+}

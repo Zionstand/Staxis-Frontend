@@ -52,8 +52,8 @@
    text-ember, border-slate, …). Names are distinct from shadcn's (background,
    primary, …) so the two token sets coexist without collision. Radii, fonts,
    and the dark/light `line` tokens stay in the scoped marketing system
-   (app/marketing.css) — shadcn already owns --radius-*/--font-mono, and `line`
-   deliberately differs per surface. */
+   (app/marketing.css) — shadcn already owns the --radius and --font tokens, and
+   the `line` token deliberately differs per surface. */
 @theme {
   --color-ink: #0a0a0f;
   --color-ink-2: #14141b;

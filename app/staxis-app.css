@@ -1,0 +1,371 @@
+/* =========================================================
+   STAXIS — App surface (dashboards), scoped under `.staxis-app`.
+   AUTO-PORTED from design-reference/staxis-app.css: every selector
+   is prefixed with .staxis-app so nothing touches shadcn globals or
+   other page scopes. :root / html / body map to .staxis-app.
+   Regenerate via scratchpad/scope-css.js if the reference changes.
+   ========================================================= */
+/* STAXIS App · Shared stylesheet for login and dashboards */
+.staxis-app {
+  --ink:#0A0A0F; --ink-2:#14141B; --slate:#22222C;
+  --bone:#F5F2EC; --bone-2:#EFEBE3; --ash:#E2DDD3;
+  --signal:#B01E28; --signal-2:#8B1720; --signal-tint:#FBEEEF; --signal-glow:rgba(176,30,40,0.14);
+  --ember:#E8B547; --ember-tint:#FBF3DD;
+  --success:#1F7A4A; --success-tint:#E4F3EA;
+  --warn:#B87A00; --warn-tint:#FBF0D8;
+  --info:#1E5FB0; --info-tint:#E4EEF9;
+  --line:rgba(10,10,15,0.08); --line-strong:rgba(10,10,15,0.14);
+  --text:#0A0A0F; --text-2:rgba(10,10,15,0.65); --text-3:rgba(10,10,15,0.48);
+  --bg-app:#FAF7F1; --bg-card:#FFFFFF; --bg-sidebar:#F5F2EC;
+  --f-body:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  --f-mono:'JetBrains Mono',ui-monospace,'SFMono-Regular',monospace;
+  --f-display:'Fraunces',ui-serif,Georgia,serif;
+  --r-sm:8px; --r-md:12px; --r-lg:16px; --r-pill:999px;
+  --shadow-sm:0 1px 2px rgba(10,10,15,0.04);
+  --shadow-md:0 6px 20px rgba(10,10,15,0.06);
+  --shadow-lg:0 24px 60px rgba(10,10,15,0.10);
+  --sidebar-w:248px;
+}
+.staxis-app * {box-sizing:border-box;margin:0;padding:0}
+.staxis-app {scroll-behavior:smooth;-webkit-font-smoothing:antialiased}
+.staxis-app {font-family:var(--f-body);background:var(--bg-app);color:var(--text);font-size:14px;line-height:1.5;min-height:100vh}
+.staxis-app a {color:inherit;text-decoration:none}
+.staxis-app img, .staxis-app svg {max-width:100%;display:block}
+.staxis-app button {font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+.staxis-app input, .staxis-app select, .staxis-app textarea {font-family:inherit;font-size:inherit}
+.staxis-app :focus-visible {outline:2px solid var(--signal);outline-offset:2px;border-radius:4px}
+.staxis-app ::selection {background:var(--signal);color:var(--bone)}
+
+/* ============ APP SHELL ============ */
+.staxis-app .app {display:grid;grid-template-columns:var(--sidebar-w) 1fr;min-height:100vh}
+.staxis-app .app.collapsed {grid-template-columns:72px 1fr}
+.staxis-app .sidebar {background:var(--bg-sidebar);border-right:1px solid var(--line);display:flex;flex-direction:column;height:100vh;position:sticky;top:0}
+.staxis-app .sidebar-brand {padding:20px 20px 16px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--line)}
+.staxis-app .brand-mark {width:36px;height:36px;background:var(--signal);border-radius:8px;display:flex;align-items:center;justify-content:center;color:var(--bone);font-family:var(--f-mono);font-weight:700;font-size:15px;flex-shrink:0;letter-spacing:-0.03em}
+.staxis-app .brand-mark::before {content:'S'}
+.staxis-app .brand-text {display:flex;flex-direction:column;line-height:1.1}
+.staxis-app .brand-text .name {font-weight:700;font-size:15px;letter-spacing:-0.01em}
+.staxis-app .brand-text .role {font-size:11px;color:var(--text-2);font-weight:400}
+.staxis-app .app.collapsed .brand-text {display:none}
+.staxis-app .app.collapsed .sidebar-brand {padding:20px 18px 16px;justify-content:center}
+
+.staxis-app .sidebar-nav {flex:1;padding:16px 12px;overflow-y:auto;display:flex;flex-direction:column;gap:2px}
+.staxis-app .nav-link {display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:var(--r-sm);font-size:14px;color:var(--text);transition:background 0.15s,color 0.15s;position:relative}
+.staxis-app .nav-link:hover {background:rgba(10,10,15,0.05)}
+.staxis-app .nav-link.active {background:var(--signal);color:var(--bone)}
+.staxis-app .nav-link.active .nav-icon {color:var(--bone)}
+.staxis-app .nav-icon {width:18px;height:18px;flex-shrink:0;color:var(--text-2)}
+.staxis-app .nav-link.disabled {color:var(--text-3);cursor:not-allowed}
+.staxis-app .nav-link.disabled:hover {background:transparent}
+.staxis-app .nav-badge {margin-left:auto;font-size:10px;padding:2px 8px;background:var(--ash);color:var(--text-2);border-radius:var(--r-pill);text-transform:uppercase;letter-spacing:0.05em;font-weight:500}
+.staxis-app .app.collapsed .nav-link {justify-content:center;padding:10px}
+.staxis-app .app.collapsed .nav-label, .staxis-app .app.collapsed .nav-badge {display:none}
+.staxis-app .sidebar-divider {height:1px;background:var(--line);margin:12px 4px}
+
+.staxis-app .sidebar-foot {padding:16px 12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
+.staxis-app .sidebar-profile {display:flex;align-items:center;gap:10px;padding:10px;border-radius:var(--r-sm);cursor:pointer;transition:background 0.15s}
+.staxis-app .sidebar-profile:hover {background:rgba(10,10,15,0.05)}
+.staxis-app .profile-avatar {width:34px;height:34px;border-radius:var(--r-pill);background:linear-gradient(135deg,var(--slate),var(--ink));color:var(--bone);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex-shrink:0;letter-spacing:-0.01em}
+.staxis-app .profile-info {flex:1;min-width:0;line-height:1.2}
+.staxis-app .profile-name {font-weight:500;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.staxis-app .profile-email {font-size:11px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.staxis-app .profile-more {color:var(--text-2);flex-shrink:0}
+.staxis-app .app.collapsed .profile-info, .staxis-app .app.collapsed .profile-more {display:none}
+.staxis-app .app.collapsed .sidebar-profile {justify-content:center;padding:8px}
+
+/* ============ MAIN CONTENT ============ */
+.staxis-app .main {min-width:0;display:flex;flex-direction:column}
+.staxis-app .topbar {background:var(--bg-card);border-bottom:1px solid var(--line);height:60px;display:flex;align-items:center;justify-content:space-between;padding:0 32px;position:sticky;top:0;z-index:10}
+.staxis-app .topbar-left {display:flex;align-items:center;gap:16px}
+.staxis-app .icon-btn {width:38px;height:38px;border-radius:var(--r-sm);display:flex;align-items:center;justify-content:center;color:var(--text-2);transition:background 0.15s}
+.staxis-app .icon-btn:hover {background:rgba(10,10,15,0.05);color:var(--text)}
+.staxis-app .topbar-right {display:flex;align-items:center;gap:8px}
+.staxis-app .content {padding:32px;flex:1}
+.staxis-app .page-header {display:flex;align-items:flex-start;justify-content:space-between;gap:24px;margin-bottom:24px;flex-wrap:wrap}
+.staxis-app .page-title {font-size:28px;font-weight:700;letter-spacing:-0.02em;margin-bottom:4px}
+.staxis-app .page-sub {color:var(--text-2);font-size:14px}
+.staxis-app .refresh-btn {display:inline-flex;align-items:center;gap:6px;color:var(--text-2);font-size:13px;padding:6px 10px;border-radius:var(--r-sm);transition:background 0.15s}
+.staxis-app .refresh-btn:hover {background:rgba(10,10,15,0.05);color:var(--text)}
+.staxis-app .refresh-btn svg {width:14px;height:14px}
+
+/* ============ BANNERS ============ */
+.staxis-app .banner {padding:14px 20px;border-radius:var(--r-md);display:flex;align-items:center;gap:14px;margin-bottom:20px;border:1px solid transparent}
+.staxis-app .banner-warn {background:var(--warn-tint);border-color:rgba(184,122,0,0.2)}
+.staxis-app .banner-warn .banner-icon {color:var(--warn)}
+.staxis-app .banner-danger {background:var(--signal-tint);border-color:rgba(176,30,40,0.15)}
+.staxis-app .banner-danger .banner-icon {color:var(--signal)}
+.staxis-app .banner-icon {width:20px;height:20px;flex-shrink:0}
+.staxis-app .banner-body {flex:1;font-size:13.5px}
+.staxis-app .banner-title {font-weight:600;font-size:14px;color:var(--text);margin-right:6px}
+.staxis-app .banner-warn .banner-title {color:var(--warn)}
+.staxis-app .banner-danger .banner-title {color:var(--signal)}
+.staxis-app .banner-sub {color:var(--text-2)}
+.staxis-app .banner-action {font-size:13px;color:inherit;font-weight:500;margin-left:auto;white-space:nowrap}
+.staxis-app .banner-action:hover {text-decoration:underline}
+
+/* ============ BUTTONS ============ */
+.staxis-app .btn {display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:9px 16px;font-size:13.5px;font-weight:500;border-radius:var(--r-sm);transition:background 0.15s,color 0.15s,border-color 0.15s,transform 0.1s;border:1px solid transparent;white-space:nowrap}
+.staxis-app .btn:active {transform:translateY(1px)}
+.staxis-app .btn svg {width:14px;height:14px}
+.staxis-app .btn-primary {background:var(--signal);color:var(--bone)}
+.staxis-app .btn-primary:hover {background:var(--signal-2)}
+.staxis-app .btn-ghost {background:var(--bg-card);color:var(--text);border-color:var(--line-strong)}
+.staxis-app .btn-ghost:hover {background:var(--bone-2)}
+.staxis-app .btn-danger {background:var(--signal);color:var(--bone)}
+.staxis-app .btn-danger:hover {background:var(--signal-2)}
+.staxis-app .btn-outline-danger {background:transparent;color:var(--signal);border-color:var(--signal)}
+.staxis-app .btn-outline-danger:hover {background:var(--signal-tint)}
+.staxis-app .btn-sm {padding:6px 12px;font-size:12.5px}
+.staxis-app .btn-lg {padding:12px 20px;font-size:14.5px}
+.staxis-app .btn-block {width:100%}
+.staxis-app .btn-icon {padding:8px}
+.staxis-app .btn-icon svg {width:16px;height:16px}
+
+/* Quick action button row */
+.staxis-app .quick-actions {display:flex;gap:10px;flex-wrap:wrap;margin-bottom:24px}
+.staxis-app .quick-actions .btn-ghost {background:var(--bg-card);border-color:var(--line)}
+
+/* ============ CARDS ============ */
+.staxis-app .card {background:var(--bg-card);border:1px solid var(--line);border-radius:var(--r-md);padding:20px}
+.staxis-app .card-lg {padding:24px}
+.staxis-app .card-header {display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
+.staxis-app .card-title {font-size:15px;font-weight:600;letter-spacing:-0.005em}
+.staxis-app .card-sub {font-size:12.5px;color:var(--text-2);margin-top:2px}
+.staxis-app .card-link {font-size:12.5px;color:var(--text-2);font-weight:500;display:inline-flex;align-items:center;gap:4px}
+.staxis-app .card-link:hover {color:var(--signal)}
+.staxis-app .card-icon {width:32px;height:32px;border-radius:var(--r-sm);background:var(--bone-2);display:flex;align-items:center;justify-content:center;color:var(--text-2)}
+.staxis-app .card-icon svg {width:16px;height:16px}
+.staxis-app .section-label {font-family:var(--f-mono);font-size:10.5px;font-weight:500;letter-spacing:0.14em;text-transform:uppercase;color:var(--text-2);margin-bottom:12px;display:block}
+
+/* ============ METRIC CARDS ============ */
+.staxis-app .metrics {display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:12px}
+.staxis-app .metrics.four {grid-template-columns:repeat(4,1fr)}
+@media (max-width:1200px) {.staxis-app .metrics {grid-template-columns:repeat(3,1fr)}.staxis-app .metrics.four {grid-template-columns:repeat(2,1fr)}}
+@media (max-width:700px) {.staxis-app .metrics, .staxis-app .metrics.four {grid-template-columns:repeat(2,1fr)}}
+.staxis-app .metric {background:var(--bg-card);border:1px solid var(--line);border-radius:var(--r-md);padding:16px;transition:border-color 0.15s,box-shadow 0.15s}
+.staxis-app .metric:hover {border-color:var(--line-strong);box-shadow:var(--shadow-sm)}
+.staxis-app .metric.highlight {border-color:var(--warn);background:linear-gradient(0deg,var(--warn-tint) 0%,var(--bg-card) 80%)}
+.staxis-app .metric-head {display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.staxis-app .metric-label {font-size:12px;color:var(--text-2);font-weight:500}
+.staxis-app .metric-icon {color:var(--text-3)}
+.staxis-app .metric-icon svg {width:14px;height:14px}
+.staxis-app .metric-value {font-size:26px;font-weight:700;letter-spacing:-0.02em;line-height:1.05;margin-bottom:6px}
+.staxis-app .metric-foot {font-size:11.5px;color:var(--text-2);display:flex;align-items:center;gap:4px}
+.staxis-app .metric-foot .trend-up {color:var(--success)}
+.staxis-app .metric-foot .trend-warn {color:var(--warn)}
+
+/* ============ CHARTS AREA ============ */
+.staxis-app .grid-2 {display:grid;grid-template-columns:1.5fr 1fr;gap:16px;margin-bottom:16px}
+@media (max-width:1000px) {.staxis-app .grid-2 {grid-template-columns:1fr}}
+.staxis-app .grid-3 {display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:16px}
+@media (max-width:1000px) {.staxis-app .grid-3 {grid-template-columns:1fr}}
+
+/* Bar chart */
+.staxis-app .bar-chart {padding-top:8px}
+.staxis-app .bar-chart-wrap {display:flex;align-items:flex-end;gap:8px;height:260px;padding-bottom:24px;border-bottom:1px solid var(--line);position:relative}
+.staxis-app .bar-y-labels {position:absolute;left:-6px;top:0;bottom:24px;display:flex;flex-direction:column;justify-content:space-between;font-family:var(--f-mono);font-size:10px;color:var(--text-3);transform:translateX(-100%)}
+.staxis-app .bar-col {flex:1;display:flex;flex-direction:column;justify-content:flex-end;position:relative;height:100%}
+.staxis-app .bar-col .bar {background:var(--signal);border-radius:3px 3px 0 0;width:100%;min-height:2px;transition:opacity 0.15s}
+.staxis-app .bar-col:hover .bar {opacity:0.85}
+.staxis-app .bar-col .bar-label {position:absolute;bottom:-22px;left:50%;transform:translateX(-50%);font-family:var(--f-mono);font-size:10px;color:var(--text-3);white-space:nowrap}
+.staxis-app .bar-tip {opacity:0;position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bone);padding:6px 10px;border-radius:var(--r-sm);font-family:var(--f-mono);font-size:11px;pointer-events:none;transition:opacity 0.15s;white-space:nowrap;z-index:5}
+.staxis-app .bar-col:hover .bar-tip {opacity:1}
+
+/* Donut */
+.staxis-app .donut-wrap {display:flex;flex-direction:column;align-items:center;padding:20px 0}
+.staxis-app .donut {position:relative;width:180px;height:180px}
+.staxis-app .donut svg {width:100%;height:100%;transform:rotate(-90deg)}
+.staxis-app .donut-center {position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.staxis-app .donut-total {font-size:24px;font-weight:700;letter-spacing:-0.02em;line-height:1}
+.staxis-app .donut-label {font-size:11px;color:var(--text-2);margin-top:2px}
+.staxis-app .donut-legend {display:flex;gap:16px;margin-top:20px;flex-wrap:wrap;justify-content:center}
+.staxis-app .legend-item {display:flex;align-items:center;gap:8px;font-size:12.5px}
+.staxis-app .legend-dot {width:10px;height:10px;border-radius:var(--r-pill)}
+.staxis-app .legend-count {font-weight:600;color:var(--text)}
+
+/* ============ TICKET INTELLIGENCE / BREAKDOWN LISTS ============ */
+.staxis-app .breakdown-group {margin-bottom:16px}
+.staxis-app .breakdown-title {font-size:12px;color:var(--text-2);font-weight:500;margin-bottom:10px}
+.staxis-app .breakdown-row {display:flex;align-items:center;gap:10px;margin-bottom:6px;font-size:13px}
+.staxis-app .breakdown-label {display:flex;align-items:center;gap:6px;min-width:70px;font-size:12.5px}
+.staxis-app .breakdown-dot {width:6px;height:6px;border-radius:var(--r-pill)}
+.staxis-app .breakdown-bar {flex:1;height:6px;background:var(--signal-tint);border-radius:3px;overflow:hidden;position:relative}
+.staxis-app .breakdown-bar .fill {height:100%;background:var(--signal);border-radius:3px}
+.staxis-app .breakdown-value {font-family:var(--f-mono);font-size:11px;color:var(--text-2);min-width:20px;text-align:right}
+.staxis-app .breakdown-cats {display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.staxis-app .breakdown-cat {padding:8px 12px;background:var(--bone-2);border:1px solid var(--line);border-radius:var(--r-sm);display:flex;justify-content:space-between;font-size:12.5px}
+.staxis-app .breakdown-cat span {color:var(--text-2)}
+.staxis-app .breakdown-cat b {color:var(--text);font-family:var(--f-mono);font-weight:600}
+
+/* Trial conversion */
+.staxis-app .conversion-hero {text-align:center;padding:20px 0}
+.staxis-app .conversion-value {font-size:56px;font-weight:800;letter-spacing:-0.03em;line-height:1;color:var(--text-3);font-family:var(--f-body)}
+.staxis-app .conversion-value .u {font-size:32px;color:var(--text-3)}
+.staxis-app .conversion-label {font-size:12px;color:var(--text-2);margin-top:8px}
+.staxis-app .conversion-bar {height:6px;background:var(--signal-tint);border-radius:3px;margin:20px 0;overflow:hidden}
+.staxis-app .conversion-bar .fill {height:100%;background:var(--signal);border-radius:3px}
+.staxis-app .conversion-cells {display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.staxis-app .conv-cell {padding:14px;background:var(--bone-2);border:1px solid var(--line);border-radius:var(--r-sm);text-align:center}
+.staxis-app .conv-cell.ok {background:var(--success-tint);border-color:rgba(31,122,74,0.2)}
+.staxis-app .conv-cell .n {font-size:22px;font-weight:700;letter-spacing:-0.015em}
+.staxis-app .conv-cell .lbl {font-size:11px;color:var(--text-2);margin-top:2px}
+
+/* Plan adoption */
+.staxis-app .plan-row {display:flex;align-items:center;gap:12px;margin-bottom:10px;font-size:13px}
+.staxis-app .plan-name {min-width:100px;font-size:12.5px}
+.staxis-app .plan-bar {flex:1;height:8px;background:var(--signal-tint);border-radius:4px;overflow:hidden}
+.staxis-app .plan-fill {height:100%;background:var(--signal);border-radius:4px}
+.staxis-app .plan-count {font-family:var(--f-mono);font-weight:600;font-size:12px;min-width:20px;text-align:right}
+.staxis-app .plan-foot {display:flex;justify-content:space-between;padding-top:16px;margin-top:16px;border-top:1px solid var(--line);font-size:12px;color:var(--text-2)}
+
+/* ============ ACTIVITY / LEADS LISTS ============ */
+.staxis-app .list-item {display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:13px}
+.staxis-app .list-item:last-child {border-bottom:none}
+.staxis-app .list-icon {width:32px;height:32px;border-radius:var(--r-pill);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.staxis-app .list-icon.money {background:var(--success-tint);color:var(--success)}
+.staxis-app .list-icon.subscriber {background:var(--info-tint);color:var(--info)}
+.staxis-app .list-body {flex:1;min-width:0}
+.staxis-app .list-title {font-weight:500;font-size:13px;line-height:1.3}
+.staxis-app .list-sub {font-size:12px;color:var(--text-2);margin-top:2px}
+.staxis-app .list-time {font-size:11.5px;color:var(--text-3);font-family:var(--f-mono);white-space:nowrap;margin-left:auto}
+
+/* Audit leads pipeline */
+.staxis-app .pipeline-grid {display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px}
+.staxis-app .pipe-row {display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:var(--bone-2);border:1px solid var(--line);border-radius:var(--r-sm);font-size:13px}
+.staxis-app .pipe-label {display:flex;align-items:center;gap:8px}
+.staxis-app .pipe-dot {width:8px;height:8px;border-radius:var(--r-pill)}
+.staxis-app .pipe-count {font-family:var(--f-mono);font-weight:600}
+.staxis-app .pipeline-list-title {font-size:12.5px;color:var(--text-2);margin:16px 0 8px;font-weight:500}
+.staxis-app .lead-item {display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}
+.staxis-app .lead-item:last-child {border-bottom:none}
+.staxis-app .lead-name {font-weight:500}
+.staxis-app .lead-time {font-family:var(--f-mono);font-size:11.5px;color:var(--text-3)}
+
+/* ============ TAGS / PILLS ============ */
+.staxis-app .tag {display:inline-flex;align-items:center;padding:3px 8px;font-family:var(--f-mono);font-size:10px;font-weight:500;letter-spacing:0.06em;text-transform:uppercase;border-radius:var(--r-pill)}
+.staxis-app .tag-warn {background:var(--warn-tint);color:var(--warn)}
+.staxis-app .tag-danger {background:var(--signal-tint);color:var(--signal)}
+.staxis-app .tag-success {background:var(--success-tint);color:var(--success)}
+.staxis-app .tag-info {background:var(--info-tint);color:var(--info)}
+.staxis-app .tag-neutral {background:var(--bone-2);color:var(--text-2)}
+
+/* ============ TABLES ============ */
+.staxis-app .table-wrap {background:var(--bg-card);border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden}
+.staxis-app .table-toolbar {display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--line);gap:12px;flex-wrap:wrap}
+.staxis-app .search-input {position:relative;flex:1;max-width:340px}
+.staxis-app .search-input input {width:100%;padding:8px 12px 8px 34px;border:1px solid var(--line-strong);border-radius:var(--r-sm);background:var(--bg-app);font-size:13px}
+.staxis-app .search-input input:focus {outline:none;border-color:var(--signal);background:var(--bg-card)}
+.staxis-app .search-input svg {position:absolute;left:10px;top:50%;transform:translateY(-50%);width:14px;height:14px;color:var(--text-3)}
+.staxis-app .filters {display:flex;gap:8px;flex-wrap:wrap}
+.staxis-app .filter-select {padding:8px 12px;border:1px solid var(--line-strong);border-radius:var(--r-sm);background:var(--bg-app);font-size:12.5px;color:var(--text)}
+.staxis-app table {width:100%;border-collapse:collapse}
+.staxis-app th {text-align:left;padding:12px 20px;font-family:var(--f-mono);font-size:10.5px;font-weight:500;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-2);background:var(--bone-2);border-bottom:1px solid var(--line)}
+.staxis-app td {padding:14px 20px;font-size:13.5px;border-bottom:1px solid var(--line);vertical-align:middle}
+.staxis-app tr:last-child td {border-bottom:none}
+.staxis-app tbody tr:hover {background:var(--bone-2)}
+.staxis-app .td-primary {font-weight:500}
+.staxis-app .td-sub {font-size:12px;color:var(--text-2);margin-top:2px}
+.staxis-app .td-mono {font-family:var(--f-mono);font-size:12.5px}
+.staxis-app .td-actions {text-align:right;white-space:nowrap}
+.staxis-app .td-actions .btn {margin-left:6px}
+
+/* ============ FORMS ============ */
+.staxis-app .form-group {margin-bottom:16px}
+.staxis-app .form-label {display:block;font-size:12.5px;font-weight:500;color:var(--text);margin-bottom:6px}
+.staxis-app .form-label .req {color:var(--signal)}
+.staxis-app .form-input, .staxis-app .form-select, .staxis-app .form-textarea {width:100%;padding:10px 12px;border:1px solid var(--line-strong);border-radius:var(--r-sm);background:var(--bg-card);font-size:14px;color:var(--text);transition:border-color 0.15s,box-shadow 0.15s}
+.staxis-app .form-input:focus, .staxis-app .form-select:focus, .staxis-app .form-textarea:focus {outline:none;border-color:var(--signal);box-shadow:0 0 0 3px var(--signal-glow)}
+.staxis-app .form-textarea {min-height:120px;resize:vertical;font-family:inherit;line-height:1.5}
+.staxis-app .form-hint {font-size:11.5px;color:var(--text-2);margin-top:4px}
+
+/* Modal */
+.staxis-app .modal-backdrop {position:fixed;inset:0;background:rgba(10,10,15,0.5);display:flex;align-items:center;justify-content:center;z-index:100;opacity:0;visibility:hidden;transition:opacity 0.2s,visibility 0.2s;padding:20px}
+.staxis-app .modal-backdrop.open {opacity:1;visibility:visible}
+.staxis-app .modal {background:var(--bg-card);border-radius:var(--r-lg);width:100%;max-width:540px;max-height:90vh;overflow-y:auto;box-shadow:var(--shadow-lg);transform:translateY(10px);transition:transform 0.2s}
+.staxis-app .modal-backdrop.open .modal {transform:translateY(0)}
+.staxis-app .modal-header {padding:20px 24px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+.staxis-app .modal-title {font-size:16px;font-weight:600}
+.staxis-app .modal-close {color:var(--text-2)}
+.staxis-app .modal-body {padding:24px}
+.staxis-app .modal-foot {padding:16px 24px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px;background:var(--bone-2)}
+
+/* Chat widget */
+.staxis-app .chat-fab {position:fixed;right:24px;bottom:24px;width:52px;height:52px;border-radius:var(--r-pill);background:var(--ink);color:var(--bone);display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow-lg);z-index:20;transition:transform 0.2s;overflow:hidden}
+.staxis-app .chat-fab:hover {transform:scale(1.05)}
+.staxis-app .chat-fab img, .staxis-app .chat-fab .avatar-fallback {width:100%;height:100%;object-fit:cover;background:linear-gradient(135deg,var(--slate),var(--ink))}
+.staxis-app .chat-fab .avatar-fallback {display:flex;align-items:center;justify-content:center;color:var(--bone);font-size:16px;font-weight:600;font-family:var(--f-mono)}
+.staxis-app .chat-bubble {position:fixed;right:88px;bottom:34px;background:var(--ink);color:var(--bone);padding:10px 14px;border-radius:var(--r-md);font-size:12.5px;box-shadow:var(--shadow-md);z-index:19;white-space:nowrap}
+.staxis-app .chat-bubble::after {content:'';position:absolute;right:-6px;top:50%;transform:translateY(-50%);border:6px solid transparent;border-left-color:var(--ink);border-right:0}
+
+/* ============ EMPTY STATES ============ */
+.staxis-app .empty {padding:60px 24px;text-align:center;color:var(--text-2)}
+.staxis-app .empty-icon {width:48px;height:48px;margin:0 auto 16px;color:var(--text-3)}
+.staxis-app .empty-title {font-size:15px;font-weight:600;color:var(--text);margin-bottom:6px}
+.staxis-app .empty-sub {font-size:13px;max-width:320px;margin:0 auto 16px}
+
+/* ============ CLIENT-SPECIFIC (feature cards, SLA) ============ */
+.staxis-app .feature-card-dark {background:var(--signal);color:var(--bone);border-radius:var(--r-md);padding:24px;border:none}
+.staxis-app .feature-card-dark .card-title, .staxis-app .feature-card-dark .card-sub {color:var(--bone)}
+.staxis-app .feature-card-dark .card-sub {opacity:0.85}
+.staxis-app .feature-list {list-style:none;margin-top:16px;display:flex;flex-direction:column;gap:10px}
+.staxis-app .feature-list li {display:flex;gap:10px;align-items:flex-start;font-size:13.5px;line-height:1.4}
+.staxis-app .feature-list li::before {content:'';width:16px;height:16px;flex-shrink:0;margin-top:2px;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'><circle cx='8' cy='8' r='7' fill='%237ADB8F'/><path d='M5 8l2 2 4-4' stroke='%230A0A0F' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/></svg>");background-size:contain}
+
+.staxis-app .sla-row {display:flex;align-items:flex-start;gap:12px;padding:14px 0;border-bottom:1px solid var(--line)}
+.staxis-app .sla-row:last-child {border-bottom:none}
+.staxis-app .sla-icon {width:32px;height:32px;border-radius:var(--r-sm);background:var(--signal-tint);color:var(--signal);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.staxis-app .sla-icon svg {width:16px;height:16px}
+.staxis-app .sla-body {flex:1}
+.staxis-app .sla-title {font-weight:600;font-size:13.5px}
+.staxis-app .sla-sub {font-size:12.5px;color:var(--text-2);margin-top:2px}
+.staxis-app .sla-progress {padding:14px 0}
+.staxis-app .sla-progress-head {display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:6px}
+.staxis-app .sla-progress-head b {font-family:var(--f-mono);font-weight:600}
+.staxis-app .sla-progress-bar {height:6px;background:var(--bone-2);border-radius:3px;overflow:hidden}
+.staxis-app .sla-progress-fill {height:100%;background:var(--signal);border-radius:3px}
+.staxis-app .sla-note {padding:12px 14px;background:var(--info-tint);border:1px solid rgba(30,95,176,0.15);border-radius:var(--r-sm);font-size:12.5px;color:var(--text);margin-top:14px}
+.staxis-app .sla-note b {color:var(--info)}
+
+/* Plan status card */
+.staxis-app .plan-status {display:flex;flex-direction:column;gap:8px}
+.staxis-app .plan-status-value {font-size:26px;font-weight:700;letter-spacing:-0.02em;line-height:1}
+.staxis-app .plan-status-sub {font-size:12.5px;color:var(--warn)}
+.staxis-app .plan-status-tags {display:flex;gap:6px;margin-top:8px}
+.staxis-app .metric-value.mono {font-family:var(--f-mono);font-weight:600}
+
+/* Metric card with prominent icon */
+.staxis-app .metric-lg {padding:20px}
+.staxis-app .metric-lg .metric-head {margin-bottom:16px}
+.staxis-app .metric-lg .metric-value {font-size:32px}
+.staxis-app .metric-lg .icon-round {width:36px;height:36px;border-radius:var(--r-sm);background:var(--bone-2);display:flex;align-items:center;justify-content:center;color:var(--text-2)}
+.staxis-app .metric-lg .icon-round svg {width:16px;height:16px}
+
+/* Progress bar for spend */
+.staxis-app .spend-bar {margin-top:12px}
+.staxis-app .spend-bar-head {display:flex;justify-content:space-between;font-size:11.5px;color:var(--text-2);margin-bottom:4px}
+.staxis-app .spend-bar-head b {font-family:var(--f-mono);color:var(--text)}
+.staxis-app .spend-bar-track {height:5px;background:var(--bone-2);border-radius:3px;overflow:hidden}
+.staxis-app .spend-bar-fill {height:100%;background:var(--signal);border-radius:3px}
+
+/* Alert action link */
+.staxis-app .card-action {font-size:12.5px;color:var(--signal);font-weight:500;display:inline-flex;align-items:center;gap:4px;margin-top:10px}
+.staxis-app .card-action:hover {text-decoration:underline}
+
+/* Bundle info line */
+.staxis-app .info-line {padding:10px 12px;background:var(--success-tint);border-radius:var(--r-sm);font-size:12.5px;color:var(--success);margin-top:12px;display:flex;align-items:center;gap:6px}
+
+/* ============ RESPONSIVE ============ */
+@media (max-width:900px) {
+  .staxis-app .app {grid-template-columns:1fr}
+  .staxis-app .sidebar {position:fixed;left:0;top:0;bottom:0;width:var(--sidebar-w);transform:translateX(-100%);transition:transform 0.25s;z-index:50;box-shadow:var(--shadow-lg)}
+  .staxis-app .sidebar.open {transform:translateX(0)}
+  .staxis-app .app.collapsed .sidebar {transform:translateX(-100%)}
+  .staxis-app .app.collapsed {grid-template-columns:1fr}
+  .staxis-app .content {padding:20px 16px}
+  .staxis-app .topbar {padding:0 16px}
+  .staxis-app .page-title {font-size:24px}
+}
+@media (prefers-reduced-motion:reduce) {.staxis-app *, .staxis-app *::before, .staxis-app *::after {transition-duration:0.01ms !important;animation-duration:0.01ms !important}}
+
+/* wrapper itself + descendants get border-box */
+.staxis-app, .staxis-app *, .staxis-app *::before, .staxis-app *::after { box-sizing: border-box; }

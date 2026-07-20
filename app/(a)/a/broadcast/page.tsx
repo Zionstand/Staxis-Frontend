@@ -1,40 +1,11 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { useAdminPositionGuard } from "@/hooks/use-admin-position-guard";
-import { PageHeader } from "@/components/PageHeader";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { IconPlus, IconSend, IconTrash, IconUsers } from "@tabler/icons-react";
-import { Loader } from "@/components/Loader";
+import Link from "next/link";
 import { toast } from "sonner";
 import api from "@/lib/api";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { Loader } from "@/components/Loader";
+import { useAdminPositionGuard } from "@/hooks/use-admin-position-guard";
 
 interface Broadcast {
   id: string;
@@ -46,14 +17,15 @@ interface Broadcast {
   targetTracks: { id: string; label: string; color: string }[];
 }
 
-const BroadcastPage = () => {
+const fmtDate = (d: string) =>
+  new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+
+export default function BroadcastPage() {
   useAdminPositionGuard(["SUPER_ADMIN", "ADMIN"]);
-  const router = useRouter();
   const [broadcasts, setBroadcasts] = useState<Broadcast[]>([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<Broadcast | null>(null);
-  const [toDelete, setToDelete] = useState<Broadcast | null>(null);
-  const [deleting, setDeleting] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   useEffect(() => {
     api
@@ -63,198 +35,173 @@ const BroadcastPage = () => {
       .finally(() => setLoading(false));
   }, []);
 
-  const handleDelete = async () => {
-    if (!toDelete) return;
-    setDeleting(true);
+  const handleDelete = async (b: Broadcast) => {
+    if (!confirm(`Delete the broadcast "${b.subject}"? This cannot be undone.`)) return;
+    setDeletingId(b.id);
     try {
-      await api.delete(`/broadcast/${toDelete.id}`);
-      setBroadcasts((prev) => prev.filter((b) => b.id !== toDelete.id));
+      await api.delete(`/broadcast/${b.id}`);
+      setBroadcasts((prev) => prev.filter((x) => x.id !== b.id));
       toast.success("Broadcast deleted");
-      setToDelete(null);
     } catch {
       toast.error("Failed to delete broadcast");
     } finally {
-      setDeleting(false);
+      setDeletingId(null);
     }
   };
 
+  const totalReach = broadcasts.reduce((s, b) => s + (b.recipientCount ?? 0), 0);
+  const lastSent = broadcasts[0]?.sentAt;
+
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-2">
-        <PageHeader
-          back
-          title="Broadcast"
-          description="Email announcements sent to your users"
-        />
-        <Button onClick={() => router.push("/a/broadcast/new")}>
-          <IconPlus size={16} className="mr-1.5" />
-          New Broadcast
-        </Button>
+    <>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Broadcast</h1>
+          <p className="page-sub">Email announcements sent to your users</p>
+        </div>
+        <Link href="/a/broadcast/new" className="btn btn-primary">
+          <svg viewBox="0 0 20 20" fill="none"><path d="M10 4v12M4 10h12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+          New broadcast
+        </Link>
       </div>
 
-      {loading ? (
-        <div className="flex items-center justify-center h-40">
-          <Loader text="Loading..." />
+      <div className="metrics four">
+        <div className="metric">
+          <div className="metric-head"><span className="metric-label">Broadcasts Sent</span></div>
+          <div className="metric-value">{broadcasts.length}</div>
+          <div className="metric-foot">All time</div>
         </div>
-      ) : broadcasts.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-20 text-center gap-3">
-          <div className="p-4 rounded-full bg-muted">
-            <IconSend size={28} className="text-muted-foreground" />
+        <div className="metric">
+          <div className="metric-head"><span className="metric-label">Total Reach</span></div>
+          <div className="metric-value">{totalReach.toLocaleString()}</div>
+          <div className="metric-foot">Recipients across all sends</div>
+        </div>
+        <div className="metric">
+          <div className="metric-head"><span className="metric-label">Avg Recipients</span></div>
+          <div className="metric-value">
+            {broadcasts.length ? Math.round(totalReach / broadcasts.length).toLocaleString() : 0}
           </div>
-          <p className="text-sm font-medium">No broadcasts sent yet</p>
-          <p className="text-xs text-muted-foreground max-w-xs">
-            Send your first broadcast email to notify all or selected users.
-          </p>
-          <Button
-            size="sm"
-            className="mt-1"
-            onClick={() => router.push("/a/broadcast/new")}
-          >
-            <IconPlus size={14} className="mr-1.5" />
-            Create Broadcast
-          </Button>
+          <div className="metric-foot">Per broadcast</div>
         </div>
-      ) : (
-        <Card className="py-2">
-          <CardContent className="px-2">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Subject</TableHead>
-                  <TableHead>Audience</TableHead>
-                  <TableHead>Recipients</TableHead>
-                  <TableHead>Sent by</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {broadcasts.map((b) => (
-                  <TableRow
-                    key={b.id}
-                    className="cursor-pointer hover:bg-muted/40"
-                    onClick={() => setSelected(b)}
-                  >
-                    <TableCell className="font-medium">{b.subject}</TableCell>
-                    <TableCell>
-                      {!b.targetTracks || b.targetTracks.length === 0 ? (
-                        <Badge variant="secondary" className="gap-1 text-xs">
-                          <IconUsers size={11} />
-                          All Users
-                        </Badge>
-                      ) : (
-                        <div className="flex flex-wrap gap-1">
-                          {b.targetTracks.map((t) => (
-                            <span
-                              key={t.id}
-                              className="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium text-white"
-                              style={{ backgroundColor: t.color }}
-                            >
-                              {t.label}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="secondary" className="gap-1.5">
-                        <IconUsers size={12} />
-                        {b.recipientCount.toLocaleString()}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      {b.sentBy
-                        ? `${b.sentBy.firstName} ${b.sentBy.lastName}`
-                        : "—"}
-                    </TableCell>
-                    <TableCell className="text-muted-foreground text-xs">
-                      {new Date(b.sentAt).toLocaleDateString("en-GB", {
-                        day: "numeric",
-                        month: "short",
-                        year: "numeric",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                    </TableCell>
-                    <TableCell
-                      className="text-right"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="text-muted-foreground hover:text-destructive"
-                        onClick={() => setToDelete(b)}
-                      >
-                        <IconTrash size={15} />
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      )}
+        <div className="metric">
+          <div className="metric-head"><span className="metric-label">Last Sent</span></div>
+          <div className="metric-value" style={{ fontSize: 18 }}>{lastSent ? fmtDate(lastSent) : "—"}</div>
+          <div className="metric-foot">Most recent send</div>
+        </div>
+      </div>
 
-      {/* Delete confirmation */}
-      <AlertDialog open={!!toDelete} onOpenChange={() => setToDelete(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete broadcast?</AlertDialogTitle>
-            <AlertDialogDescription>
-              &ldquo;{toDelete?.subject}&rdquo; will be removed from the list.
-              This cannot be undone.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={handleDelete}
-              disabled={deleting}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
-              {deleting ? "Deleting..." : "Delete"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      {/* Broadcast detail dialog */}
-      <Dialog open={!!selected} onOpenChange={() => setSelected(null)}>
-        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="text-base">{selected?.subject}</DialogTitle>
-            <div className="flex items-center gap-3 pt-1 flex-wrap">
-              <Badge variant="secondary" className="gap-1.5 text-xs">
-                <IconUsers size={11} />
-                {selected?.recipientCount.toLocaleString()} recipients
-              </Badge>
-              {selected?.sentBy && (
-                <span className="text-xs text-muted-foreground">
-                  Sent by {selected.sentBy.firstName} {selected.sentBy.lastName}
-                </span>
-              )}
-              <span className="text-xs text-muted-foreground">
-                {selected &&
-                  new Date(selected.sentAt).toLocaleDateString("en-GB", {
-                    day: "numeric",
-                    month: "long",
-                    year: "numeric",
-                    hour: "2-digit",
-                    minute: "2-digit",
-                  })}
-              </span>
+      <div className="table-wrap" style={{ marginTop: 24 }}>
+        <div className="table-toolbar">
+          <div>
+            <div style={{ fontSize: 15, fontWeight: 600 }}>Sent broadcasts</div>
+            <div style={{ fontSize: 12.5, color: "var(--text-2)", marginTop: 2 }}>
+              History and recipient counts
             </div>
-          </DialogHeader>
-          <div
-            className="prose prose-sm dark:prose-invert max-w-none mt-2 text-sm"
-            dangerouslySetInnerHTML={{ __html: selected?.content ?? "" }}
-          />
-        </DialogContent>
-      </Dialog>
-    </div>
-  );
-};
+          </div>
+        </div>
 
-export default BroadcastPage;
+        {loading ? (
+          <div style={{ display: "flex", justifyContent: "center", padding: "48px 0" }}>
+            <Loader text="Loading broadcasts..." />
+          </div>
+        ) : broadcasts.length === 0 ? (
+          <div className="empty">
+            <div className="empty-title">No broadcasts sent yet</div>
+            <div className="empty-sub">
+              Send your first broadcast email to notify all or selected users.
+            </div>
+            <Link href="/a/broadcast/new" className="btn btn-primary btn-sm" style={{ marginTop: 12 }}>
+              Create broadcast
+            </Link>
+          </div>
+        ) : (
+          <table>
+            <thead>
+              <tr>
+                <th>Subject</th><th>Audience</th><th>Recipients</th><th>Sent by</th><th>Sent</th>
+                <th style={{ textAlign: "right" }}>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {broadcasts.map((b) => (
+                <tr key={b.id}>
+                  <td><div className="td-primary">{b.subject}</div></td>
+                  <td>
+                    {b.targetTracks?.length ? (
+                      <span style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+                        {b.targetTracks.map((t) => (
+                          <span className="tag tag-neutral" key={t.id}>{t.label}</span>
+                        ))}
+                      </span>
+                    ) : (
+                      <span className="tag tag-info">All users</span>
+                    )}
+                  </td>
+                  <td className="td-mono">{(b.recipientCount ?? 0).toLocaleString()}</td>
+                  <td>{b.sentBy ? `${b.sentBy.firstName} ${b.sentBy.lastName}` : "—"}</td>
+                  <td className="td-mono">{fmtDate(b.sentAt)}</td>
+                  <td className="td-actions">
+                    <button className="btn btn-ghost btn-sm" type="button" onClick={() => setSelected(b)}>
+                      View
+                    </button>
+                    <button
+                      className="btn btn-ghost btn-sm"
+                      type="button"
+                      style={{ color: "var(--signal)" }}
+                      disabled={deletingId === b.id}
+                      onClick={() => handleDelete(b)}
+                    >
+                      {deletingId === b.id ? "…" : "Delete"}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+
+      {/* View modal */}
+      <div
+        className={`modal-backdrop${selected ? " open" : ""}`}
+        onClick={(e) => { if (e.target === e.currentTarget) setSelected(null); }}
+      >
+        <div className="modal" role="dialog" aria-modal="true">
+          <div className="modal-header">
+            <div className="modal-title">{selected?.subject}</div>
+            <button className="icon-btn modal-close" type="button" onClick={() => setSelected(null)} aria-label="Close">
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+            </button>
+          </div>
+          <div className="modal-body">
+            {selected && (
+              <>
+                <div className="form-hint" style={{ marginBottom: 12 }}>
+                  Sent {fmtDate(selected.sentAt)} to {(selected.recipientCount ?? 0).toLocaleString()} recipient
+                  {selected.recipientCount === 1 ? "" : "s"}
+                  {selected.sentBy ? ` by ${selected.sentBy.firstName} ${selected.sentBy.lastName}` : ""}.
+                </div>
+                <div
+                  style={{
+                    border: "1px solid var(--line)",
+                    borderRadius: "var(--r-sm)",
+                    padding: 16,
+                    background: "var(--bone-2)",
+                    fontSize: 13.5,
+                    lineHeight: 1.6,
+                    maxHeight: 360,
+                    overflowY: "auto",
+                  }}
+                  dangerouslySetInnerHTML={{ __html: selected.content }}
+                />
+              </>
+            )}
+          </div>
+          <div className="modal-foot">
+            <button className="btn btn-ghost" type="button" onClick={() => setSelected(null)}>Close</button>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}

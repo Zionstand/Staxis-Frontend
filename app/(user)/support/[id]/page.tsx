@@ -1,22 +1,12 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { PageHeader } from "@/components/PageHeader";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { Separator } from "@/components/ui/separator";
-import { Loader } from "@/components/Loader";
 import { toast } from "sonner";
-import { cn, formatDate } from "@/lib/utils";
+import { formatDate } from "@/lib/utils";
 import api from "@/lib/api";
+import { Loader } from "@/components/Loader";
 
 type TicketStatus = "OPEN" | "IN_PROGRESS" | "ON_HOLD" | "RESOLVED" | "CLOSED";
 type Priority = "LOW" | "MEDIUM" | "HIGH" | "URGENT";
@@ -28,7 +18,6 @@ interface Message {
   createdAt: string;
   sender: { id: string; firstName: string; lastName: string; role: string };
 }
-
 interface Ticket {
   id: string;
   ticketNumber: number;
@@ -42,27 +31,19 @@ interface Ticket {
   messages: Message[];
 }
 
-const STATUS_CONFIG: Record<
-  TicketStatus,
-  { label: string; className: string }
-> = {
-  OPEN: { label: "Open", className: "bg-blue-100 text-blue-700" },
-  IN_PROGRESS: {
-    label: "In Progress",
-    className: "bg-amber-100 text-amber-700",
-  },
-  ON_HOLD: { label: "On Hold", className: "bg-purple-100 text-purple-700" },
-  RESOLVED: { label: "Resolved", className: "bg-green-100 text-green-700" },
-  CLOSED: { label: "Closed", className: "bg-slate-100 text-slate-500" },
+const STATUS_TAG: Record<TicketStatus, { label: string; cls: string }> = {
+  OPEN: { label: "Open", cls: "tag-info" },
+  IN_PROGRESS: { label: "In progress", cls: "tag-warn" },
+  ON_HOLD: { label: "On hold", cls: "tag-neutral" },
+  RESOLVED: { label: "Resolved", cls: "tag-success" },
+  CLOSED: { label: "Closed", cls: "tag-neutral" },
 };
-
-const PRIORITY_CONFIG: Record<Priority, { label: string; className: string }> =
-  {
-    LOW: { label: "Low", className: "bg-slate-100 text-slate-600" },
-    MEDIUM: { label: "Medium", className: "bg-blue-100 text-blue-700" },
-    HIGH: { label: "High", className: "bg-orange-100 text-orange-700" },
-    URGENT: { label: "Urgent", className: "bg-red-100 text-red-700" },
-  };
+const PRIORITY_TAG: Record<Priority, { label: string; cls: string }> = {
+  LOW: { label: "Low", cls: "tag-neutral" },
+  MEDIUM: { label: "Medium", cls: "tag-info" },
+  HIGH: { label: "High", cls: "tag-warn" },
+  URGENT: { label: "Urgent", cls: "tag-danger" },
+};
 
 export default function SupportTicketDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -93,12 +74,8 @@ export default function SupportTicketDetailPage() {
     if (!replyBody.trim()) return;
     setSending(true);
     try {
-      const res = await api.post(`/tickets/my/${id}/reply`, {
-        body: replyBody,
-      });
-      setTicket((prev) =>
-        prev ? { ...prev, messages: [...prev.messages, res.data] } : prev,
-      );
+      const res = await api.post(`/tickets/my/${id}/reply`, { body: replyBody });
+      setTicket((prev) => (prev ? { ...prev, messages: [...prev.messages, res.data] } : prev));
       setReplyBody("");
       toast.success("Reply sent");
     } catch {
@@ -110,161 +87,112 @@ export default function SupportTicketDetailPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-48">
+      <div style={{ display: "flex", justifyContent: "center", padding: "60px 0" }}>
         <Loader text="Loading ticket..." />
       </div>
     );
   }
-
   if (!ticket) return null;
 
-  const sc = STATUS_CONFIG[ticket.status];
-  const pc = PRIORITY_CONFIG[ticket.priority];
+  const st = STATUS_TAG[ticket.status];
+  const pr = PRIORITY_TAG[ticket.priority];
   const isClosed = ticket.status === "CLOSED" || ticket.status === "RESOLVED";
 
+  const supportStyle: React.CSSProperties = {
+    borderColor: "var(--signal-glow)",
+    background: "var(--signal-tint)",
+  };
+
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-2">
-        <PageHeader
-          title={`Ticket #${ticket.ticketNumber}`}
-          description={ticket.subject}
-          back
-        />
-        <div className="flex gap-2 items-center flex-wrap">
-          <span
-            className={cn("text-xs font-bold px-2 py-1 rounded", sc.className)}
-          >
-            {sc.label}
-          </span>
-          <span
-            className={cn("text-xs font-bold px-2 py-1 rounded", pc.className)}
-          >
-            {pc.label}
-          </span>
+    <>
+      <div className="page-header">
+        <div>
+          <Link href="/support" className="card-link" style={{ fontSize: 13 }}>← Back to support</Link>
+          <h1 className="page-title" style={{ marginTop: 6 }}>Ticket #{ticket.ticketNumber}</h1>
+          <p className="page-sub">{ticket.subject}</p>
+        </div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <span className={`tag ${st.cls}`}>{st.label}</span>
+          <span className={`tag ${pr.cls}`}>{pr.label}</span>
         </div>
       </div>
 
-      {/* Metadata strip */}
-      <div className="flex flex-wrap gap-3 text-xs text-muted-foreground">
-        <span>
-          Category:{" "}
-          <strong className="text-foreground">{ticket.category}</strong>
-        </span>
-        <span>·</span>
-        <span>
-          Opened:{" "}
-          <strong className="text-foreground">
-            {formatDate(ticket.createdAt, true)}
-          </strong>
-        </span>
+      {/* Metadata */}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 12, fontSize: 12.5, color: "var(--text-2)", marginBottom: 20 }}>
+        <span>Category: <b style={{ color: "var(--text)" }}>{ticket.category}</b></span>
+        <span style={{ color: "var(--text-3)" }}>·</span>
+        <span>Opened: <b style={{ color: "var(--text)" }}>{formatDate(ticket.createdAt, true)}</b></span>
         {ticket.resolvedAt && (
           <>
-            <span>·</span>
-            <span>
-              Resolved:{" "}
-              <strong className="text-foreground">
-                {formatDate(ticket.resolvedAt, true)}
-              </strong>
-            </span>
+            <span style={{ color: "var(--text-3)" }}>·</span>
+            <span>Resolved: <b style={{ color: "var(--text)" }}>{formatDate(ticket.resolvedAt, true)}</b></span>
           </>
         )}
       </div>
 
       {/* Thread */}
-      <div className="space-y-3">
-        {/* Original message */}
-        <Card>
-          <CardHeader className="border-b flex items-center justify-between">
-            <CardTitle>Your message</CardTitle>
-            <CardDescription>
-              {formatDate(ticket.createdAt, true)}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm whitespace-pre-wrap">{ticket.description}</p>
-          </CardContent>
-        </Card>
+      <div style={{ display: "flex", flexDirection: "column", gap: 12, maxWidth: 760 }}>
+        {/* Original */}
+        <div className="card">
+          <div className="card-header">
+            <div className="card-title" style={{ fontSize: 14 }}>Your message</div>
+            <span className="td-mono" style={{ fontSize: 11.5, color: "var(--text-3)" }}>{formatDate(ticket.createdAt, true)}</span>
+          </div>
+          <p style={{ fontSize: 13.5, lineHeight: 1.6, whiteSpace: "pre-wrap" }}>{ticket.description}</p>
+        </div>
 
-        {/* Messages */}
         {ticket.messages.map((msg) => {
           const isSupport = msg.senderType === "ADMIN";
           return (
-            <Card
-              key={msg.id}
-              className={cn(
-                "border",
-                isSupport ? "border-primary/20 bg-primary/5" : "",
-              )}
-            >
-              <CardHeader className="border-b">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <CardTitle>
-                      {isSupport
-                        ? "Support Team"
-                        : `${msg.sender.firstName} ${msg.sender.lastName}`}
-                    </CardTitle>
-                    <span
-                      className={cn(
-                        "text-[9px] font-bold px-1.5 py-0.5 rounded",
-                        isSupport
-                          ? "bg-primary/10 text-primary"
-                          : "bg-slate-100 text-slate-600",
-                      )}
-                    >
-                      {isSupport ? "Support" : "You"}
-                    </span>
+            <div className="card" key={msg.id} style={isSupport ? supportStyle : undefined}>
+              <div className="card-header">
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <div className="card-title" style={{ fontSize: 14 }}>
+                    {isSupport ? "Support team" : `${msg.sender.firstName} ${msg.sender.lastName}`}
                   </div>
-                  <span className="text-xs text-muted-foreground">
-                    {formatDate(msg.createdAt, true)}
+                  <span className={`tag ${isSupport ? "tag-danger" : "tag-neutral"}`}>
+                    {isSupport ? "Support" : "You"}
                   </span>
                 </div>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm whitespace-pre-wrap">{msg.body}</p>
-              </CardContent>
-            </Card>
+                <span className="td-mono" style={{ fontSize: 11.5, color: "var(--text-3)" }}>{formatDate(msg.createdAt, true)}</span>
+              </div>
+              <p style={{ fontSize: 13.5, lineHeight: 1.6, whiteSpace: "pre-wrap" }}>{msg.body}</p>
+            </div>
           );
         })}
         <div ref={bottomRef} />
 
-        {/* Reply or closed notice */}
+        {/* Reply / closed */}
         {isClosed ? (
-          <Card className="border-dashed">
-            <CardContent className="text-center py-6 text-sm text-muted-foreground">
+          <div className="card" style={{ borderStyle: "dashed", textAlign: "center" }}>
+            <p style={{ fontSize: 13.5, color: "var(--text-2)", padding: "8px 0" }}>
               This ticket is {ticket.status.toLowerCase()}.{" "}
-              <button
-                className="text-primary underline"
-                onClick={() => router.push("/support")}
-              >
-                Open a new ticket
-              </button>{" "}
-              if you need further assistance.
-            </CardContent>
-          </Card>
+              <Link href="/support" className="card-link">Open a new ticket</Link> if you need further help.
+            </p>
+          </div>
         ) : (
-          <Card>
-            <CardHeader className="border-b">
-              <span className="text-sm font-semibold">Add a Reply</span>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleReply} className="space-y-3">
-                <Textarea
+          <div className="card">
+            <div className="card-header">
+              <div className="card-title" style={{ fontSize: 14 }}>Add a reply</div>
+            </div>
+            <form onSubmit={handleReply}>
+              <div className="form-group">
+                <textarea
+                  className="form-textarea"
                   value={replyBody}
                   onChange={(e) => setReplyBody(e.target.value)}
                   placeholder="Describe your update or question..."
-                  rows={4}
                 />
-                <div className="flex justify-end">
-                  <Button type="submit" disabled={sending || !replyBody.trim()}>
-                    {sending ? "Sending..." : "Send Reply"}
-                  </Button>
-                </div>
-              </form>
-            </CardContent>
-          </Card>
+              </div>
+              <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                <button type="submit" className="btn btn-primary" disabled={sending || !replyBody.trim()}>
+                  {sending ? "Sending..." : "Send reply"}
+                </button>
+              </div>
+            </form>
+          </div>
         )}
       </div>
-    </div>
+    </>
   );
 }

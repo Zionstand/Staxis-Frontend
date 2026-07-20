@@ -1,25 +1,12 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { PageHeader } from "@/components/PageHeader";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
-import { Separator } from "@/components/ui/separator";
-import { Loader } from "@/components/Loader";
 import { toast } from "sonner";
-import { cn, formatDate } from "@/lib/utils";
+import { formatDate } from "@/lib/utils";
 import api from "@/lib/api";
+import { Loader } from "@/components/Loader";
 
 type TicketStatus = "OPEN" | "IN_PROGRESS" | "ON_HOLD" | "RESOLVED" | "CLOSED";
 type Priority = "LOW" | "MEDIUM" | "HIGH" | "URGENT";
@@ -32,7 +19,6 @@ interface Message {
   createdAt: string;
   sender: { id: string; firstName: string; lastName: string; role: string };
 }
-
 interface Ticket {
   id: string;
   ticketNumber: number;
@@ -45,36 +31,24 @@ interface Ticket {
   resolvedAt: string | null;
   company: { id: string; name: string };
   createdBy: { id: string; firstName: string; lastName: string; email: string };
-  assignedTo: {
-    id: string;
-    firstName: string;
-    lastName: string;
-    email: string;
-  } | null;
+  assignedTo: { id: string; firstName: string; lastName: string; email: string } | null;
   messages: Message[];
 }
 
-const STATUS_CONFIG: Record<
-  TicketStatus,
-  { label: string; className: string }
-> = {
-  OPEN: { label: "Open", className: "bg-blue-100 text-blue-700" },
-  IN_PROGRESS: {
-    label: "In Progress",
-    className: "bg-amber-100 text-amber-700",
-  },
-  ON_HOLD: { label: "On Hold", className: "bg-purple-100 text-purple-700" },
-  RESOLVED: { label: "Resolved", className: "bg-green-100 text-green-700" },
-  CLOSED: { label: "Closed", className: "bg-slate-100 text-slate-500" },
+const STATUS_TAG: Record<TicketStatus, { label: string; cls: string }> = {
+  OPEN: { label: "Open", cls: "tag-info" },
+  IN_PROGRESS: { label: "In progress", cls: "tag-warn" },
+  ON_HOLD: { label: "On hold", cls: "tag-neutral" },
+  RESOLVED: { label: "Resolved", cls: "tag-success" },
+  CLOSED: { label: "Closed", cls: "tag-neutral" },
 };
-
-const PRIORITY_CONFIG: Record<Priority, { label: string; className: string }> =
-  {
-    LOW: { label: "Low", className: "bg-slate-100 text-slate-600" },
-    MEDIUM: { label: "Medium", className: "bg-blue-100 text-blue-700" },
-    HIGH: { label: "High", className: "bg-orange-100 text-orange-700" },
-    URGENT: { label: "Urgent", className: "bg-red-100 text-red-700" },
-  };
+const PRIORITY_TAG: Record<Priority, { label: string; cls: string }> = {
+  LOW: { label: "Low", cls: "tag-neutral" },
+  MEDIUM: { label: "Medium", cls: "tag-info" },
+  HIGH: { label: "High", cls: "tag-warn" },
+  URGENT: { label: "Urgent", cls: "tag-danger" },
+};
+const STATUSES: TicketStatus[] = ["OPEN", "IN_PROGRESS", "ON_HOLD", "RESOLVED", "CLOSED"];
 
 export default function AdminTicketDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -107,13 +81,8 @@ export default function AdminTicketDetailPage() {
     if (!replyBody.trim()) return;
     setSending(true);
     try {
-      const res = await api.post(`/tickets/admin/${id}/reply`, {
-        body: replyBody,
-        isInternal,
-      });
-      setTicket((prev) =>
-        prev ? { ...prev, messages: [...prev.messages, res.data] } : prev,
-      );
+      const res = await api.post(`/tickets/admin/${id}/reply`, { body: replyBody, isInternal });
+      setTicket((prev) => (prev ? { ...prev, messages: [...prev.messages, res.data] } : prev));
       setReplyBody("");
       setIsInternal(false);
     } catch {
@@ -138,310 +107,183 @@ export default function AdminTicketDetailPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-48">
+      <div style={{ display: "flex", justifyContent: "center", padding: "60px 0" }}>
         <Loader text="Loading ticket..." />
       </div>
     );
   }
-
   if (!ticket) return null;
 
-  const sc = STATUS_CONFIG[ticket.status];
-  const pc = PRIORITY_CONFIG[ticket.priority];
+  const st = STATUS_TAG[ticket.status];
+  const pr = PRIORITY_TAG[ticket.priority];
+  const internalStyle: React.CSSProperties = {
+    borderColor: "var(--warn)",
+    background: "var(--warn-tint)",
+  };
+  const adminStyle: React.CSSProperties = {
+    borderColor: "var(--signal-glow)",
+    background: "var(--signal-tint)",
+  };
 
   return (
-    <div className="space-y-2">
-      <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-1">
-        <PageHeader
-          title={
-            <>
-              Ticket #{ticket.ticketNumber}{" "}
-              <span
-                className={cn(
-                  "text-xs font-bold px-2 py-1 rounded",
-                  pc.className,
-                )}
-              >
-                {pc.label}
-              </span>
-            </>
-          }
-          description={ticket.subject}
-          back
-        />
-        <div className="flex gap-2 items-center flex-wrap w-full lg:w-auto">
-          <Select
+    <>
+      <div className="page-header">
+        <div>
+          <Link href="/a/tickets" className="card-link" style={{ fontSize: 13 }}>← Back to tickets</Link>
+          <h1 className="page-title" style={{ marginTop: 6 }}>Ticket #{ticket.ticketNumber}</h1>
+          <p className="page-sub">{ticket.subject}</p>
+        </div>
+        <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+          <span className={`tag ${st.cls}`}>{st.label}</span>
+          <span className={`tag ${pr.cls}`}>{pr.label}</span>
+          <select
+            className="form-select"
+            style={{ width: "auto" }}
             value={ticket.status}
-            onValueChange={(v) => handleStatusChange(v as TicketStatus)}
             disabled={updatingStatus}
+            onChange={(e) => handleStatusChange(e.target.value as TicketStatus)}
           >
-            <SelectTrigger className="w-full md:w-40 text-xs">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {Object.entries(STATUS_CONFIG).map(([k, v]) => (
-                <SelectItem key={k} value={k}>
-                  {v.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            {STATUSES.map((s) => (
+              <option key={s} value={s}>{STATUS_TAG[s].label}</option>
+            ))}
+          </select>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div className="detail-grid">
         {/* Thread */}
-        <div className="lg:col-span-2 space-y-3">
-          {/* Original description */}
-          <Card>
-            <CardHeader className="border-b">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="font-semibold text-sm">
-                    {ticket.createdBy.firstName} {ticket.createdBy.lastName}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {ticket.createdBy.email}
-                  </p>
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          <div className="card">
+            <div className="card-header">
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <div className="card-title" style={{ fontSize: 14 }}>
+                  {ticket.createdBy.firstName} {ticket.createdBy.lastName}
                 </div>
-                <p className="text-xs text-muted-foreground">
-                  {new Date(ticket.createdAt).toLocaleString("en-GB")}
-                </p>
+                <span className="tag tag-neutral">Customer</span>
               </div>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm whitespace-pre-wrap">
-                {ticket.description}
-              </p>
-            </CardContent>
-          </Card>
+              <span className="td-mono" style={{ fontSize: 11.5, color: "var(--text-3)" }}>
+                {formatDate(ticket.createdAt, true)}
+              </span>
+            </div>
+            <p style={{ fontSize: 13.5, lineHeight: 1.6, whiteSpace: "pre-wrap" }}>{ticket.description}</p>
+          </div>
 
-          {/* Messages */}
           {ticket.messages.map((msg) => {
             const isAdmin = msg.senderType === "ADMIN";
             return (
-              <Card
+              <div
+                className="card"
                 key={msg.id}
-                className={cn(
-                  "border",
-                  msg.isInternal
-                    ? "border-amber-200 bg-amber-50/40 dark:bg-amber-950/10"
-                    : isAdmin
-                      ? "border-primary/20 bg-primary/5"
-                      : "",
-                )}
+                style={msg.isInternal ? internalStyle : isAdmin ? adminStyle : undefined}
               >
-                <CardHeader className="border-b">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <p className="font-semibold text-sm">
-                        {msg.sender.firstName} {msg.sender.lastName}
-                      </p>
-                      <span
-                        className={cn(
-                          "text-[9px] font-bold px-1.5 py-0.5 rounded",
-                          msg.isInternal
-                            ? "bg-amber-100 text-amber-700"
-                            : isAdmin
-                              ? "bg-primary/10 text-primary"
-                              : "bg-slate-100 text-slate-600",
-                        )}
-                      >
-                        {msg.isInternal
-                          ? "Internal Note"
-                          : isAdmin
-                            ? "Support"
-                            : "Customer"}
-                      </span>
+                <div className="card-header">
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                    <div className="card-title" style={{ fontSize: 14 }}>
+                      {msg.sender.firstName} {msg.sender.lastName}
                     </div>
-                    <p className="text-xs text-muted-foreground">
-                      {formatDate(msg.createdAt, true)}
-                    </p>
+                    <span className={`tag ${isAdmin ? "tag-danger" : "tag-neutral"}`}>
+                      {isAdmin ? "Support" : "Customer"}
+                    </span>
+                    {msg.isInternal && <span className="tag tag-warn">Internal note</span>}
                   </div>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-sm whitespace-pre-wrap">{msg.body}</p>
-                </CardContent>
-              </Card>
+                  <span className="td-mono" style={{ fontSize: 11.5, color: "var(--text-3)" }}>
+                    {formatDate(msg.createdAt, true)}
+                  </span>
+                </div>
+                <p style={{ fontSize: 13.5, lineHeight: 1.6, whiteSpace: "pre-wrap" }}>{msg.body}</p>
+              </div>
             );
           })}
           <div ref={bottomRef} />
 
-          {/* Reply form */}
           {ticket.status !== "CLOSED" && (
-            <Card>
-              <CardHeader className="border-b">
-                <CardTitle>Reply</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <form onSubmit={handleReply} className="space-y-3">
-                  <Textarea
+            <div className="card">
+              <div className="card-header">
+                <div className="card-title" style={{ fontSize: 14 }}>
+                  {isInternal ? "Add an internal note" : "Reply to customer"}
+                </div>
+              </div>
+              <form onSubmit={handleReply}>
+                <div className="form-group">
+                  <textarea
+                    className="form-textarea"
                     value={replyBody}
                     onChange={(e) => setReplyBody(e.target.value)}
                     placeholder={
                       isInternal
-                        ? "Write an internal note (not visible to customer)..."
-                        : "Write your reply..."
+                        ? "Write an internal note (not visible to the customer)..."
+                        : "Write your reply to the customer..."
                     }
-                    rows={4}
                   />
-                  <div className="flex items-center justify-between flex-wrap gap-2">
-                    <div className="flex items-center gap-2">
-                      <Checkbox
-                        id="internal"
-                        checked={isInternal}
-                        onCheckedChange={(c) => setIsInternal(!!c)}
-                      />
-                      <Label
-                        htmlFor="internal"
-                        className="text-xs cursor-pointer"
-                      >
-                        Internal note (admin only)
-                      </Label>
-                    </div>
-                    <Button
-                      type="submit"
-                      disabled={sending || !replyBody.trim()}
-                    >
-                      {sending
-                        ? "Sending..."
-                        : isInternal
-                          ? "Add Note"
-                          : "Send Reply"}
-                    </Button>
-                  </div>
-                </form>
-              </CardContent>
-            </Card>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+                  <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, color: "var(--text-2)", cursor: "pointer" }}>
+                    <input
+                      type="checkbox"
+                      checked={isInternal}
+                      onChange={(e) => setIsInternal(e.target.checked)}
+                      style={{ width: 16, height: 16, accentColor: "var(--warn)" }}
+                    />
+                    Internal note (hidden from customer)
+                  </label>
+                  <button type="submit" className="btn btn-primary" disabled={sending || !replyBody.trim()}>
+                    {sending ? "Sending..." : isInternal ? "Save note" : "Send reply"}
+                  </button>
+                </div>
+              </form>
+            </div>
           )}
         </div>
 
         {/* Sidebar */}
-        <div className="space-y-3">
-          <Card>
-            <CardHeader className="border-b">
-              <CardTitle>Ticket Info</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3 text-sm">
-              <Row label="Status">
-                <span
-                  className={cn(
-                    "text-xs font-semibold px-2 py-0.5 rounded",
-                    sc.className,
-                  )}
-                >
-                  {sc.label}
-                </span>
-              </Row>
-              <Row label="Priority">
-                <span
-                  className={cn(
-                    "text-xs font-semibold px-2 py-0.5 rounded",
-                    pc.className,
-                  )}
-                >
-                  {pc.label}
-                </span>
-              </Row>
-              <Row label="Category">
-                <span className="text-xs">{ticket.category}</span>
-              </Row>
-              <Row label="Company">
-                <span className="text-xs font-medium">
-                  {ticket.company.name}
-                </span>
-              </Row>
-              <Row label="Submitted by">
-                <span className="text-xs">
-                  {ticket.createdBy.firstName} {ticket.createdBy.lastName}
-                </span>
-              </Row>
-              <Row label="Created">
-                <span className="text-xs text-muted-foreground">
-                  {new Date(ticket.createdAt).toLocaleDateString("en-GB", {
-                    day: "numeric",
-                    month: "short",
-                    year: "numeric",
-                  })}
-                </span>
-              </Row>
-              {ticket.resolvedAt && (
-                <Row label="Resolved">
-                  <span className="text-xs text-muted-foreground">
-                    {new Date(ticket.resolvedAt).toLocaleDateString("en-GB", {
-                      day: "numeric",
-                      month: "short",
-                      year: "numeric",
-                    })}
-                  </span>
-                </Row>
-              )}
-              {ticket.assignedTo && (
-                <Row label="Assigned to">
-                  <span className="text-xs font-medium">
-                    {ticket.assignedTo.firstName} {ticket.assignedTo.lastName}
-                  </span>
-                </Row>
-              )}
-            </CardContent>
-          </Card>
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          <div className="card card-lg">
+            <div className="card-header">
+              <div>
+                <div className="card-title">Ticket details</div>
+                <div className="card-sub">Customer &amp; assignment</div>
+              </div>
+            </div>
+            {[
+              ["Company", ticket.company?.name ?? "—"],
+              ["Raised by", `${ticket.createdBy.firstName} ${ticket.createdBy.lastName}`],
+              ["Email", ticket.createdBy.email],
+              ["Category", ticket.category],
+              ["Opened", formatDate(ticket.createdAt, true)],
+              ...(ticket.resolvedAt ? [["Resolved", formatDate(ticket.resolvedAt, true)]] : []),
+              ["Assigned to", ticket.assignedTo ? `${ticket.assignedTo.firstName} ${ticket.assignedTo.lastName}` : "Unassigned"],
+            ].map(([k, v]) => (
+              <div key={k} className="kv-row">
+                <span className="k">{k}</span>
+                <span className="v">{v}</span>
+              </div>
+            ))}
+          </div>
 
-          {/* Quick status actions */}
           {ticket.status !== "CLOSED" && ticket.status !== "RESOLVED" && (
-            <Card>
-              <CardHeader className="border-b">
-                <CardTitle>Quick Actions</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                <Button
-                  variant="outline"
-                  className="w-full text-green-700 border-green-200 hover:bg-green-50"
-                  size="sm"
-                  onClick={() => handleStatusChange("RESOLVED")}
-                  disabled={updatingStatus}
-                >
-                  Mark Resolved
-                </Button>
-                {ticket.status !== "ON_HOLD" && (
-                  <Button
-                    variant="outline"
-                    className="w-full text-purple-700 border-purple-200 hover:bg-purple-50"
-                    size="sm"
-                    onClick={() => handleStatusChange("ON_HOLD")}
-                    disabled={updatingStatus}
-                  >
-                    Put On Hold
-                  </Button>
+            <div className="card card-lg">
+              <div className="card-header">
+                <div className="card-title">Quick actions</div>
+              </div>
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                {ticket.status !== "IN_PROGRESS" && (
+                  <button className="btn btn-ghost btn-sm" disabled={updatingStatus} onClick={() => handleStatusChange("IN_PROGRESS")}>
+                    Mark in progress
+                  </button>
                 )}
-                <Button
-                  variant="outline"
-                  className="w-full text-slate-600"
-                  size="sm"
-                  onClick={() => handleStatusChange("CLOSED")}
-                  disabled={updatingStatus}
-                >
-                  Close Ticket
-                </Button>
-              </CardContent>
-            </Card>
+                {ticket.status !== "ON_HOLD" && (
+                  <button className="btn btn-ghost btn-sm" disabled={updatingStatus} onClick={() => handleStatusChange("ON_HOLD")}>
+                    Put on hold
+                  </button>
+                )}
+                <button className="btn btn-primary btn-sm" disabled={updatingStatus} onClick={() => handleStatusChange("RESOLVED")}>
+                  Mark resolved
+                </button>
+              </div>
+            </div>
           )}
         </div>
       </div>
-    </div>
-  );
-}
-
-function Row({
-  label,
-  children,
-}: {
-  label: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-2">
-      <span className="text-muted-foreground text-xs">{label}</span>
-      {children}
-    </div>
+    </>
   );
 }

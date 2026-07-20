@@ -1,160 +1,66 @@
 "use client";
 
 import React, { useEffect, useState, useCallback } from "react";
+import Link from "next/link";
 import { useAdminPositionGuard } from "@/hooks/use-admin-position-guard";
-import { PageHeader } from "@/components/PageHeader";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Separator } from "@/components/ui/separator";
-import {
-  IconPlus,
-  IconEdit,
-  IconTrash,
-  IconInfoCircle,
-} from "@tabler/icons-react";
 import api from "@/lib/api";
 import { Loader } from "@/components/Loader";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
 
-// ─── Types ──────────────────────────────────────────────────────────────────
-
-interface Plan {
-  id: string;
-  name: string;
-  price: number;
-}
-
-interface Track {
-  id: string;
-  title: string;
-  label: string;
-  color: string;
-  plans: Plan[];
-}
-
+interface Plan { id: string; name: string; price: number }
+interface Track { id: string; title: string; label: string; color: string; plans: Plan[] }
 interface Threshold {
-  id: string;
-  trackId: string;
-  planId: string | null;
-  minScore: number;
-  maxScore: number;
-  label: string;
-  order: number;
+  id: string; trackId: string; planId: string | null;
+  minScore: number; maxScore: number; label: string; order: number;
   track: { id: string; title: string; label: string; color: string };
   plan: Plan | null;
 }
-
 interface ThresholdForm {
-  trackId: string;
-  planId: string;
-  minScore: string;
-  maxScore: string;
-  label: string;
+  trackId: string; planId: string; minScore: string; maxScore: string; label: string;
 }
 
-const EMPTY_FORM: ThresholdForm = {
-  trackId: "",
-  planId: "",
-  minScore: "",
-  maxScore: "",
-  label: "",
-};
-
-// ─── Score range bar ─────────────────────────────────────────────────────────
+const EMPTY_FORM: ThresholdForm = { trackId: "", planId: "", minScore: "", maxScore: "", label: "" };
+const BAND_COLORS = ["var(--signal)", "var(--warn)", "var(--info)", "var(--success)", "#8B5CF6", "#5A8FDB"];
 
 function ScoreRangeBar({ thresholds }: { thresholds: Threshold[] }) {
   const sorted = [...thresholds].sort((a, b) => a.minScore - b.minScore);
-  const COLORS = [
-    "bg-red-400",
-    "bg-amber-400",
-    "bg-blue-400",
-    "bg-green-400",
-    "bg-purple-400",
-    "bg-pink-400",
-  ];
   return (
-    <div className="mt-3 mb-1">
-      <div className="relative h-5 bg-muted rounded-full overflow-hidden flex">
-        {sorted.map((t, i) => {
-          const width = t.maxScore - t.minScore;
-          return (
-            <div
-              key={t.id}
-              className={cn(
-                "h-full flex items-center justify-center",
-                COLORS[i % COLORS.length],
-              )}
-              style={{
-                width: `${width}%`,
-                marginLeft: i === 0 ? `${t.minScore}%` : 0,
-              }}
-              title={`${t.minScore}–${t.maxScore}%: ${t.label}`}
-            />
-          );
-        })}
+    <div style={{ marginTop: 12, marginBottom: 4 }}>
+      <div style={{ display: "flex", height: 18, background: "var(--bone-2)", borderRadius: 999, overflow: "hidden" }}>
+        {sorted.map((t, i) => (
+          <div
+            key={t.id}
+            title={`${t.minScore}–${t.maxScore}%: ${t.label}`}
+            style={{
+              width: `${t.maxScore - t.minScore}%`,
+              marginLeft: i === 0 ? `${t.minScore}%` : 0,
+              background: BAND_COLORS[i % BAND_COLORS.length],
+            }}
+          />
+        ))}
       </div>
-      <div className="flex justify-between text-[10px] text-muted-foreground mt-0.5 px-0.5">
-        <span>0%</span>
-        <span>50%</span>
-        <span>100%</span>
+      <div style={{ display: "flex", justifyContent: "space-between", fontSize: 10.5, color: "var(--text-3)", marginTop: 3 }}>
+        <span>0%</span><span>50%</span><span>100%</span>
       </div>
     </div>
   );
 }
-
-// ─── Main Component ──────────────────────────────────────────────────────────
 
 export default function ThresholdsPage() {
   useAdminPositionGuard(["SUPER_ADMIN", "ADMIN"]);
   const [thresholds, setThresholds] = useState<Threshold[]>([]);
   const [tracks, setTracks] = useState<Track[]>([]);
   const [loading, setLoading] = useState(true);
-
-  // Dialog state
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<ThresholdForm>(EMPTY_FORM);
   const [saving, setSaving] = useState(false);
-
-  // Delete confirmation
-  const [deleteTarget, setDeleteTarget] = useState<Threshold | null>(null);
-  const [deleting, setDeleting] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [tRes, pRes] = await Promise.all([
-        api.get("/audit/thresholds"),
-        api.get("/plans"),
-      ]);
+      const [tRes, pRes] = await Promise.all([api.get("/audit/thresholds"), api.get("/plans")]);
       setThresholds(tRes.data);
       setTracks(pRes.data);
     } catch {
@@ -164,19 +70,12 @@ export default function ThresholdsPage() {
     }
   }, []);
 
-  useEffect(() => {
-    load();
-  }, [load]);
+  useEffect(() => { load(); }, [load]);
 
-  // Group thresholds by track
   const byTrack = tracks.map((track) => ({
     track,
-    thresholds: thresholds
-      .filter((t) => t.trackId === track.id)
-      .sort((a, b) => a.minScore - b.minScore),
+    thresholds: thresholds.filter((t) => t.trackId === track.id).sort((a, b) => a.minScore - b.minScore),
   }));
-
-  // Plans for the currently-selected track in the form
   const trackPlans = tracks.find((t) => t.id === form.trackId)?.plans ?? [];
 
   function openAdd(trackId?: string) {
@@ -184,7 +83,6 @@ export default function ThresholdsPage() {
     setForm({ ...EMPTY_FORM, trackId: trackId ?? "" });
     setDialogOpen(true);
   }
-
   function openEdit(t: Threshold) {
     setEditingId(t.id);
     setForm({
@@ -210,22 +108,13 @@ export default function ThresholdsPage() {
       const planId = form.planId && form.planId !== "none" ? form.planId : undefined;
       if (editingId) {
         const res = await api.patch(`/audit/thresholds/${editingId}`, {
-          planId,
-          minScore: min,
-          maxScore: max,
-          label: form.label.trim(),
+          planId, minScore: min, maxScore: max, label: form.label.trim(),
         });
-        setThresholds((prev) =>
-          prev.map((t) => (t.id === editingId ? { ...t, ...res.data } : t)),
-        );
+        setThresholds((prev) => prev.map((t) => (t.id === editingId ? { ...t, ...res.data } : t)));
         toast.success("Threshold updated");
       } else {
         const res = await api.post("/audit/thresholds", {
-          trackId: form.trackId,
-          planId,
-          minScore: min,
-          maxScore: max,
-          label: form.label.trim(),
+          trackId: form.trackId, planId, minScore: min, maxScore: max, label: form.label.trim(),
         });
         setThresholds((prev) => [...prev, res.data]);
         toast.success("Threshold created");
@@ -238,320 +127,205 @@ export default function ThresholdsPage() {
     }
   }
 
-  async function handleDelete() {
-    if (!deleteTarget) return;
-    setDeleting(true);
+  async function handleDelete(t: Threshold) {
+    if (!confirm(`Delete the "${t.label}" band (${t.minScore}–${t.maxScore}%)?`)) return;
+    setDeletingId(t.id);
     try {
-      await api.delete(`/audit/thresholds/${deleteTarget.id}`);
-      setThresholds((prev) => prev.filter((t) => t.id !== deleteTarget.id));
+      await api.delete(`/audit/thresholds/${t.id}`);
+      setThresholds((prev) => prev.filter((x) => x.id !== t.id));
       toast.success("Threshold deleted");
-      setDeleteTarget(null);
     } catch {
       toast.error("Failed to delete threshold");
     } finally {
-      setDeleting(false);
+      setDeletingId(null);
     }
   }
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-40">
+      <div style={{ display: "flex", justifyContent: "center", padding: "60px 0" }}>
         <Loader text="Loading thresholds..." />
       </div>
     );
   }
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-2">
-        <PageHeader
-          title="Score Thresholds"
-          description="Configure which plan gets recommended at each score range per track"
-          back
-        />
-        <Button onClick={() => openAdd()} className="w-full md:w-auto">
-          <IconPlus className="size-4 mr-1" /> Add Threshold
-        </Button>
+    <>
+      <div className="page-header">
+        <div>
+          <Link href="/a/audit" className="card-link" style={{ fontSize: 13 }}>← Back to audit leads</Link>
+          <h1 className="page-title" style={{ marginTop: 6 }}>Score thresholds</h1>
+          <p className="page-sub">Map audit score ranges to a recommended plan, per track</p>
+        </div>
+        <button className="btn btn-primary" type="button" onClick={() => openAdd()}>
+          <svg viewBox="0 0 20 20" fill="none"><path d="M10 4v12M4 10h12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+          New threshold
+        </button>
       </div>
 
-      {/* Explainer */}
-      <div className="flex items-start gap-2 p-3 rounded-lg border bg-muted/40 text-sm text-muted-foreground">
-        <IconInfoCircle className="size-4 shrink-0 mt-0.5 text-primary" />
-        <p>
-          When a user completes the audit, their score per track is matched
-          against these ranges. The matched threshold determines the{" "}
-          <strong>label</strong> (e.g. &ldquo;At Risk&rdquo;) and{" "}
-          <strong>recommended plan</strong> shown in their results. Ranges
-          should cover <strong>0–100%</strong> with no gaps.
-        </p>
+      <div className="metrics four">
+        <div className="metric">
+          <div className="metric-head"><span className="metric-label">Thresholds</span></div>
+          <div className="metric-value">{thresholds.length}</div>
+          <div className="metric-foot">Across all tracks</div>
+        </div>
+        <div className="metric">
+          <div className="metric-head"><span className="metric-label">Tracks</span></div>
+          <div className="metric-value">{tracks.length}</div>
+          <div className="metric-foot">Configurable</div>
+        </div>
+        <div className="metric">
+          <div className="metric-head"><span className="metric-label">Mapped to a Plan</span></div>
+          <div className="metric-value" style={{ color: "var(--success)" }}>{thresholds.filter((t) => t.planId).length}</div>
+          <div className="metric-foot">Recommend a plan</div>
+        </div>
+        <div className="metric">
+          <div className="metric-head"><span className="metric-label">Unmapped</span></div>
+          <div className="metric-value">{thresholds.filter((t) => !t.planId).length}</div>
+          <div className="metric-foot">Label only</div>
+        </div>
       </div>
 
-      {byTrack.map(({ track, thresholds: trackThresholds }) => (
-        <Card key={track.id}>
-          <CardHeader className="border-b flex flex-row items-center justify-between gap-2">
-            <CardTitle>
-              {track.title}{" "}
-              <span className="text-xs text-muted-foreground">
-                ({trackThresholds.length} threshold
-                {trackThresholds.length !== 1 ? "s" : ""})
-              </span>
-            </CardTitle>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => openAdd(track.id)}
-            >
-              <IconPlus /> Add
-            </Button>
-          </CardHeader>
+      <div style={{ display: "flex", flexDirection: "column", gap: 16, marginTop: 24 }}>
+        {byTrack.map(({ track, thresholds: rows }) => (
+          <div className="card card-lg" key={track.id}>
+            <div className="card-header">
+              <div>
+                <div className="card-title">{track.title}</div>
+                <div className="card-sub">
+                  {rows.length} band{rows.length !== 1 ? "s" : ""} · lower score means higher need
+                </div>
+              </div>
+              <button className="btn btn-ghost btn-sm" type="button" onClick={() => openAdd(track.id)}>
+                + Add band
+              </button>
+            </div>
 
-          <CardContent className="p-0">
-            {trackThresholds.length === 0 ? (
-              <div className="px-5 py-8 text-center text-sm text-muted-foreground">
-                No thresholds yet. Add one to enable recommendations for this
-                track.
+            {rows.length === 0 ? (
+              <div className="empty">
+                <div className="empty-title">No thresholds for this track.</div>
+                <div className="empty-sub">Add a band so audit results recommend a plan.</div>
               </div>
             ) : (
               <>
-                <div className="px-5 pt-3 pb-1">
-                  <ScoreRangeBar thresholds={trackThresholds} />
-                </div>
-                <Separator />
-                <div className="divide-y">
-                  {trackThresholds.map((t) => (
-                    <div
-                      key={t.id}
-                      className="flex items-center gap-4 px-5 py-3 flex-wrap"
-                    >
-                      {/* Score range pill */}
-                      <div className="text-xs font-mono font-bold bg-muted px-2.5 py-1 rounded-full shrink-0 min-w-[80px] text-center">
-                        {t.minScore}% – {t.maxScore}%
+                <ScoreRangeBar thresholds={rows} />
+                <div style={{ marginTop: 12 }}>
+                  {rows.map((t, i) => (
+                    <div className="list-item" key={t.id}>
+                      <div
+                        className="list-icon"
+                        style={{ background: BAND_COLORS[i % BAND_COLORS.length], color: "#fff" }}
+                      >
+                        <span style={{ fontSize: 10, fontWeight: 700 }}>{i + 1}</span>
                       </div>
-
-                      {/* Label */}
-                      <div className="flex-1 min-w-0">
-                        <p className="font-semibold text-sm">{t.label}</p>
-                        {t.plan ? (
-                          <p className="text-xs text-muted-foreground mt-0.5">
-                            Recommends:{" "}
-                            <span className="font-medium text-foreground">
-                              {t.plan.name}
-                            </span>{" "}
-                            · ₦{t.plan.price.toLocaleString()}/mo
-                          </p>
-                        ) : (
-                          <p className="text-xs text-muted-foreground mt-0.5 italic">
-                            No plan linked
-                          </p>
-                        )}
+                      <div className="list-body">
+                        <div className="list-title">{t.label}</div>
+                        <div className="list-sub">
+                          {t.minScore}–{t.maxScore}% · {t.plan ? `→ ${t.plan.name}` : "no plan mapped"}
+                        </div>
                       </div>
-
-                      {/* Actions */}
-                      <div className="flex items-center gap-1 shrink-0">
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          onClick={() => openEdit(t)}
+                      <div className="td-actions">
+                        <button className="btn btn-ghost btn-sm" type="button" onClick={() => openEdit(t)}>Edit</button>
+                        <button
+                          className="btn btn-ghost btn-sm"
+                          type="button"
+                          style={{ color: "var(--signal)" }}
+                          disabled={deletingId === t.id}
+                          onClick={() => handleDelete(t)}
                         >
-                          <IconEdit className="size-4" />
-                        </Button>
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          className="text-destructive hover:text-destructive"
-                          onClick={() => setDeleteTarget(t)}
-                        >
-                          <IconTrash className="size-4" />
-                        </Button>
+                          {deletingId === t.id ? "…" : "Delete"}
+                        </button>
                       </div>
                     </div>
                   ))}
                 </div>
               </>
             )}
-          </CardContent>
-        </Card>
-      ))}
+          </div>
+        ))}
+      </div>
 
-      {tracks.length === 0 && (
-        <div className="text-center py-16 text-muted-foreground text-sm">
-          No tracks found. Add plans/tracks first.
-        </div>
-      )}
-
-      {/* ── Add / Edit Dialog ── */}
-      <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-        <DialogContent className="max-w-md max-h-[85vh] flex flex-col">
-          <DialogHeader>
-            <DialogTitle>
-              {editingId ? "Edit Threshold" : "Add Threshold"}
-            </DialogTitle>
-          </DialogHeader>
-
-          <div className="space-y-4 py-2 overflow-y-auto flex-1 pr-1">
-            {/* Track */}
-            <div className="space-y-1.5">
-              <Label>Track *</Label>
-              <Select
+      {/* Add / edit modal */}
+      <div
+        className={`modal-backdrop${dialogOpen ? " open" : ""}`}
+        onClick={(e) => { if (e.target === e.currentTarget && !saving) setDialogOpen(false); }}
+      >
+        <div className="modal" role="dialog" aria-modal="true">
+          <div className="modal-header">
+            <div className="modal-title">{editingId ? "Edit threshold" : "New threshold"}</div>
+            <button className="icon-btn modal-close" type="button" onClick={() => setDialogOpen(false)} aria-label="Close">
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+            </button>
+          </div>
+          <div className="modal-body">
+            <div className="form-group">
+              <label className="form-label">Track <span className="req">*</span></label>
+              <select
+                className="form-select"
                 value={form.trackId}
-                onValueChange={(v) =>
-                  setForm((p) => ({ ...p, trackId: v, planId: "" }))
-                }
                 disabled={!!editingId}
+                onChange={(e) => setForm({ ...form, trackId: e.target.value, planId: "" })}
               >
-                <SelectTrigger>
-                  <SelectValue placeholder="Select track" />
-                </SelectTrigger>
-                <SelectContent>
-                  {tracks.map((t) => (
-                    <SelectItem key={t.id} value={t.id}>
-                      {t.title}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {editingId && (
-                <p className="text-xs text-muted-foreground">
-                  Track cannot be changed after creation.
-                </p>
-              )}
+                <option value="">Select a track…</option>
+                {tracks.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}
+              </select>
+              {editingId && <div className="form-hint">Track can&apos;t be changed after creation.</div>}
             </div>
 
-            {/* Score range */}
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label>Min Score % *</Label>
-                <Input
-                  type="number"
-                  min={0}
-                  max={100}
-                  placeholder="e.g. 0"
+            <div className="form-row-2">
+              <div className="form-group">
+                <label className="form-label">Min score % <span className="req">*</span></label>
+                <input
+                  className="form-input" type="number" min={0} max={100}
                   value={form.minScore}
-                  onChange={(e) =>
-                    setForm((p) => ({ ...p, minScore: e.target.value }))
-                  }
+                  onChange={(e) => setForm({ ...form, minScore: e.target.value })}
+                  placeholder="0"
                 />
               </div>
-              <div className="space-y-1.5">
-                <Label>Max Score % *</Label>
-                <Input
-                  type="number"
-                  min={0}
-                  max={100}
-                  placeholder="e.g. 39"
+              <div className="form-group">
+                <label className="form-label">Max score % <span className="req">*</span></label>
+                <input
+                  className="form-input" type="number" min={0} max={100}
                   value={form.maxScore}
-                  onChange={(e) =>
-                    setForm((p) => ({ ...p, maxScore: e.target.value }))
-                  }
+                  onChange={(e) => setForm({ ...form, maxScore: e.target.value })}
+                  placeholder="40"
                 />
               </div>
             </div>
-            <p className="text-xs text-muted-foreground -mt-2">
-              A user scoring between min% and max% on this track will match this
-              threshold. Ranges should be inclusive and cover 0–100%.
-            </p>
 
-            {/* Label */}
-            <div className="space-y-1.5">
-              <Label>Label *</Label>
-              <Input
-                placeholder="e.g. Critical Gap, At Risk, Well Managed"
+            <div className="form-group">
+              <label className="form-label">Label <span className="req">*</span></label>
+              <input
+                className="form-input"
                 value={form.label}
-                onChange={(e) =>
-                  setForm((p) => ({ ...p, label: e.target.value }))
-                }
+                onChange={(e) => setForm({ ...form, label: e.target.value })}
+                placeholder="High need"
               />
-              <p className="text-xs text-muted-foreground">
-                Shown to the user in their results (e.g. &ldquo;At Risk ·
-                34%&rdquo;).
-              </p>
+              <div className="form-hint">Shown to the lead with their result.</div>
             </div>
 
-            {/* Plan */}
-            <div className="space-y-1.5">
-              <Label>Recommended Plan</Label>
-              <Select
+            <div className="form-group">
+              <label className="form-label">Recommended plan</label>
+              <select
+                className="form-select"
                 value={form.planId}
-                onValueChange={(v) => setForm((p) => ({ ...p, planId: v }))}
+                onChange={(e) => setForm({ ...form, planId: e.target.value })}
                 disabled={!form.trackId}
               >
-                <SelectTrigger>
-                  <SelectValue
-                    placeholder={
-                      form.trackId
-                        ? "Select plan (optional)"
-                        : "Select a track first"
-                    }
-                  />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none">No plan</SelectItem>
-                  {trackPlans.map((p) => (
-                    <SelectItem key={p.id} value={p.id}>
-                      {p.name} — ₦{p.price.toLocaleString()}/mo
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <p className="text-xs text-muted-foreground">
-                The plan displayed as the recommendation. Only plans in the
-                selected track are shown.
-              </p>
+                <option value="none">No plan (label only)</option>
+                {trackPlans.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+              </select>
+              {!form.trackId && <div className="form-hint">Pick a track first.</div>}
             </div>
           </div>
-
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setDialogOpen(false)}>
-              Cancel
-            </Button>
-            <Button onClick={handleSave} disabled={saving}>
-              {saving ? (
-                <Loader text="Saving..." />
-              ) : editingId ? (
-                "Save Changes"
-              ) : (
-                "Create Threshold"
-              )}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* ── Delete Confirmation ── */}
-      <AlertDialog
-        open={!!deleteTarget}
-        onOpenChange={(o) => !o && setDeleteTarget(null)}
-      >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete Threshold?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {deleteTarget && (
-                <>
-                  This will permanently remove the{" "}
-                  <strong>
-                    {deleteTarget.minScore}%–{deleteTarget.maxScore}%
-                  </strong>{" "}
-                  threshold (&ldquo;{deleteTarget.label}&rdquo;) for{" "}
-                  <strong>{deleteTarget.track.title}</strong>. Users scoring in
-                  this range will no longer receive a recommendation for that
-                  track.
-                </>
-              )}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive hover:bg-destructive/90"
-              onClick={handleDelete}
-              disabled={deleting}
-            >
-              {deleting ? "Deleting..." : "Delete"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-    </div>
+          <div className="modal-foot">
+            <button className="btn btn-ghost" type="button" onClick={() => setDialogOpen(false)}>Cancel</button>
+            <button className="btn btn-primary" type="button" onClick={handleSave} disabled={saving}>
+              {saving ? "Saving…" : editingId ? "Save changes" : "Create threshold"}
+            </button>
+          </div>
+        </div>
+      </div>
+    </>
   );
 }

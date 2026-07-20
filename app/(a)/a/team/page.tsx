@@ -1,80 +1,15 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { useAdminPositionGuard } from "@/hooks/use-admin-position-guard";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import * as RPNInput from "react-phone-number-input";
-import { Mail, Phone, Building2, UserCheck, Plus } from "lucide-react";
-import {
-  IconCheck,
-  IconDots,
-  IconEdit,
-  IconEye,
-  IconEyeClosed,
-  IconTrash,
-  IconX,
-} from "@tabler/icons-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Progress } from "@/components/ui/progress";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { useAuth } from "@/store/useAuth";
-import {
-  CountrySelect,
-  FlagComponent,
-  PhoneInput,
-} from "@/components/PhoneNumberInput";
-import { PageHeader } from "@/components/PageHeader";
-import { Loader } from "@/components/Loader";
+import { IconCheck, IconEye, IconEyeOff, IconX } from "@tabler/icons-react";
 import { toast } from "sonner";
 import api from "@/lib/api";
-import { cn } from "@/lib/utils";
-import { DEFAULT_PROFILE_IMAGE } from "@/constants";
-import Image from "next/image";
-
-// ─── Types ────────────────────────────────────────────────────────────────────
+import { Loader } from "@/components/Loader";
+import { useAuth } from "@/store/useAuth";
+import { useAdminPositionGuard } from "@/hooks/use-admin-position-guard";
 
 interface AdminMember {
   id: string;
@@ -87,8 +22,6 @@ interface AdminMember {
   image: string | null;
   managedCompanies: { id: string; name: string }[];
 }
-
-// ─── Schema ───────────────────────────────────────────────────────────────────
 
 const schema = z
   .object({
@@ -110,17 +43,19 @@ const schema = z
     message: "Passwords do not match",
     path: ["confirmPassword"],
   });
-
 type FormValues = z.infer<typeof schema>;
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-
-const POSITION_STYLES: Record<string, string> = {
-  SUPER_ADMIN: "bg-red-100 text-red-700",
-  ADMIN: "bg-blue-100 text-blue-700",
-  MODERATOR: "bg-violet-100 text-violet-700",
+const POSITIONS = ["SUPER_ADMIN", "ADMIN", "MODERATOR"] as const;
+const POSITION_TAG: Record<string, string> = {
+  SUPER_ADMIN: "tag-danger",
+  ADMIN: "tag-info",
+  MODERATOR: "tag-neutral",
 };
-
+const POSITION_LABEL: Record<string, string> = {
+  SUPER_ADMIN: "Super Admin",
+  ADMIN: "Admin",
+  MODERATOR: "Moderator",
+};
 const PASSWORD_REQUIREMENTS = [
   { regex: /.{8,}/, text: "At least 8 characters" },
   { regex: /[0-9]/, text: "At least 1 number" },
@@ -129,600 +64,354 @@ const PASSWORD_REQUIREMENTS = [
   { regex: /[!@#$%^&*(),.?":{}|<>]/, text: "At least 1 special character" },
 ];
 
-const getStrengthText = (score: number) => {
-  if (score === 0) return "Enter a password";
-  if (score <= 2) return "Weak password";
-  if (score === 3) return "Medium password";
-  return "Strong password";
-};
-
-// ─── Page ─────────────────────────────────────────────────────────────────────
-
-const TeamPage = () => {
+export default function TeamPage() {
   useAdminPositionGuard(["SUPER_ADMIN"]);
   const { user: authUser } = useAuth();
 
   const [admins, setAdmins] = useState<AdminMember[]>([]);
   const [loading, setLoading] = useState(true);
-
-  // Create dialog
   const [showDialog, setShowDialog] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
-
-  // Edit role dialog
   const [editTarget, setEditTarget] = useState<AdminMember | null>(null);
-  const [editPosition, setEditPosition] = useState<string>("");
+  const [editPosition, setEditPosition] = useState("");
   const [editSubmitting, setEditSubmitting] = useState(false);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  // Delete confirmation
-  const [deleteTarget, setDeleteTarget] = useState<AdminMember | null>(null);
-  const [deleteSubmitting, setDeleteSubmitting] = useState(false);
-
-  const form = useForm<FormValues>({
+  const {
+    register, handleSubmit, reset, watch, formState: { errors },
+  } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
-      firstName: "",
-      lastName: "",
-      email: "",
-      phoneNumber: "",
-      position: "ADMIN",
-      password: "",
-      confirmPassword: "",
+      firstName: "", lastName: "", email: "", phoneNumber: "",
+      position: "ADMIN", password: "", confirmPassword: "",
     },
   });
 
-  const password = form.watch("password");
-  const strength = PASSWORD_REQUIREMENTS.map((r) => ({
-    met: r.regex.test(password),
-    text: r.text,
-  }));
-  const strengthScore = useMemo(
-    () => strength.filter((r) => r.met).length,
-    [strength]
-  );
+  const password = watch("password") ?? "";
+  const strength = PASSWORD_REQUIREMENTS.map((r) => ({ met: r.regex.test(password), text: r.text }));
+  const strengthScore = useMemo(() => strength.filter((r) => r.met).length, [strength]);
+  const strengthText =
+    strengthScore === 0 ? "Enter a password"
+      : strengthScore <= 2 ? "Weak password"
+      : strengthScore === 3 ? "Medium password"
+      : "Strong password";
 
   const fetchTeam = () => {
-    api
-      .get("/admin/team")
+    api.get("/admin/team")
       .then((res) => setAdmins(res.data.admins))
       .catch(() => {})
       .finally(() => setLoading(false));
   };
-
-  useEffect(() => {
-    fetchTeam();
-  }, []);
+  useEffect(() => { fetchTeam(); }, []);
 
   const openDialog = () => {
-    form.reset();
+    reset();
     setShowPassword(false);
     setShowConfirm(false);
     setShowDialog(true);
   };
 
-  const openEditRole = (admin: AdminMember) => {
-    setEditTarget(admin);
-    setEditPosition(admin.position);
+  const onCreate = (values: FormValues) => {
+    setSubmitting(true);
+    (async () => {
+      try {
+        await api.post("/admin/create", {
+          firstName: values.firstName,
+          lastName: values.lastName,
+          email: values.email,
+          phoneNumber: values.phoneNumber,
+          position: values.position,
+          password: values.password,
+        });
+        toast.success("Admin created");
+        setShowDialog(false);
+        reset();
+        fetchTeam();
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      } catch (e: any) {
+        toast.error(e?.response?.data?.message ?? "Failed to create admin");
+      } finally {
+        setSubmitting(false);
+      }
+    })();
   };
 
-  const submitEditRole = async () => {
+  const saveRole = async () => {
     if (!editTarget) return;
     setEditSubmitting(true);
     try {
-      await api.patch(`/admin/team/${editTarget.id}/role`, {
-        position: editPosition,
-      });
-      toast.success(`Role updated to ${editPosition.replace(/_/g, " ")}`);
+      await api.patch(`/admin/team/${editTarget.id}/role`, { position: editPosition });
+      toast.success("Role updated");
       setEditTarget(null);
       fetchTeam();
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message ?? "Failed to update role");
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } catch (e: any) {
+      toast.error(e?.response?.data?.message ?? "Failed to update role");
     } finally {
       setEditSubmitting(false);
     }
   };
 
-  const openDelete = (admin: AdminMember) => setDeleteTarget(admin);
-
-  const submitDelete = async () => {
-    if (!deleteTarget) return;
-    setDeleteSubmitting(true);
+  const handleDelete = async (m: AdminMember) => {
+    if (!confirm(`Remove ${m.firstName} ${m.lastName} from the admin team? This cannot be undone.`)) return;
+    setDeletingId(m.id);
     try {
-      await api.delete(`/admin/team/${deleteTarget.id}`);
-      toast.success(`${deleteTarget.firstName} ${deleteTarget.lastName} removed from the team`);
-      setDeleteTarget(null);
+      await api.delete(`/admin/team/${m.id}`);
+      toast.success("Admin removed");
       fetchTeam();
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message ?? "Failed to remove team member");
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } catch (e: any) {
+      toast.error(e?.response?.data?.message ?? "Failed to remove admin");
     } finally {
-      setDeleteSubmitting(false);
+      setDeletingId(null);
     }
   };
 
-  const onSubmit = async (values: FormValues) => {
-    setSubmitting(true);
-    try {
-      await api.post("/admin/create", {
-        firstName: values.firstName,
-        lastName: values.lastName,
-        email: values.email,
-        password: values.password,
-        position: values.position,
-        phoneNumber: values.phoneNumber || undefined,
-      });
-      toast.success(`${values.firstName} ${values.lastName} added to the team`);
-      setShowDialog(false);
-      fetchTeam();
-    } catch (err: any) {
-      toast.error(
-        err?.response?.data?.message ?? "Failed to create team member"
-      );
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center h-64">
-        <Loader text="Loading team..." />
-      </div>
-    );
-  }
+  const byPosition = (p: string) => admins.filter((a) => a.position === p).length;
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between gap-4">
-        <PageHeader
-          title="Admin Team"
-          description="All admin members and their assigned companies"
-        />
-        <Button onClick={openDialog} className="shrink-0">
-          <Plus className="size-4" />
-          Add Member
-        </Button>
+    <>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Team</h1>
+          <p className="page-sub">Admin accounts and their access levels</p>
+        </div>
+        <button className="btn btn-primary" type="button" onClick={openDialog}>
+          <svg viewBox="0 0 20 20" fill="none"><path d="M10 4v12M4 10h12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+          Add admin
+        </button>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-        {admins.map((admin) => (
-          <Card key={admin.id} className="overflow-hidden">
-            <div
-              className={cn(
-                "h-1",
-                admin.position === "SUPER_ADMIN"
-                  ? "bg-red-500"
-                  : admin.position === "ADMIN"
-                    ? "bg-blue-500"
-                    : "bg-violet-500"
-              )}
-            />
-            <CardContent className="pt-5 space-y-4">
-              <div className="flex items-center gap-3">
-                <div className="relative size-12 shrink-0">
-                  <Image
-                    src={admin.image ?? DEFAULT_PROFILE_IMAGE}
-                    alt={`${admin.firstName} ${admin.lastName}`}
-                    fill
-                    className="rounded-full object-cover"
-                  />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="font-bold text-sm leading-tight truncate">
-                    {admin.firstName} {admin.lastName}
-                  </p>
-                  <Badge
-                    className={cn(
-                      POSITION_STYLES[admin.position] ??
-                        "bg-slate-100 text-slate-600",
-                      "border-none text-[10px] font-bold mt-0.5"
-                    )}
-                  >
-                    {admin.position.replace(/_/g, " ")}
-                  </Badge>
-                </div>
+      <div className="metrics four">
+        <div className="metric">
+          <div className="metric-head"><span className="metric-label">Team Members</span></div>
+          <div className="metric-value">{admins.length}</div>
+          <div className="metric-foot">Total admin accounts</div>
+        </div>
+        <div className="metric">
+          <div className="metric-head"><span className="metric-label">Super Admins</span></div>
+          <div className="metric-value" style={{ color: "var(--signal)" }}>{byPosition("SUPER_ADMIN")}</div>
+          <div className="metric-foot">Full access</div>
+        </div>
+        <div className="metric">
+          <div className="metric-head"><span className="metric-label">Admins</span></div>
+          <div className="metric-value">{byPosition("ADMIN")}</div>
+          <div className="metric-foot">Standard access</div>
+        </div>
+        <div className="metric">
+          <div className="metric-head"><span className="metric-label">Moderators</span></div>
+          <div className="metric-value">{byPosition("MODERATOR")}</div>
+          <div className="metric-foot">Limited access</div>
+        </div>
+      </div>
 
-                {/* Action menu — hidden on own card */}
-                {admin.userId !== authUser?.id && (
-                  <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                      <button className="p-1.5 rounded-md hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 transition-colors shrink-0">
-                        <IconDots className="size-4" />
-                      </button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="w-44">
-                      <DropdownMenuItem onClick={() => openEditRole(admin)}>
-                        <IconEdit className="size-4 mr-2" />
-                        Edit Role
-                      </DropdownMenuItem>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem
-                        onClick={() => openDelete(admin)}
-                        className="text-red-600 focus:text-red-600"
-                      >
-                        <IconTrash className="size-4 mr-2" />
-                        Remove Member
-                      </DropdownMenuItem>
-                    </DropdownMenuContent>
-                  </DropdownMenu>
-                )}
-              </div>
-
-              <div className="space-y-1.5">
-                <a
-                  href={`mailto:${admin.email}`}
-                  className="text-xs text-slate-500 hover:text-primary flex items-center gap-1.5"
-                >
-                  <Mail className="size-3 shrink-0" />
-                  <span className="truncate">{admin.email}</span>
-                </a>
-                {admin.phoneNumber && (
-                  <a
-                    href={`tel:${admin.phoneNumber}`}
-                    className="text-xs text-slate-500 hover:text-primary flex items-center gap-1.5"
-                  >
-                    <Phone className="size-3 shrink-0" />
-                    {admin.phoneNumber}
-                  </a>
-                )}
-              </div>
-
-              <div>
-                <p className="text-[10px] uppercase tracking-wide text-slate-400 font-semibold mb-1.5 flex items-center gap-1">
-                  <UserCheck className="size-3" />
-                  IT Manager for
-                </p>
-                {admin.managedCompanies.length === 0 ? (
-                  <p className="text-xs text-slate-300">No companies assigned</p>
-                ) : (
-                  <div className="flex flex-wrap gap-1.5">
-                    {admin.managedCompanies.map((c) => (
-                      <span
-                        key={c.id}
-                        className="inline-flex items-center gap-1 text-[10px] bg-slate-100 text-slate-600 px-2 py-0.5 rounded-full"
-                      >
-                        <Building2 className="size-2.5" />
-                        {c.name}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-
-        {admins.length === 0 && (
-          <div className="col-span-full text-center py-16 text-slate-400 text-sm">
-            No admin team members found.
+      <div className="table-wrap" style={{ marginTop: 24 }}>
+        <div className="table-toolbar">
+          <div>
+            <div style={{ fontSize: 15, fontWeight: 600 }}>Admin team</div>
+            <div style={{ fontSize: 12.5, color: "var(--text-2)", marginTop: 2 }}>
+              Only Super Admins can add or change roles
+            </div>
           </div>
+        </div>
+
+        {loading ? (
+          <div style={{ display: "flex", justifyContent: "center", padding: "48px 0" }}>
+            <Loader text="Loading team..." />
+          </div>
+        ) : admins.length === 0 ? (
+          <div className="empty"><div className="empty-title">No admin accounts yet.</div></div>
+        ) : (
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th><th>Email</th><th>Role</th><th>Manages</th>
+                <th style={{ textAlign: "right" }}>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {admins.map((m) => {
+                const isSelf = m.userId === authUser?.id;
+                return (
+                  <tr key={m.id}>
+                    <td>
+                      <div className="td-primary">
+                        {m.firstName} {m.lastName}{isSelf && <span className="tag tag-neutral" style={{ marginLeft: 6 }}>You</span>}
+                      </div>
+                      <div className="td-sub td-mono">{m.phoneNumber ?? "—"}</div>
+                    </td>
+                    <td className="td-mono">{m.email}</td>
+                    <td><span className={`tag ${POSITION_TAG[m.position] ?? "tag-neutral"}`}>{POSITION_LABEL[m.position] ?? m.position}</span></td>
+                    <td>
+                      {m.managedCompanies?.length
+                        ? `${m.managedCompanies.length} compan${m.managedCompanies.length === 1 ? "y" : "ies"}`
+                        : "—"}
+                    </td>
+                    <td className="td-actions">
+                      <button
+                        className="btn btn-ghost btn-sm"
+                        type="button"
+                        onClick={() => { setEditTarget(m); setEditPosition(m.position); }}
+                      >
+                        Change role
+                      </button>
+                      {!isSelf && (
+                        <button
+                          className="btn btn-ghost btn-sm"
+                          type="button"
+                          style={{ color: "var(--signal)" }}
+                          disabled={deletingId === m.id}
+                          onClick={() => handleDelete(m)}
+                        >
+                          {deletingId === m.id ? "…" : "Remove"}
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         )}
       </div>
 
-      {/* ── Edit Role Dialog ──────────────────────────────────────────────── */}
-      <Dialog open={!!editTarget} onOpenChange={(o) => !o && setEditTarget(null)}>
-        <DialogContent className="max-w-sm">
-          <DialogHeader>
-            <DialogTitle>Edit Role</DialogTitle>
-          </DialogHeader>
-          {editTarget && (
-            <div className="space-y-4 py-2">
-              <p className="text-sm text-muted-foreground">
-                Changing role for{" "}
-                <span className="font-semibold text-foreground">
-                  {editTarget.firstName} {editTarget.lastName}
-                </span>
-              </p>
-              <Select value={editPosition} onValueChange={setEditPosition}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="ADMIN">Admin</SelectItem>
-                  <SelectItem value="MODERATOR">Moderator</SelectItem>
-                  <SelectItem value="SUPER_ADMIN">Super Admin</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-          )}
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setEditTarget(null)}>
-              Cancel
-            </Button>
-            <Button
-              onClick={submitEditRole}
-              disabled={
-                editSubmitting || editPosition === editTarget?.position
-              }
-            >
-              {editSubmitting ? "Saving..." : "Save Role"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* ── Delete Confirmation ───────────────────────────────────────────── */}
-      <AlertDialog
-        open={!!deleteTarget}
-        onOpenChange={(o) => !o && setDeleteTarget(null)}
+      {/* Create admin modal */}
+      <div
+        className={`modal-backdrop${showDialog ? " open" : ""}`}
+        onClick={(e) => { if (e.target === e.currentTarget && !submitting) setShowDialog(false); }}
       >
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Remove team member?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This will deactivate{" "}
-              <span className="font-semibold text-foreground">
-                {deleteTarget?.firstName} {deleteTarget?.lastName}
-              </span>
-              's account. They will lose access to the admin panel immediately.
-              This action can be reversed by contacting support.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={submitDelete}
-              disabled={deleteSubmitting}
-              className="bg-red-600 hover:bg-red-700 focus:ring-red-600"
-            >
-              {deleteSubmitting ? "Removing..." : "Yes, Remove"}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
-
-      {/* ── Add Team Member Dialog ─────────────────────────────────────────── */}
-      <Dialog open={showDialog} onOpenChange={setShowDialog}>
-        <DialogContent className="max-w-md max-h-[85vh] flex flex-col">
-          <DialogHeader className="shrink-0">
-            <DialogTitle>Add Team Member</DialogTitle>
-          </DialogHeader>
-
-          <Form {...form}>
-            <form
-              onSubmit={form.handleSubmit(onSubmit)}
-              className="flex flex-col flex-1 min-h-0"
-            >
-              <div className="overflow-y-auto flex-1 space-y-4 pr-1">
-                {/* Name row */}
-                <div className="grid grid-cols-2 gap-3">
-                  <FormField
-                    control={form.control}
-                    name="firstName"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>First Name</FormLabel>
-                        <FormControl>
-                          <Input placeholder="John" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
-                  <FormField
-                    control={form.control}
-                    name="lastName"
-                    render={({ field }) => (
-                      <FormItem>
-                        <FormLabel>Last Name</FormLabel>
-                        <FormControl>
-                          <Input placeholder="Doe" {...field} />
-                        </FormControl>
-                        <FormMessage />
-                      </FormItem>
-                    )}
-                  />
+        <div className="modal" role="dialog" aria-modal="true">
+          <div className="modal-header">
+            <div className="modal-title">Add an admin</div>
+            <button className="icon-btn modal-close" type="button" onClick={() => setShowDialog(false)} aria-label="Close">
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+            </button>
+          </div>
+          <form onSubmit={handleSubmit(onCreate)}>
+            <div className="modal-body">
+              <div className="form-row-2">
+                <div className="form-group">
+                  <label className="form-label">First name <span className="req">*</span></label>
+                  <input className="form-input" {...register("firstName")} placeholder="Ada" />
+                  {errors.firstName && <p className="form-error">{errors.firstName.message}</p>}
                 </div>
-
-                {/* Email */}
-                <FormField
-                  control={form.control}
-                  name="email"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Email Address</FormLabel>
-                      <FormControl>
-                        <Input
-                          type="email"
-                          placeholder="john@company.com"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                {/* Phone */}
-                <FormField
-                  control={form.control}
-                  name="phoneNumber"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>
-                        Phone{" "}
-                        <span className="text-muted-foreground font-normal">
-                          (optional)
-                        </span>
-                      </FormLabel>
-                      <FormControl>
-                        <RPNInput.default
-                          className="flex rounded-md shadow-xs"
-                          international
-                          flagComponent={FlagComponent}
-                          countrySelectComponent={CountrySelect}
-                          inputComponent={PhoneInput}
-                          placeholder="+234 800 000 0000"
-                          value={field.value}
-                          onChange={(value) => field.onChange(value ?? "")}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                {/* Role */}
-                <FormField
-                  control={form.control}
-                  name="position"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Role</FormLabel>
-                      <Select
-                        value={field.value}
-                        onValueChange={field.onChange}
-                      >
-                        <FormControl>
-                          <SelectTrigger>
-                            <SelectValue />
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent>
-                          <SelectItem value="ADMIN">Admin</SelectItem>
-                          <SelectItem value="MODERATOR">Moderator</SelectItem>
-                          <SelectItem value="SUPER_ADMIN">
-                            Super Admin
-                          </SelectItem>
-                        </SelectContent>
-                      </Select>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-
-                {/* Password */}
-                <FormField
-                  control={form.control}
-                  name="password"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Password</FormLabel>
-                      <FormControl>
-                        <div className="relative">
-                          <Input
-                            type={showPassword ? "text" : "password"}
-                            placeholder="Password"
-                            className="pe-9"
-                            {...field}
-                          />
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            className="absolute top-1/2 -translate-y-1/2 inset-e-1 text-muted-foreground/80"
-                            onClick={() => setShowPassword((p) => !p)}
-                            tabIndex={-1}
-                          >
-                            {showPassword ? (
-                              <IconEyeClosed className="size-4" />
-                            ) : (
-                              <IconEye className="size-4" />
-                            )}
-                          </Button>
-                        </div>
-                      </FormControl>
-                      <FormMessage />
-
-                      {/* Strength meter */}
-                      {password.length > 0 && (
-                        <div className="mt-2 space-y-2">
-                          <Progress
-                            value={(strengthScore / 5) * 100}
-                            className="h-1"
-                          />
-                          <p className="text-sm font-medium">
-                            {getStrengthText(strengthScore)}. Must contain:
-                          </p>
-                          <ul className="space-y-1" aria-label="Password requirements">
-                            {strength.map((req, i) => (
-                              <li key={i} className="flex items-center gap-2">
-                                {req.met ? (
-                                  <IconCheck
-                                    size={14}
-                                    className="text-emerald-500 shrink-0"
-                                  />
-                                ) : (
-                                  <IconX
-                                    size={14}
-                                    className="text-muted-foreground/80 shrink-0"
-                                  />
-                                )}
-                                <span
-                                  className={cn(
-                                    "text-xs",
-                                    req.met
-                                      ? "text-emerald-600"
-                                      : "text-muted-foreground"
-                                  )}
-                                >
-                                  {req.text}
-                                </span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-                    </FormItem>
-                  )}
-                />
-
-                {/* Confirm password */}
-                <FormField
-                  control={form.control}
-                  name="confirmPassword"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Confirm Password</FormLabel>
-                      <FormControl>
-                        <div className="relative">
-                          <Input
-                            type={showConfirm ? "text" : "password"}
-                            placeholder="Repeat password"
-                            className="pe-9"
-                            {...field}
-                          />
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            className="absolute top-1/2 -translate-y-1/2 inset-e-1 text-muted-foreground/80"
-                            onClick={() => setShowConfirm((p) => !p)}
-                            tabIndex={-1}
-                          >
-                            {showConfirm ? (
-                              <IconEyeClosed className="size-4" />
-                            ) : (
-                              <IconEye className="size-4" />
-                            )}
-                          </Button>
-                        </div>
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
+                <div className="form-group">
+                  <label className="form-label">Last name <span className="req">*</span></label>
+                  <input className="form-input" {...register("lastName")} placeholder="Obi" />
+                  {errors.lastName && <p className="form-error">{errors.lastName.message}</p>}
+                </div>
               </div>
+              <div className="form-group">
+                <label className="form-label">Email <span className="req">*</span></label>
+                <input className="form-input" type="email" {...register("email")} placeholder="admin@zionstand.com" />
+                {errors.email && <p className="form-error">{errors.email.message}</p>}
+              </div>
+              <div className="form-row-2">
+                <div className="form-group">
+                  <label className="form-label">Phone</label>
+                  <input className="form-input" {...register("phoneNumber")} placeholder="+234 800 000 0000" />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">Role</label>
+                  <select className="form-select" {...register("position")}>
+                    {POSITIONS.map((p) => (
+                      <option key={p} value={p}>{POSITION_LABEL[p]}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div className="form-group">
+                <label className="form-label">Password <span className="req">*</span></label>
+                <div className="input-wrap">
+                  <input
+                    className="form-input"
+                    type={showPassword ? "text" : "password"}
+                    {...register("password")}
+                    placeholder="Set a strong password"
+                  />
+                  <button type="button" className="input-toggle" onClick={() => setShowPassword((v) => !v)} aria-label="Toggle password visibility">
+                    {showPassword ? <IconEyeOff className="size-4" /> : <IconEye className="size-4" />}
+                  </button>
+                </div>
+                {errors.password && <p className="form-error">{errors.password.message}</p>}
+                {password.length > 0 && (
+                  <div className="pw-strength">
+                    <div className="pw-bar">
+                      <div className="pw-bar-fill" style={{ width: `${(strengthScore / 5) * 100}%` }} />
+                    </div>
+                    <div className="pw-label">{strengthText}. Must contain:</div>
+                    <ul className="pw-reqs">
+                      {strength.map((r, i) => (
+                        <li key={i} className={r.met ? "met" : undefined}>
+                          {r.met ? <IconCheck size={14} /> : <IconX size={14} />}
+                          {r.text}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+              <div className="form-group">
+                <label className="form-label">Confirm password <span className="req">*</span></label>
+                <div className="input-wrap">
+                  <input
+                    className="form-input"
+                    type={showConfirm ? "text" : "password"}
+                    {...register("confirmPassword")}
+                    placeholder="Re-enter the password"
+                  />
+                  <button type="button" className="input-toggle" onClick={() => setShowConfirm((v) => !v)} aria-label="Toggle password visibility">
+                    {showConfirm ? <IconEyeOff className="size-4" /> : <IconEye className="size-4" />}
+                  </button>
+                </div>
+                {errors.confirmPassword && <p className="form-error">{errors.confirmPassword.message}</p>}
+              </div>
+            </div>
+            <div className="modal-foot">
+              <button className="btn btn-ghost" type="button" onClick={() => setShowDialog(false)}>Cancel</button>
+              <button className="btn btn-primary" type="submit" disabled={submitting}>
+                {submitting ? "Creating…" : "Create admin"}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
 
-              <DialogFooter className="shrink-0 pt-4 border-t mt-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => setShowDialog(false)}
-                >
-                  Cancel
-                </Button>
-                <Button type="submit" disabled={submitting}>
-                  {submitting ? "Creating..." : "Create Member"}
-                </Button>
-              </DialogFooter>
-            </form>
-          </Form>
-        </DialogContent>
-      </Dialog>
-    </div>
+      {/* Change role modal */}
+      <div
+        className={`modal-backdrop${editTarget ? " open" : ""}`}
+        onClick={(e) => { if (e.target === e.currentTarget && !editSubmitting) setEditTarget(null); }}
+      >
+        <div className="modal" role="dialog" aria-modal="true">
+          <div className="modal-header">
+            <div className="modal-title">Change role</div>
+            <button className="icon-btn modal-close" type="button" onClick={() => setEditTarget(null)} aria-label="Close">
+              <svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M5 5l10 10M15 5L5 15" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
+            </button>
+          </div>
+          <div className="modal-body">
+            <div className="form-group">
+              <label className="form-label">
+                Role for {editTarget?.firstName} {editTarget?.lastName}
+              </label>
+              <select className="form-select" value={editPosition} onChange={(e) => setEditPosition(e.target.value)}>
+                {POSITIONS.map((p) => (
+                  <option key={p} value={p}>{POSITION_LABEL[p]}</option>
+                ))}
+              </select>
+            </div>
+            <div className="form-hint">Super Admins can manage the team and all settings.</div>
+          </div>
+          <div className="modal-foot">
+            <button className="btn btn-ghost" type="button" onClick={() => setEditTarget(null)}>Cancel</button>
+            <button className="btn btn-primary" type="button" onClick={saveRole} disabled={editSubmitting}>
+              {editSubmitting ? "Saving…" : "Save role"}
+            </button>
+          </div>
+        </div>
+      </div>
+    </>
   );
-};
-
-export default TeamPage;
+}
