@@ -1,5 +1,6 @@
 "use client";
 
+import "@/styles/tiptap.css";
 import React from "react";
 import "../staxis-app.css";
 import "./admin.css";

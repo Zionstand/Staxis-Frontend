@@ -1,5 +1,10 @@
+import type { Metadata } from "next";
 import React from "react";
 import { NewPasswordForm } from "../_components/NewPasswordForm";
+
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 import { FullLogo } from "../_components/Logo";
 
 type SearchParams = Promise<{

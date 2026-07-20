@@ -59,6 +59,11 @@ export const userNavLinks: NavLinkProps[] = [
     icon: IconHeadset,
   },
   {
+    label: "On-Demand",
+    slug: "/services",
+    icon: IconBriefcase,
+  },
+  {
     label: "IT Manager",
     slug: "/it-manager",
     icon: IconUser,
@@ -87,6 +92,22 @@ export const adminNavLinks: NavLinkProps[] = [
     label: "Tickets",
     slug: "/a/tickets",
     icon: IconTicket,
+    // All admin positions
+  },
+  {
+    label: "Service Catalogue",
+    slug: "/a/services",
+    icon: IconShoppingBag,
+  },
+  {
+    label: "Orders",
+    slug: "/a/orders",
+    icon: IconClipboardCheck,
+  },
+  {
+    label: "Quotes",
+    slug: "/a/requests",
+    icon: IconBriefcase,
     // All admin positions
   },
   {

@@ -1,34 +1,41 @@
-"use client";
-
-import { useEffect, useState } from "react";
-import { AISection } from "@/app/(root)/(home)/_components/AISection";
-import { AwarenessSection } from "@/app/(root)/(home)/_components/AwarenessSection";
-import { BuildAndProtect } from "@/app/(root)/(home)/_components/BuildAndProtect";
-import { Commitments } from "@/app/(root)/(home)/_components/Commitments";
-import { FAQSection } from "@/app/(root)/(home)/_components/FAQSection";
-import { FinalCTA } from "@/app/(root)/(home)/_components/FinalCTA";
-import { BlogPreview } from "@/app/(root)/(home)/_components/BlogPreview";
-import { Testimonials } from "@/app/(root)/(home)/_components/Testimonials";
-import { Hero } from "@/app/(root)/(home)/_components/Hero";
-import { OnboardingSteps } from "@/app/(root)/(home)/_components/OnboardingSteps";
-import { SolutionGrid } from "@/app/(root)/(home)/_components/SolutionGrid";
-import { ComparisonTables } from "@/app/(root)/(home)/_components/ComparisonTables";
 import dynamic from "next/dynamic";
-import api from "@/lib/api";
-
-const MultiTrackPricing = dynamic(
-  () =>
-    import("@/app/(root)/(home)/_components/MultiTrackPricing").then(
-      (m) => m.MultiTrackPricing,
-    ),
-  { ssr: false },
+import { publicFetch } from "@/lib/api";
+import { Hero } from "@/app/(root)/(home)/_components/Hero";
+import { AwarenessSection } from "@/app/(root)/(home)/_components/AwarenessSection";
+import { SolutionGrid } from "@/app/(root)/(home)/_components/SolutionGrid";
+import { MultiTrackPricingClient } from "@/app/(root)/(home)/_components/MultiTrackPricingClient";
+const ComparisonTables = dynamic(() =>
+  import("@/app/(root)/(home)/_components/ComparisonTables").then(
+    (m) => m.ComparisonTables,
+  ),
 );
-const CustomPlanBuilder = dynamic(
-  () =>
-    import("@/app/(root)/(home)/_components/CustomPlanBuilder").then(
-      (m) => m.CustomPlanBuilder,
-    ),
-  { ssr: false },
+const Commitments = dynamic(() =>
+  import("@/app/(root)/(home)/_components/Commitments").then(
+    (m) => m.Commitments,
+  ),
+);
+const OnboardingSteps = dynamic(() =>
+  import("@/app/(root)/(home)/_components/OnboardingSteps").then(
+    (m) => m.OnboardingSteps,
+  ),
+);
+const FAQSection = dynamic(() =>
+  import("@/app/(root)/(home)/_components/FAQSection").then(
+    (m) => m.FAQSection,
+  ),
+);
+const BlogPreview = dynamic(() =>
+  import("@/app/(root)/(home)/_components/BlogPreview").then(
+    (m) => m.BlogPreview,
+  ),
+);
+const Testimonials = dynamic(() =>
+  import("@/app/(root)/(home)/_components/Testimonials").then(
+    (m) => m.Testimonials,
+  ),
+);
+const FinalCTA = dynamic(() =>
+  import("@/app/(root)/(home)/_components/FinalCTA").then((m) => m.FinalCTA),
 );
 
 export interface ApiPlan {
@@ -56,26 +63,19 @@ export interface ApiTrack {
   plans: ApiPlan[];
 }
 
-export function HomeContent() {
-  const [tracks, setTracks] = useState<ApiTrack[]>([]);
-
-  useEffect(() => {
-    api
-      .get("/plans")
-      .then((res) => setTracks(res.data))
-      .catch(() => {});
-  }, []);
+export async function HomeContent() {
+  let tracks: ApiTrack[] = [];
+  try {
+    tracks = await publicFetch<ApiTrack[]>("/plans");
+  } catch {}
 
   return (
     <div>
       <Hero />
       <AwarenessSection />
       <SolutionGrid tracks={tracks} />
-      {/* <AISection /> */}
-      <MultiTrackPricing tracks={tracks} />
+      <MultiTrackPricingClient tracks={tracks} />
       <ComparisonTables />
-      {/* <CustomPlanBuilder tracks={tracks} /> */}
-      {/* <BuildAndProtect /> */}
       <Commitments />
       <OnboardingSteps />
       <FAQSection />

@@ -34,22 +34,22 @@ const problems = [
     // statDesc: "of hacked sites had no maintenance plan",
     icon: <Settings2 className="text-primary h-6 w-6" />,
   },
-  {
-    title: "The Hiring Problem",
-    description:
-      "A mid-level IT Manager in Lagos costs ₦400k – ₦700k/month before benefits. A Data Analyst costs ₦200k – ₦400k. That is ₦600k – ₦1.1M monthly without tooling, management overhead, or coverage gaps.",
-    // stat: "60%",
-    // statDesc: "of hacked sites had no maintenance plan",
-    icon: <Settings2 className="text-primary h-6 w-6" />,
-  },
-  {
-    title: "STAXIS Changes the Equation",
-    description:
-      "Starting at ₦55,000/month, STAXIS delivers the full capability of an IT operations and data intelligence function with ZDT's team, tooling, and SLA framework behind every commitment.",
-    // stat: "60%",
-    // statDesc: "of hacked sites had no maintenance plan",
-    icon: <Settings2 className="text-primary h-6 w-6" />,
-  },
+  // {
+  //   title: "The Hiring Problem",
+  //   description:
+  //     "A mid-level IT Manager in Lagos costs ₦400k – ₦700k/month before benefits. A Data Analyst costs ₦200k – ₦400k. That is ₦600k – ₦1.1M monthly without tooling, management overhead, or coverage gaps.",
+  //   // stat: "60%",
+  //   // statDesc: "of hacked sites had no maintenance plan",
+  //   icon: <Settings2 className="text-primary h-6 w-6" />,
+  // },
+  // {
+  //   title: "STAXIS Changes the Equation",
+  //   description:
+  //     "Starting at ₦55,000/month, STAXIS delivers the full capability of an IT operations and data intelligence function with ZDT's team, tooling, and SLA framework behind every commitment.",
+  //   // stat: "60%",
+  //   // statDesc: "of hacked sites had no maintenance plan",
+  //   icon: <Settings2 className="text-primary h-6 w-6" />,
+  // },
 ];
 
 export const AwarenessSection = () => {

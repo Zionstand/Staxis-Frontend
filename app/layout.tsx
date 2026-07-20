@@ -1,62 +1,98 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Outfit } from "next/font/google";
 import "./globals.css";
-import Head from "next/head";
-import Script from "next/script";
 import { Toaster } from "sonner";
 import { ThemeProvider } from "@/components/ThemeProvider";
+import { JotformAgent } from "@/components/JotformAgent";
 
 const outfits = Outfit({
   subsets: ["latin"],
-  weight: ["100", "200", "300", "400", "500", "600", "700", "800", "900"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
 });
+
+const BASE_URL = "https://staxis.zionstand.com";
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+};
 
 export const metadata: Metadata = {
   title: {
     default: "Staxis by ZDT | Zionstand Digital Technologies",
-    template: "%s | Zionstand Digital Technologies",
+    template: "%s | Staxis by ZDT",
   },
   description:
-    "In a world where digital transformation is no longer optional, we empower organizations to thrive in the digital age. At ZDT, we transform complex technological challenges into seamless solutions that drive meaningful business outcomes. Partner with us to unlock your organization's full potential in the digital landscape.",
+    "Staxis by Zionstand Digital Technologies is a managed digital-support platform for Nigerian businesses — website care, IT infrastructure support, and data intelligence.",
   keywords: [
+    "Staxis",
     "Zionstand Digital Technologies",
-    "simplify complexity",
     "ZDT",
-    "Cultural Integration",
-    "Technology Innovation",
-    "Tomiwa Adelae",
-    "Tomiwa",
-    "Adelae",
+    "managed IT support Nigeria",
+    "website care Nigeria",
+    "digital support Nigeria",
+    "IT infrastructure support",
+    "data intelligence Nigeria",
+    "managed digital services",
   ],
-  metadataBase: new URL("https://staxis.zionstand.com"), // Update to your actual domain
+  metadataBase: new URL(BASE_URL),
   authors: [{ name: "Zionstand Digital Technologies" }],
   openGraph: {
     type: "website",
     locale: "en_NG",
-    url: "https://staxis.zionstand.com",
-    siteName: "Zionstand Digital Technologies",
-    title: "Zionstand Staxis | Zionstand Digital Technologies",
+    url: BASE_URL,
+    siteName: "Staxis by Zionstand Digital Technologies",
+    title: "Staxis by ZDT | Managed Digital Support for Nigerian Businesses",
     description:
-      "In a world where digital transformation is no longer optional, we empower organizations to thrive in the digital age. At ZDT, we transform complex technological challenges into seamless solutions that drive meaningful business outcomes. Partner with us to unlock your organization's full potential in the digital landscape.",
+      "Staxis by Zionstand Digital Technologies is a managed digital-support platform for Nigerian businesses — website care, IT infrastructure support, and data intelligence.",
     images: [
       {
-        url: "/assets/images/og-image.png", // Recommended: Use a high-res image of an oil rig or the logo on a dark background
+        url: "/assets/images/og-image.png",
         width: 1200,
         height: 630,
-        alt: "Zionstand Digital Technologies - Aspiring to Greatness",
+        alt: "Staxis by Zionstand Digital Technologies",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Zionstand Digital Technologies | Energy & Innovation",
+    title: "Staxis by ZDT | Managed Digital Support for Nigerian Businesses",
     description:
-      "In a world where digital transformation is no longer optional, we empower organizations to thrive in the digital age. At ZDT, we transform complex technological challenges into seamless solutions that drive meaningful business outcomes. Partner with us to unlock your organization's full potential in the digital landscape.",
+      "Staxis by Zionstand Digital Technologies is a managed digital-support platform for Nigerian businesses — website care, IT infrastructure support, and data intelligence.",
     images: ["/assets/images/og-image.png"],
   },
   robots: {
     index: true,
     follow: true,
+  },
+};
+
+const organizationSchema = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  name: "Zionstand Digital Technologies",
+  alternateName: "ZDT",
+  url: BASE_URL,
+  logo: `${BASE_URL}/assets/images/logo.png`,
+  contactPoint: {
+    "@type": "ContactPoint",
+    email: "staxis@zionstand.com",
+    contactType: "customer service",
+    areaServed: "NG",
+    availableLanguage: "English",
+  },
+};
+
+const websiteSchema = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  name: "Staxis by Zionstand Digital Technologies",
+  url: BASE_URL,
+  potentialAction: {
+    "@type": "SearchAction",
+    target: `${BASE_URL}/blog?search={search_term_string}`,
+    "query-input": "required name=search_term_string",
   },
 };
 
@@ -66,14 +102,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <Head>
-        <meta property="og:image" content="/assets/images/og-image.png" />
-        <meta
-          name="viewport"
-          content="width=device-width, initial-scale=1.0, user-scalable=no"
-        />
-      </Head>
+    <html lang="en" suppressHydrationWarning>
       <body className={`${outfits.className} antialiased`}>
         <ThemeProvider
           attribute="class"
@@ -84,10 +113,17 @@ export default function RootLayout({
           {children}
           <Toaster position="bottom-center" />
         </ThemeProvider>
-        <Script
-          src="https://cdn.jotfor.ms/agent/embedjs/019aacf3345079379037295422ca8896025f/embed.js"
-          strategy="afterInteractive"
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(organizationSchema),
+          }}
         />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
+        />
+        <JotformAgent />
       </body>
     </html>
   );

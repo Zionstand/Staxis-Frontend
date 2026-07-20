@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import { TicketMarkdown } from "@/components/TicketMarkdown";
 import { toast } from "sonner";
 import { formatDate } from "@/lib/utils";
 import api from "@/lib/api";
@@ -165,7 +166,7 @@ export default function AdminTicketDetailPage() {
                 {formatDate(ticket.createdAt, true)}
               </span>
             </div>
-            <p style={{ fontSize: 13.5, lineHeight: 1.6, whiteSpace: "pre-wrap" }}>{ticket.description}</p>
+            <TicketMarkdown>{ticket.description}</TicketMarkdown>
           </div>
 
           {ticket.messages.map((msg) => {
@@ -190,7 +191,7 @@ export default function AdminTicketDetailPage() {
                     {formatDate(msg.createdAt, true)}
                   </span>
                 </div>
-                <p style={{ fontSize: 13.5, lineHeight: 1.6, whiteSpace: "pre-wrap" }}>{msg.body}</p>
+                <TicketMarkdown>{msg.body}</TicketMarkdown>
               </div>
             );
           })}

@@ -17,6 +17,8 @@ import { Faq } from "@/components/marketing/Faq";
 import { Cta } from "@/components/marketing/Cta";
 import { PlanPrompt } from "@/components/marketing/PlanPrompt";
 
+const BASE_URL = "https://staxis.zionstand.com";
+
 const FALLBACK: Metadata = {
   title: "Staxis by ZDT | Zionstand Digital Technologies",
   description:
@@ -29,9 +31,12 @@ const FALLBACK: Metadata = {
     "ZDT",
     "Staxis",
   ],
+  alternates: {
+    canonical: BASE_URL,
+  },
   openGraph: {
     type: "website",
-    url: "https://staxis.zionstand.com",
+    url: BASE_URL,
     siteName: "Zionstand Digital Technologies",
     images: [{ url: "/assets/images/og-image.png", width: 1200, height: 630 }],
   },
@@ -42,7 +47,7 @@ const FALLBACK: Metadata = {
 // The redesign replaces the visual layer only.
 export async function generateMetadata(): Promise<Metadata> {
   const seo = await fetchSeo("home");
-  return buildMetadata(seo, FALLBACK);
+  return buildMetadata(seo, FALLBACK, BASE_URL);
 }
 
 export default function HomePage() {

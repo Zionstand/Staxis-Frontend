@@ -18,7 +18,7 @@ export async function fetchSeo(slug: string): Promise<SeoData | null> {
   try {
     const res = await fetch(
       `${process.env.NEXT_PUBLIC_BACKEND_URL}/seo/${slug}`,
-      { next: { revalidate: 60, tags: [`seo-${slug}`] } },
+      { next: { revalidate: 60, tags: [`seo-${slug}`] }, signal: AbortSignal.timeout(10_000) },
     );
     if (!res.ok) return null;
     const text = await res.text();
@@ -33,27 +33,40 @@ export async function fetchSeo(slug: string): Promise<SeoData | null> {
 export function buildMetadata(
   seo: SeoData | null,
   fallback: Metadata,
+  canonicalUrl?: string,
 ): Metadata {
-  if (!seo || !seo.title) return fallback;
+  const base: Metadata =
+    seo && seo.title
+      ? {
+          title: { absolute: seo.title },
+          description: seo.description || (fallback.description as string),
+          keywords: seo.keywords.length
+            ? seo.keywords
+            : (fallback.keywords as string[]),
+          robots: seo.noIndex
+            ? { index: false, follow: false }
+            : { index: true, follow: true },
+          openGraph: {
+            ...(fallback.openGraph as object),
+            title: seo.ogTitle || seo.title,
+            description: seo.ogDescription || seo.description,
+            ...(seo.ogImage
+              ? { images: [{ url: seo.ogImage, width: 1200, height: 630 }] }
+              : {}),
+          },
+          twitter: {
+            card:
+              (seo.twitterCard as "summary" | "summary_large_image") ??
+              "summary_large_image",
+            title: seo.ogTitle || seo.title,
+            description: seo.ogDescription || seo.description,
+            ...(seo.ogImage ? { images: [seo.ogImage] } : {}),
+          },
+        }
+      : fallback;
 
-  return {
-    title: seo.title,
-    description: seo.description || (fallback.description as string),
-    keywords: seo.keywords.length ? seo.keywords : (fallback.keywords as string[]),
-    robots: seo.noIndex
-      ? { index: false, follow: false }
-      : { index: true, follow: true },
-    openGraph: {
-      ...(fallback.openGraph as object),
-      title: seo.ogTitle || seo.title,
-      description: seo.ogDescription || seo.description,
-      ...(seo.ogImage ? { images: [{ url: seo.ogImage, width: 1200, height: 630 }] } : {}),
-    },
-    twitter: {
-      card: (seo.twitterCard as "summary" | "summary_large_image") ?? "summary_large_image",
-      title: seo.ogTitle || seo.title,
-      description: seo.ogDescription || seo.description,
-      ...(seo.ogImage ? { images: [seo.ogImage] } : {}),
-    },
-  };
+  if (canonicalUrl) {
+    return { ...base, alternates: { canonical: canonicalUrl } };
+  }
+  return base;
 }

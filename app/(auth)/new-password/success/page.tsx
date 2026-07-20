@@ -1,4 +1,9 @@
+import type { Metadata } from "next";
 import React from "react";
+
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 import { Card, CardContent } from "@/components/ui/card";
 import {
   IconArrowRight,
