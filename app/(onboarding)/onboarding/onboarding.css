@@ -3,9 +3,8 @@
    No mockup exists for this flow, so it follows the design
    reference system: cream surface, Fraunces display with the
    italic signal accent, mono eyebrow/labels, hairline rules.
-   Scoped under `.onboarding-page`. The step forms themselves
-   are shadcn, which now inherits the STAXIS palette from the
-   token map in app/globals.css.
+   Scoped under `.onboarding-page`. The step forms are STAXIS
+   too — see the "Step forms" block at the bottom of this file.
    ========================================================= */
 .onboarding-page {
   --ink: #0a0a0f;
@@ -13,13 +12,20 @@
   --bone-2: #efebe3;
   --ash: #e2ddd3;
   --signal: #b01e28;
+  --signal-2: #8b1720;
+  --signal-tint: #fbeeef;
+  --signal-glow: rgba(176, 30, 40, 0.14);
   --ember: #e8b547;
+  --ember-tint: #fbf3dd;
+  --success: #1f7a4a;
+  --success-tint: #e4f3ea;
   --text: #0a0a0f;
   --text-2: rgba(10, 10, 15, 0.65);
   --text-3: rgba(10, 10, 15, 0.48);
   --line: rgba(10, 10, 15, 0.1);
   --line-strong: rgba(10, 10, 15, 0.14);
   --bg-app: #faf7f1;
+  --bg-card: #ffffff;
   --r-sm: 8px;
   --r-md: 12px;
   --r-lg: 16px;
@@ -172,7 +178,7 @@
   color: var(--text);
 }
 
-/* Step panel — the shadcn forms live inside */
+/* Step panel — the step forms live inside */
 .onboarding-page .ob-panel {
   background: #fff;
   border: 1px solid var(--line);
@@ -190,4 +196,984 @@
 .onboarding-page .ob-foot a {
   color: var(--signal);
   font-weight: 500;
+}
+
+/* =========================================================
+   Step forms — STAXIS conversion of the former shadcn forms.
+   Field/button primitives mirror `.staxis-app` (staxis-app.css)
+   and `.staxis-auth` (auth.css), re-declared here because the
+   onboarding flow is its own scope.
+   ========================================================= */
+
+/* ── Section head inside a step panel ─────────────────────── */
+.onboarding-page .ob-form-head {
+  margin-bottom: 24px;
+}
+.onboarding-page .ob-form-title {
+  font-family: var(--f-display);
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+  font-variation-settings: "opsz" 144;
+}
+.onboarding-page .ob-form-sub {
+  font-size: 13.5px;
+  color: var(--text-2);
+  line-height: 1.55;
+  margin-top: 6px;
+}
+
+/* ── Buttons ──────────────────────────────────────────────── */
+.onboarding-page .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 16px;
+  font-family: var(--f-body);
+  font-size: 13.5px;
+  font-weight: 500;
+  border-radius: var(--r-sm);
+  border: 1px solid transparent;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s, transform 0.1s;
+}
+.onboarding-page .btn:active {
+  transform: translateY(1px);
+}
+.onboarding-page .btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.onboarding-page .btn svg {
+  width: 14px;
+  height: 14px;
+}
+.onboarding-page .btn-primary {
+  background: var(--signal);
+  color: var(--bone);
+}
+.onboarding-page .btn-primary:hover:not(:disabled) {
+  background: var(--signal-2);
+}
+.onboarding-page .btn-ghost {
+  background: var(--bg-card);
+  color: var(--text);
+  border-color: var(--line-strong);
+}
+.onboarding-page .btn-ghost:hover:not(:disabled) {
+  background: var(--bone-2);
+}
+.onboarding-page .btn-ember {
+  background: var(--ember-tint);
+  color: #7a5c10;
+  border-color: rgba(232, 181, 71, 0.55);
+}
+.onboarding-page .btn-ember:hover:not(:disabled) {
+  background: #f6e7bd;
+}
+.onboarding-page .btn-sm {
+  padding: 6px 12px;
+  font-size: 12.5px;
+}
+.onboarding-page .btn-block {
+  width: 100%;
+}
+.onboarding-page .btn:focus-visible,
+.onboarding-page .ob-plan:focus-visible,
+.onboarding-page .ob-bundle:focus-visible,
+.onboarding-page .ob-billing-opt:focus-visible,
+.onboarding-page .form-input:focus-visible,
+.onboarding-page .form-select:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
+}
+
+/* ── Form fields ──────────────────────────────────────────── */
+.onboarding-page .form-group {
+  margin-bottom: 16px;
+}
+.onboarding-page .form-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 560px) {
+  .onboarding-page .form-row-2 {
+    grid-template-columns: 1fr;
+  }
+}
+.onboarding-page .form-label {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text);
+  margin-bottom: 6px;
+}
+.onboarding-page .form-label .req {
+  color: var(--signal);
+}
+.onboarding-page .form-input,
+.onboarding-page .form-select {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background: var(--bg-card);
+  font-family: var(--f-body);
+  font-size: 14px;
+  color: var(--text);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.onboarding-page .form-select {
+  appearance: none;
+  padding-right: 34px;
+  background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230a0a0f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 15px;
+}
+.onboarding-page .form-input::placeholder {
+  color: var(--text-3);
+}
+.onboarding-page .form-input:focus,
+.onboarding-page .form-select:focus {
+  outline: none;
+  border-color: var(--signal);
+  box-shadow: 0 0 0 3px var(--signal-glow);
+}
+.onboarding-page .form-hint {
+  font-size: 11.5px;
+  color: var(--text-2);
+  margin-top: 4px;
+}
+.onboarding-page .form-error {
+  font-size: 11.5px;
+  color: var(--signal);
+  margin-top: 5px;
+}
+.onboarding-page .input-wrap {
+  position: relative;
+}
+
+/* Prefixed input (https:// on the website field) */
+.onboarding-page .ob-input-group {
+  display: flex;
+  align-items: stretch;
+}
+.onboarding-page .ob-input-prefix {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 10px;
+  border: 1px solid var(--line-strong);
+  border-right: none;
+  border-radius: var(--r-sm) 0 0 var(--r-sm);
+  background: var(--bone-2);
+  font-family: var(--f-mono);
+  font-size: 12.5px;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.onboarding-page .ob-input-group .form-input {
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+}
+
+/* Phone field — restyles the shared PhoneNumberInput primitives */
+.onboarding-page .ob-phone {
+  display: flex;
+}
+.onboarding-page .ob-phone > div:first-child {
+  border: 1px solid var(--line-strong);
+  border-right: none;
+  border-radius: var(--r-sm) 0 0 var(--r-sm);
+  background: var(--bone-2);
+  color: var(--text-2);
+}
+.onboarding-page .ob-phone > div:first-child:hover {
+  background: var(--ash);
+  color: var(--text);
+}
+.onboarding-page .ob-phone input {
+  width: 100%;
+  padding: 11px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 0 var(--r-sm) var(--r-sm) 0;
+  background: var(--bg-card);
+  font-family: var(--f-body);
+  font-size: 14px;
+  color: var(--text);
+  box-shadow: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.onboarding-page .ob-phone input::placeholder {
+  color: var(--text-3);
+}
+.onboarding-page .ob-phone input:focus {
+  outline: none;
+  border-color: var(--signal);
+  box-shadow: 0 0 0 3px var(--signal-glow);
+}
+
+/* ── Avatar (profile step) ────────────────────────────────── */
+.onboarding-page .ob-avatar-wrap {
+  display: flex;
+  justify-content: center;
+  padding-bottom: 14px;
+  margin-bottom: 18px;
+}
+.onboarding-page .ob-avatar-inner {
+  position: relative;
+}
+.onboarding-page .ob-avatar-img {
+  width: 116px;
+  height: 116px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--line-strong);
+}
+.onboarding-page .ob-avatar-edit {
+  position: absolute;
+  bottom: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  box-shadow: 0 2px 8px rgba(10, 10, 15, 0.12);
+}
+.onboarding-page .ob-avatar-edit:active {
+  transform: translateX(-50%) translateY(1px);
+}
+
+/* ── Step actions row ─────────────────────────────────────── */
+.onboarding-page .ob-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.onboarding-page .ob-actions-end {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* ── Shared pieces ────────────────────────────────────────── */
+.onboarding-page .ob-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 56px 0;
+  color: var(--text-2);
+}
+.onboarding-page .ob-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: var(--bone-2);
+  font-family: var(--f-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+.onboarding-page .ob-tag-signal {
+  border-color: rgba(176, 30, 40, 0.28);
+  background: var(--signal-tint);
+  color: var(--signal);
+}
+.onboarding-page .ob-tag-success {
+  border-color: rgba(31, 122, 74, 0.28);
+  background: var(--success-tint);
+  color: var(--success);
+}
+.onboarding-page .ob-section-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.onboarding-page .ob-section-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--r-sm);
+  background: var(--ember-tint);
+  color: #8a6510;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.onboarding-page .ob-section-icon svg {
+  width: 16px;
+  height: 16px;
+}
+.onboarding-page .ob-section-title {
+  font-family: var(--f-display);
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: -0.012em;
+  font-variation-settings: "opsz" 144;
+}
+.onboarding-page .ob-section-sub {
+  font-size: 12.5px;
+  color: var(--text-2);
+  margin-top: 2px;
+}
+.onboarding-page .ob-note {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-align: center;
+  color: var(--text-2);
+  margin-top: 14px;
+}
+.onboarding-page .ob-note-success {
+  color: var(--success);
+}
+.onboarding-page .ob-skip-link {
+  font: inherit;
+  color: var(--signal);
+  font-weight: 500;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+.onboarding-page .ob-skip-link:hover:not(:disabled) {
+  text-decoration: underline;
+}
+.onboarding-page .ob-skip-link:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ── Audit banner ─────────────────────────────────────────── */
+.onboarding-page .ob-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  margin-bottom: 22px;
+  border: 1px solid rgba(176, 30, 40, 0.2);
+  border-radius: var(--r-md);
+  background: var(--signal-tint);
+}
+.onboarding-page .ob-banner-body {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.onboarding-page .ob-banner-dot {
+  position: relative;
+  display: inline-flex;
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+}
+.onboarding-page .ob-banner-dot i {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--signal);
+  opacity: 0.6;
+  animation: ob-ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;
+}
+.onboarding-page .ob-banner-dot b {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--signal);
+}
+@keyframes ob-ping {
+  75%,
+  100% {
+    transform: scale(2);
+    opacity: 0;
+  }
+}
+.onboarding-page .ob-banner-text {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+.onboarding-page .ob-banner-text strong {
+  color: var(--text);
+  font-weight: 600;
+}
+.onboarding-page .ob-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.onboarding-page .ob-banner-close {
+  display: flex;
+  padding: 4px;
+  color: var(--text-3);
+  background: none;
+  border: none;
+  cursor: pointer;
+  transition: color 0.15s;
+}
+.onboarding-page .ob-banner-close:hover {
+  color: var(--text);
+}
+
+/* ── Billing cycle switch ─────────────────────────────────── */
+.onboarding-page .ob-billing {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 28px;
+}
+.onboarding-page .ob-billing-track {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--bone-2);
+}
+.onboarding-page .ob-billing-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: none;
+  border-radius: var(--r-sm);
+  background: transparent;
+  font-family: var(--f-body);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-2);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+}
+.onboarding-page .ob-billing-opt:hover {
+  color: var(--text);
+}
+.onboarding-page .ob-billing-opt.active {
+  background: var(--bg-card);
+  color: var(--signal);
+  box-shadow: 0 1px 2px rgba(10, 10, 15, 0.06);
+}
+.onboarding-page .ob-billing-badge {
+  font-family: var(--f-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--ash);
+  color: var(--text-2);
+}
+.onboarding-page .ob-billing-opt.active .ob-billing-badge {
+  background: var(--ember-tint);
+  color: #8a6510;
+}
+
+/* ── Bundles ──────────────────────────────────────────────── */
+.onboarding-page .ob-bundles {
+  margin-top: 28px;
+}
+.onboarding-page .ob-bundle-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
+}
+.onboarding-page .ob-bundle {
+  position: relative;
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--bg-card);
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, transform 0.2s, box-shadow 0.2s;
+}
+.onboarding-page .ob-bundle:hover {
+  border-color: rgba(176, 30, 40, 0.4);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 30px rgba(10, 10, 15, 0.07);
+}
+.onboarding-page .ob-bundle.highlight {
+  border-color: var(--signal);
+  background: var(--signal-tint);
+}
+.onboarding-page .ob-bundle-flag {
+  position: absolute;
+  top: -10px;
+  left: 14px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--signal);
+  color: var(--bone);
+  font-family: var(--f-mono);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.onboarding-page .ob-bundle-name {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  margin-bottom: 3px;
+}
+.onboarding-page .ob-bundle-desc {
+  font-size: 12px;
+  color: var(--text-2);
+  line-height: 1.5;
+  margin-bottom: 10px;
+}
+.onboarding-page .ob-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 14px;
+}
+.onboarding-page .ob-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bone-2);
+  font-size: 10.5px;
+  color: var(--text-2);
+}
+.onboarding-page .ob-chip em {
+  font-style: normal;
+  font-family: var(--f-mono);
+  font-weight: 600;
+  color: var(--signal);
+}
+.onboarding-page .ob-bundle-foot {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+}
+.onboarding-page .ob-bundle-was {
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  color: var(--text-3);
+  text-decoration: line-through;
+}
+.onboarding-page .ob-bundle-price {
+  font-family: var(--f-display);
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  font-variation-settings: "opsz" 144;
+  line-height: 1.1;
+}
+.onboarding-page .ob-bundle-price .unit {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  font-style: italic;
+  font-weight: 400;
+  color: var(--ember);
+  letter-spacing: 0;
+}
+.onboarding-page .ob-bundle-save {
+  padding: 3px 8px;
+  border: 1px solid rgba(31, 122, 74, 0.28);
+  border-radius: 999px;
+  background: var(--success-tint);
+  color: var(--success);
+  font-family: var(--f-mono);
+  font-size: 10px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+/* ── Track tabs + plan cards ──────────────────────────────── */
+.onboarding-page .ob-tracks {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 28px 0 24px;
+}
+.onboarding-page .ob-track-tab {
+  position: relative;
+  padding: 8px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: var(--bg-card);
+  font-family: var(--f-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-2);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.onboarding-page .ob-track-tab:hover {
+  border-color: var(--text-3);
+  color: var(--text);
+}
+.onboarding-page .ob-track-tab.active {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bone);
+}
+.onboarding-page .ob-track-dot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ember);
+  border: 2px solid var(--bg-app);
+}
+.onboarding-page .ob-track-panel {
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--bone-2);
+  padding: 20px;
+}
+.onboarding-page .ob-track-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.onboarding-page .ob-track-title {
+  font-family: var(--f-display);
+  font-size: 19px;
+  font-weight: 500;
+  letter-spacing: -0.012em;
+  font-variation-settings: "opsz" 144;
+}
+.onboarding-page .ob-track-sub {
+  font-size: 12.5px;
+  color: var(--text-2);
+  margin-top: 4px;
+  line-height: 1.5;
+}
+.onboarding-page .ob-plan-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 12px;
+  margin-top: 18px;
+}
+.onboarding-page .ob-plan {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  text-align: left;
+  padding: 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--bg-card);
+  cursor: pointer;
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+}
+.onboarding-page .ob-plan:hover {
+  border-color: var(--text-3);
+  transform: translateY(-2px);
+  box-shadow: 0 12px 30px rgba(10, 10, 15, 0.07);
+}
+.onboarding-page .ob-plan.selected {
+  border-color: var(--signal);
+  box-shadow: 0 0 0 3px var(--signal-glow);
+}
+.onboarding-page .ob-plan-custom {
+  cursor: default;
+  border-style: dashed;
+  background: var(--signal-tint);
+}
+.onboarding-page .ob-plan-custom:hover {
+  transform: none;
+  box-shadow: none;
+  border-color: var(--line-strong);
+}
+.onboarding-page .ob-plan-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.onboarding-page .ob-plan-name {
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+.onboarding-page .ob-plan-for {
+  font-size: 11.5px;
+  color: var(--text-2);
+  margin-top: 3px;
+  line-height: 1.45;
+}
+.onboarding-page .ob-plan-check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--signal);
+  color: var(--bone);
+  flex-shrink: 0;
+}
+.onboarding-page .ob-plan-check svg {
+  width: 11px;
+  height: 11px;
+}
+.onboarding-page .ob-plan-price {
+  font-family: var(--f-display);
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  font-variation-settings: "opsz" 144;
+  line-height: 1.1;
+  margin-top: 14px;
+}
+.onboarding-page .ob-plan-price .unit {
+  font-family: var(--f-mono);
+  font-size: 12px;
+  font-style: italic;
+  font-weight: 400;
+  color: var(--ember);
+  letter-spacing: 0;
+}
+.onboarding-page .ob-plan-price-custom {
+  font-family: var(--f-display);
+  font-size: 20px;
+  font-weight: 500;
+  font-style: italic;
+  color: var(--signal);
+  font-variation-settings: "opsz" 144;
+  margin-top: 14px;
+}
+.onboarding-page .ob-plan-setup {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  color: var(--signal);
+  margin-top: 5px;
+}
+.onboarding-page .ob-plan-sla {
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.04em;
+  color: var(--text-3);
+  margin-top: 7px;
+}
+.onboarding-page .ob-feat-label {
+  font-family: var(--f-mono);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  margin: 18px 0 9px;
+}
+.onboarding-page .ob-feats {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.onboarding-page .ob-feats li {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+.onboarding-page .ob-feats svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: var(--signal);
+}
+.onboarding-page .ob-plan-cta {
+  margin-top: auto;
+  padding-top: 16px;
+}
+
+/* ── Plan summary ─────────────────────────────────────────── */
+.onboarding-page .ob-summary {
+  margin-top: 32px;
+}
+.onboarding-page .ob-sum-empty {
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--bone-2);
+  padding: 30px 20px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-3);
+}
+.onboarding-page .ob-sum-card {
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--bg-card);
+  overflow: hidden;
+}
+.onboarding-page .ob-sum-card.discounted {
+  border-color: rgba(232, 181, 71, 0.6);
+}
+.onboarding-page .ob-sum-flag {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 12px;
+  background: var(--ember);
+  color: #3d2c05;
+  font-family: var(--f-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.onboarding-page .ob-sum-flag svg {
+  width: 12px;
+  height: 12px;
+}
+.onboarding-page .ob-sum-body {
+  padding: 18px;
+}
+.onboarding-page .ob-sum-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+.onboarding-page .ob-sum-plan {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.onboarding-page .ob-sum-track {
+  font-family: var(--f-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  margin-top: 2px;
+}
+.onboarding-page .ob-sum-amount {
+  font-family: var(--f-mono);
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.onboarding-page .ob-sum-amount.struck {
+  color: var(--text-3);
+  text-decoration: line-through;
+}
+.onboarding-page .ob-sum-lines {
+  padding-top: 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.onboarding-page .ob-sum-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12.5px;
+  color: var(--text-2);
+}
+.onboarding-page .ob-sum-line span:last-child {
+  font-family: var(--f-mono);
+  white-space: nowrap;
+}
+.onboarding-page .ob-sum-line .with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.onboarding-page .ob-sum-line .with-icon svg {
+  width: 13px;
+  height: 13px;
+}
+.onboarding-page .ob-sum-line.struck span:last-child {
+  text-decoration: line-through;
+}
+.onboarding-page .ob-sum-line.bundle {
+  color: var(--signal);
+  font-weight: 500;
+}
+.onboarding-page .ob-sum-line.saving {
+  color: var(--success);
+  font-weight: 500;
+}
+.onboarding-page .ob-sum-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 12px;
+  margin-top: 3px;
+  border-top: 1px solid var(--line-strong);
+}
+.onboarding-page .ob-sum-total-label {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+.onboarding-page .ob-sum-total-value {
+  font-family: var(--f-display);
+  font-size: 30px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  font-variation-settings: "opsz" 144;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+.onboarding-page .ob-sum-total-value .unit {
+  font-family: var(--f-mono);
+  font-size: 12px;
+  font-style: italic;
+  font-weight: 400;
+  color: var(--ember);
+  letter-spacing: 0;
+}
+.onboarding-page .ob-sum-save {
+  margin-top: 12px;
+}
+
+@media (max-width: 560px) {
+  .onboarding-page .ob-actions-end {
+    margin-left: 0;
+    width: 100%;
+  }
+  .onboarding-page .ob-actions-end .btn {
+    flex: 1;
+  }
 }

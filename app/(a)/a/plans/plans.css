@@ -100,3 +100,607 @@
 .staxis-app .aplan-actions .btn {
   flex: 1;
 }
+
+/* =========================================================
+   Plan management editor — /a/plans/manage
+   Namespaced `pmg-*` (plan management) for the same reason
+   `aplan-*` exists above: `.plan-card` / `.plan-grid` / `.plan-row`
+   are already owned elsewhere (billing/renew/renew.css and
+   staxis-app.css's plan-adoption widget). Never reuse a bare
+   `.plan-*` name here.
+
+   DRAG-AND-DROP CONTRACT: `.pmg-track` and `.pmg-plan-row` are
+   @dnd-kit sortable nodes. Their `transform` and `transition` come
+   from the inline style dnd-kit produces. Do NOT declare `transform`
+   or `transition` on those two selectors — it will fight the inline
+   style and break the drag animation.
+   ========================================================= */
+
+/* ── Track list ─────────────────────────────────────────── */
+.staxis-app .pmg-track-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.staxis-app .pmg-track-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.staxis-app .pmg-track-lead {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+.staxis-app .pmg-track-meta {
+  min-width: 0;
+  padding-top: 1px;
+}
+.staxis-app .pmg-track-titlerow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.staxis-app .pmg-track-title {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.staxis-app .pmg-track-sub {
+  font-size: 12.5px;
+  color: var(--text-2);
+  margin-top: 3px;
+  line-height: 1.45;
+}
+.staxis-app .pmg-track-actions {
+  flex-shrink: 0;
+}
+.staxis-app .pmg-track-body {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.staxis-app .pmg-add-plan {
+  width: 100%;
+  margin-top: 10px;
+}
+
+/* Drag handle — `touch-action:none` is ALSO set inline on the element
+   so touch dragging cannot break if this stylesheet ever fails to load. */
+.staxis-app .pmg-grip {
+  display: flex;
+  align-items: center;
+  color: var(--text-3);
+  cursor: grab;
+  touch-action: none;
+  flex-shrink: 0;
+  padding: 2px 0;
+}
+.staxis-app .pmg-grip:hover {
+  color: var(--text);
+}
+.staxis-app .pmg-grip:active {
+  cursor: grabbing;
+}
+
+.staxis-app .pmg-disclosure {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--r-sm);
+  color: var(--text-2);
+  flex-shrink: 0;
+}
+.staxis-app .pmg-disclosure:hover {
+  background: rgba(10, 10, 15, 0.05);
+  color: var(--text);
+}
+
+/* ── Plan rows (inner sortable) ─────────────────────────── */
+.staxis-app .pmg-plan-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.staxis-app .pmg-plan-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  padding: 10px 14px;
+  background: var(--bg-card);
+  flex-wrap: wrap;
+}
+.staxis-app .pmg-plan-lead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.staxis-app .pmg-plan-meta {
+  min-width: 0;
+}
+.staxis-app .pmg-plan-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.staxis-app .pmg-plan-sub {
+  font-size: 12px;
+  color: var(--text-2);
+  margin-top: 2px;
+}
+.staxis-app .pmg-plan-actions {
+  flex-shrink: 0;
+}
+
+.staxis-app .pmg-note {
+  font-size: 13px;
+  color: var(--text-2);
+  margin-bottom: 10px;
+}
+.staxis-app .pmg-note-center {
+  text-align: center;
+  padding: 12px 0;
+  margin-bottom: 0;
+}
+
+/* ── Feature matrix ─────────────────────────────────────── */
+.staxis-app .pmg-section {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.staxis-app .pmg-matrix-wrap {
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  overflow-x: auto;
+  margin-bottom: 12px;
+}
+.staxis-app .pmg-matrix {
+  width: 100%;
+  min-width: 520px;
+  border-collapse: collapse;
+}
+.staxis-app .pmg-matrix th {
+  padding: 8px 10px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-align: center;
+}
+.staxis-app .pmg-matrix th.pmg-matrix-feature {
+  text-align: left;
+  width: 34%;
+}
+.staxis-app .pmg-matrix th.pmg-matrix-gutter {
+  width: 34px;
+}
+.staxis-app .pmg-matrix td {
+  padding: 8px 10px;
+  font-size: 12.5px;
+  vertical-align: middle;
+}
+.staxis-app .pmg-matrix td.pmg-matrix-feature {
+  font-weight: 500;
+  line-height: 1.35;
+}
+.staxis-app .pmg-matrix td.pmg-matrix-cell {
+  padding: 6px 6px;
+}
+.staxis-app .pmg-matrix td.pmg-matrix-gutter {
+  text-align: center;
+  padding: 6px 4px;
+}
+.staxis-app .pmg-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.staxis-app .pmg-cell-input {
+  width: 100%;
+  min-width: 74px;
+  text-align: center;
+  font-size: 11.5px;
+  padding: 3px 6px;
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+  background: var(--bg-card);
+  color: var(--text);
+}
+.staxis-app .pmg-cell-input::placeholder {
+  color: var(--text-3);
+}
+.staxis-app .pmg-cell-input:focus {
+  outline: none;
+  border-color: var(--signal);
+  box-shadow: 0 0 0 2px var(--signal-glow);
+}
+.staxis-app .pmg-cell-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  user-select: none;
+  font-size: 10px;
+  color: var(--text-3);
+}
+.staxis-app .pmg-row-del {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-3);
+  padding: 4px;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+.staxis-app .pmg-row-del:hover {
+  color: var(--signal);
+  background: var(--signal-tint);
+}
+.staxis-app .pmg-add-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.staxis-app .pmg-add-row .form-input {
+  flex: 1;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+
+/* ── Bundles ────────────────────────────────────────────── */
+.staxis-app .pmg-bundles {
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+.staxis-app .pmg-table-scroll {
+  overflow-x: auto;
+}
+.staxis-app .pmg-bundle-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.staxis-app .pmg-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.staxis-app .pmg-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: var(--bone-2);
+  border: 1px solid var(--line);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+.staxis-app .pmg-chip-price {
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  color: var(--signal);
+}
+.staxis-app .pmg-strike {
+  color: var(--text-3);
+  text-decoration: line-through;
+  white-space: nowrap;
+}
+.staxis-app .pmg-bundle-price {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.staxis-app .pmg-saving {
+  font-size: 11.5px;
+  color: var(--success);
+  margin-top: 2px;
+  white-space: nowrap;
+}
+
+/* ── Form bits inside the modals ────────────────────────── */
+.staxis-app .modal.pmg-modal-lg {
+  max-width: 640px;
+}
+.staxis-app .pmg-textarea-sm {
+  min-height: 64px;
+}
+.staxis-app .pmg-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+  margin-bottom: 16px;
+}
+.staxis-app .pmg-checkbox {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--signal);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.staxis-app .pmg-checkbox-sm {
+  width: 13px;
+  height: 13px;
+}
+.staxis-app .pmg-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.staxis-app .pmg-inline-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--signal);
+}
+.staxis-app .pmg-inline-add svg {
+  width: 12px;
+  height: 12px;
+}
+.staxis-app .pmg-inline-add:hover {
+  text-decoration: underline;
+}
+
+.staxis-app .pmg-segment {
+  display: flex;
+  gap: 8px;
+}
+.staxis-app .pmg-segment-opt {
+  flex: 1;
+  padding: 9px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-2);
+  background: var(--bg-card);
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+.staxis-app .pmg-segment-opt:hover {
+  border-color: var(--text-3);
+  color: var(--text);
+}
+.staxis-app .pmg-segment-opt.active {
+  border-color: var(--signal);
+  background: var(--signal-tint);
+  color: var(--signal);
+}
+
+.staxis-app .pmg-slot-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.staxis-app .pmg-slot {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.staxis-app .pmg-slot-index {
+  width: 16px;
+  flex-shrink: 0;
+  font-family: var(--f-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-3);
+}
+.staxis-app .pmg-slot-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.staxis-app .pmg-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 4px 0;
+}
+.staxis-app .pmg-swatch {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--r-pill);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.staxis-app .pmg-swatch:hover {
+  transform: scale(1.1);
+}
+.staxis-app .pmg-swatch.selected {
+  box-shadow: 0 0 0 2px var(--bg-card), 0 0 0 4px var(--signal);
+}
+.staxis-app .pmg-swatch svg {
+  filter: drop-shadow(0 1px 1px rgba(10, 10, 15, 0.45));
+}
+.staxis-app .pmg-swatch-preview {
+  margin-top: 10px;
+}
+
+.staxis-app .pmg-custom-toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid rgba(176, 30, 40, 0.2);
+  background: var(--signal-tint);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  margin-bottom: 16px;
+}
+.staxis-app .pmg-custom-toggle > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.staxis-app .pmg-custom-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--signal);
+}
+.staxis-app .pmg-custom-sub {
+  font-size: 12px;
+  color: var(--text-2);
+  line-height: 1.4;
+}
+
+/* ── Plan combobox (panel is portaled to <body>) ────────── */
+.staxis-app .pmg-combo {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background: var(--bg-card);
+  font-size: 13.5px;
+  color: var(--text);
+  text-align: left;
+  transition: border-color 0.15s, background 0.15s;
+}
+.staxis-app .pmg-combo:hover {
+  border-color: var(--text-3);
+}
+.staxis-app .pmg-combo.is-empty {
+  color: var(--text-3);
+}
+.staxis-app .pmg-combo svg {
+  flex-shrink: 0;
+  color: var(--text-3);
+}
+.staxis-app .pmg-combo-value {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.staxis-app .pmg-combo-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+.staxis-app .pmg-combo-track {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+/* Portaled — lives outside `.staxis-app`, so it declares its own tokens. */
+.pmg-combo-panel {
+  position: fixed;
+  z-index: 200;
+  background: #ffffff;
+  border: 1px solid rgba(10, 10, 15, 0.14);
+  border-radius: 12px;
+  box-shadow: 0 24px 60px rgba(10, 10, 15, 0.16);
+  overflow: hidden;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #0a0a0f;
+}
+.pmg-combo-search {
+  width: 100%;
+  padding: 10px 12px;
+  border: none;
+  border-bottom: 1px solid rgba(10, 10, 15, 0.08);
+  font-size: 13.5px;
+  font-family: inherit;
+  color: inherit;
+  background: transparent;
+}
+.pmg-combo-search:focus {
+  outline: none;
+}
+.pmg-combo-list {
+  max-height: 260px;
+  overflow-y: auto;
+  padding: 4px;
+}
+.pmg-combo-empty {
+  padding: 16px 12px;
+  text-align: center;
+  font-size: 12.5px;
+  color: rgba(10, 10, 15, 0.48);
+}
+.pmg-combo-item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 8px;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+  color: inherit;
+}
+.pmg-combo-item:hover {
+  background: #efebe3;
+}
+.pmg-combo-item.selected {
+  background: #fbeeef;
+}
+.pmg-combo-tick {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  flex-shrink: 0;
+  color: #b01e28;
+}
+.pmg-combo-item-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.pmg-combo-item-name {
+  font-size: 13px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pmg-combo-item-sub {
+  font-size: 11px;
+  color: rgba(10, 10, 15, 0.65);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 700px) {
+  .staxis-app .pmg-track-head {
+    gap: 10px;
+  }
+  .staxis-app .pmg-segment {
+    flex-direction: column;
+  }
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { StaxisLoginForm } from "./StaxisLoginForm";
@@ -32,7 +32,33 @@ function GoogleMark() {
   );
 }
 
+/**
+ * Wakes the API while the user is still typing.
+ *
+ * Sign-in felt slow because the first request after an idle spell pays for a
+ * cold start — the Node process and, more expensively, the Neon compute
+ * endpoint, which scales to zero. `GET /plans` is unauthenticated and does hit
+ * the database, so firing it on mount warms both paths in parallel with the
+ * user filling in the form, instead of them paying that cost after clicking.
+ *
+ * Fire-and-forget by design: the response is discarded and any failure is
+ * ignored, so this can never affect whether sign-in works.
+ */
+function useWarmBackend() {
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch(`${env.NEXT_PUBLIC_BACKEND_URL}/plans`, {
+      method: "GET",
+      signal: controller.signal,
+      credentials: "omit",
+      cache: "no-store",
+    }).catch(() => {});
+    return () => controller.abort();
+  }, []);
+}
+
 export function StaxisAuth() {
+  useWarmBackend();
   const searchParams = useSearchParams();
   const [view, setView] = useState<"login" | "register">(
     searchParams.get("view") === "register" ? "register" : "login",

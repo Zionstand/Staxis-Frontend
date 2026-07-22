@@ -1,0 +1,106 @@
+/* =========================================================
+   STAXIS — Analytics (client). No mockup, so it follows the
+   admin dashboard's chart idiom. Scoped under `.staxis-app`.
+   Prefix `an-` (checked: unused elsewhere in app/ + components/).
+
+   The bar chart reuses the shared `.bar-chart` classes from
+   app/staxis-app.css; only the line chart needs rules of its own.
+   ========================================================= */
+
+.staxis-app .an-line {
+  padding-top: 8px;
+}
+.staxis-app .an-line-wrap {
+  position: relative;
+  height: 260px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--line);
+}
+
+/* Y axis, mirroring `.bar-y-labels` */
+.staxis-app .an-y-labels {
+  position: absolute;
+  left: -6px;
+  top: 0;
+  bottom: 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-family: var(--f-mono);
+  font-size: 10px;
+  color: var(--text-3);
+  transform: translateX(-100%);
+}
+
+/* The plotting area — dots are positioned against this box. */
+.staxis-app .an-plot {
+  position: absolute;
+  inset: 0 0 24px 0;
+}
+.staxis-app .an-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+}
+.staxis-app .an-grid {
+  stroke: var(--line);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.staxis-app .an-path {
+  fill: none;
+  stroke: var(--signal);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+/* Dots are HTML, not SVG, so they stay circular while the
+   `preserveAspectRatio="none"` chart stretches horizontally. */
+.staxis-app .an-dot {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  margin-left: -4.5px;
+  margin-bottom: -4.5px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid var(--signal);
+  cursor: default;
+}
+.staxis-app .an-tip {
+  opacity: 0;
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--ink);
+  color: var(--bone);
+  padding: 6px 10px;
+  border-radius: var(--r-sm);
+  font-family: var(--f-mono);
+  font-size: 11px;
+  pointer-events: none;
+  transition: opacity 0.15s;
+  white-space: nowrap;
+  z-index: 5;
+}
+.staxis-app .an-dot:hover .an-tip {
+  opacity: 1;
+}
+
+/* X axis labels sit in the 24px gutter below the plot. */
+.staxis-app .an-x-labels {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  font-family: var(--f-mono);
+  font-size: 10px;
+  color: var(--text-3);
+}

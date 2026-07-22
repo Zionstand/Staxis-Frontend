@@ -2,7 +2,74 @@
 
 Continuation doc for the STAXIS frontend rebuild. Read this first when resuming.
 
-**Last updated:** 2026-07-18 · **Branch:** `redesign/landing-page` (redesign work is COMMITTED as `266959e "UI Redesign"`; the `/auth` full-bleed fix below is applied but not yet committed) · **Dev preview:** `next start -p 3100` (see "Running it")
+**Last updated:** 2026-07-20 · **Branch:** `redesign/landing-page` (HEAD = `e992a96`, the merge; everything in the section below is UNCOMMITTED working-tree change) · **Dev preview:** `next start -p 3100` (see "Running it")
+
+---
+
+## 🟢 PRESENT SNAPSHOT (2026-07-20, session 3) — the migration is COMPLETE
+
+**`app/` now contains ZERO shadcn imports.** Every route is on the STAXIS design
+system. `pnpm exec tsc --noEmit` exits 0; `pnpm run build` exits 0 (55 static
+pages, no CSS warnings).
+
+### Why this session existed
+The `e992a96` merge accepted incoming versions that **regressed** several
+screens, and the previous `nextSteps.md` overstated what was done — it claimed
+`/blog/[slug]` "needed nothing" because the check only grepped for hardcoded
+Tailwind colour classes and never looked for shadcn *markup*. Same family of
+false-positive as the `mk-container` trap. **When auditing design coverage,
+grep for `@/components/ui/` imports, not just colours.**
+
+### Converted this session
+| What | Detail |
+|---|---|
+| `/blog/[slug]` | `PostContent.tsx` off shadcn `Badge`/`Button`/`PageHeader`/`.container`. The `.post-*` classes were already waiting in `blog.css`; added article prose (Fraunces headings, red dot list markers, signal links, ink code blocks) scoped to `.post-body` so shared `styles/tiptap.css` — which the ADMIN editor uses — stays untouched. |
+| Onboarding step forms | All 5 (`ProfileForm`, `CompanyForm`, `PlanForm`, `PlanSummary`, `BundleSection`) → RHF `register` + STAXIS classes, following the `(user)/settings/_components` precedent. New form/plan/bundle/summary CSS in `onboarding.css`. |
+| 8 merge-brought pages | admin `/a/orders`(+`[id]`), `/a/requests`(+`[id]`), `/a/services`; client `/services`(+`new`,`[id]`). New scoped CSS with prefixes **`ord-`, `req-`, `asvc-`, `csvc-`**. `svc-*` was NOT used — `on-demand/ondemand.css` owns it. |
+| `/a/plans/manage` | **Fully rewritten natively** (was the deliberate hold-out). See the @dnd-kit note below. New prefix **`pmg-`**. |
+| `/analytics` | Restyled, charts kept (founder's call). **Rebuilt off recharts** onto the app's hand-built idiom — reuses shared `.bar-chart`, plus a new SVG line chart in `analytics.css` (prefix **`an-`**). Data is still illustrative, now labelled "Sample data" on the page. |
+
+### 🔑 @dnd-kit — read before touching `/a/plans/manage` again
+Pinned: `@dnd-kit/core 6.3.1`, `sortable 10.0.0`, `utilities 3.2.2`. These are the
+older-generation packages (a newer `@dnd-kit/react` exists) but their peerDep is
+`react >=16.8.0`, so they are fine on React 19. **Deliberately NOT migrated** —
+that's a separate change with its own risk.
+
+There are TWO independent sortable systems on that page: tracks
+(`PATCH /admin/plans/tracks/reorder`) and plans-within-a-track
+(`PATCH /admin/plans/reorder`). **Four invariants — drop any one and dragging
+breaks silently, with no error and no type error:**
+1. `ref={setNodeRef}` on the OUTERMOST element of each sortable item.
+2. Inline `style` keeping BOTH `CSS.Transform.toString(transform)` AND
+   `transition`. A CSS class cannot replace this, and no stylesheet may set
+   `transform`/`transition` on those elements or it fights the inline style.
+3. `{...attributes} {...listeners}` on the handle **plus `touch-action: none`**.
+   Without it, mouse drag works and TOUCH drag silently fails.
+4. `SortableContext items` ids exactly matching `useSortable({id})`, stable keys.
+
+All four verified by grep after the rewrite. `setActivatorNodeRef` is still
+unused — left that way on purpose to preserve behaviour.
+
+### Deleted this session — 37 files of old design (all verified 0 importers first)
+- **`app/(root)/(home)/` — the entire old landing page** (20 components, no
+  `page.tsx`, no route, zero external imports). The live landing is
+  `app/(marketing)/page.tsx`. This orphan tree is the most likely reason the
+  merge regressed the design; it is gone so it cannot come back.
+- `app/(auth)/_components/{LoginForm,RegisterForm,Logo}.tsx`
+- `app/(user)/dashboard/_components/DashboardDetails.tsx`,
+  `app/(user)/support/_components/TicketCard.tsx`
+- Old shadcn shell: `components/{app-sidebar,site-header,nav-main,nav-secondary,`
+  `nav-user,sidebar-notification-trigger,MobileNavbar,DateSelector,ThemeToggle,`
+  `TwoFactorVerifyModal,UserDropdown,PageHeader}.tsx`
+
+### ⚠️ Awaiting founder verification (cannot be self-verified)
+`/a/plans/manage` — founder to test: drag a track then reload; expand a track and
+drag a plan then reload (separate endpoint, fails independently); **both on a
+phone** (touch is the silent failure mode); and the bundle plan-picker, which had
+to become a `createPortal` popover because `.modal` is a scrolling, transformed
+container that would clip an in-flow one.
+
+---
 
 ---
 
@@ -372,15 +439,69 @@ Those three pages had 19 / 38 / 26 hardcoded colour classes respectively.
 
 **All five public `(root)` pages are now at 0 hardcoded colour classes.**
 
-## ⬜ Still open
-| Item | Status |
-|---|---|
-| `/analytics` | Intentionally disabled ("Soon") — founder decision, leave. |
-| `/a/plans/manage` | Renders in STAXIS colours via the global token map, but the **markup is still shadcn cards** (1750 lines: @dnd-kit for tracks AND plans, feature matrix, bundle combobox). Admin-only, behind `useAuthGuard` + `useAdminPositionGuard(["SUPER_ADMIN","ADMIN"])`, so no customer ever sees it. A native `.staxis-app` rewrite is the last cosmetic job in the web app. |
-| Mobile screens | Theme + primitives + fonts are in place; `src/app/(auth)` and `src/app/(tabs)` still use the Expo starter look. |
-Then: **admin dashboards** (flip `(a)/layout.tsx` to `StaxisShell variant="admin"` + admin nav;
-build admin-dashboard/plans/subscribers/tickets + detail pages), then the **parked marketing
-pages** (careers/case-studies/sla/ndpr), then the **mobile port**.
+## ⬜ FUTURE SNAPSHOT — what's actually left
+
+**The web design migration is done.** Nothing in `app/` is on the old design.
+Everything below is net-new work, not restyling.
+
+### 1. Commit this work
+It is all uncommitted working-tree change on top of `e992a96`. Build + types are
+green. Commit before starting anything else.
+
+### 2. Mobile port (the real next project)
+`Staxis-App` (Expo SDK 56). **Read `Staxis-App/AGENTS.md` FIRST** — it mandates
+the versioned docs at docs.expo.dev/versions/v56.0.0/. Fonts, `staxis-theme.ts`
+tokens and the `components/staxis` primitives are already in place; the screens
+(`src/app/(auth)`, `src/app/(tabs)`) are still the Expo starter look. Also still
+open there: verify Fraunces italic on a real device, replace the Expo-default
+branding assets (splash `backgroundColor` is still **#208AEF blue** — off-brand),
+and decide dark mode (DESIGN.md's two-surface rule says the app surface is light
+throughout, but the app still follows `useColorScheme`).
+
+### 3. Pre-existing LOGIC bugs found while converting — reported, none fixed
+Deliberately untouched: this was a design pass, and each needs founder testing.
+Onboarding:
+- **Closing the Paystack modal without paying still routes to `/dashboard`** as if
+  setup succeeded (`onPaymentClose` calls `onFinish()`); only `/onboarding/plan`
+  has POSTed, `/onboarding/complete` never fires.
+- Buttons stay enabled while Paystack is open (`pending` cleared too early) → a
+  second click re-POSTs `/onboarding/plan`.
+- Avatar upload wipes unsaved typed input (ProfileForm `useEffect` on `[user]`).
+- `discountAmount` sent to `/payment/verify` double-counts the bundle discount
+  relative to `finalAmount` — worth a backend reconciliation check.
+
+Services/orders/requests:
+- **All 8 pages `.catch(() => {})` their fetches** — a 500 renders an empty list
+  with no toast, unlike the tickets/subscribers precedents.
+- `/services` `checkout()` POSTs the order *before* opening Paystack but only
+  regenerates `paystackRef` in `onPaid` → cancel + retry creates a duplicate
+  pending order against a reused reference.
+- `onPaid` refetches `/services/orders` but not `/services/requests`.
+
+Plans editor:
+- Feature-matrix checkbox is a **no-op for any cell containing text**
+  (`checked={!!(fv?.value ? false : fv?.included)}`) — pre-existing.
+- `PlanCombobox` can't display a plan that `allPlans` filters out (custom/
+  inactive), so an existing bundle referencing one shows blank and would save blank.
+
+### 4. Smaller cleanups
+- `components/ui/chart.tsx` now has **zero importers** (analytics left recharts).
+  Deleting it would let `recharts` come out of `package.json` entirely.
+- `components/TicketMarkdown.tsx` came in with the merge and is imported by
+  nothing.
+- `hooks/use-role-redirect.ts` is still called by `app/(auth)/layout.tsx` but is a
+  **guaranteed no-op** — it early-returns on `schoolId`, a field from a
+  school-management template that isn't on the `User` type. Net effect: a
+  logged-in user visiting `/auth` is never redirected to their dashboard.
+- `lib/ondemand.ts` `STATUS_CONFIG.className` (Tailwind strings) is now dead in
+  every consumer — each page maps status → STAXIS `tag-*` locally.
+- Track `color` in the plans editor is still an arbitrary Tailwind class string
+  from the API; Tailwind's scanner can never emit those, so it has always been
+  inert. Needs a token/enum → `tag-*` mapping to actually work.
+- STAXIS modals have **no focus trap and no body-scroll lock** (shadcn `Dialog`
+  had both). Worth fixing once, shared, rather than per page.
+- Role-enum drift (`CLIENT | ADMIN` backend vs `roleNavMap`'s four keys) is still
+  unfixed — see CLAUDE.md. Do it as one deliberate pass.
 
 ## Remaining work
 

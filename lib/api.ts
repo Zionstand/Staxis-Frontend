@@ -78,10 +78,17 @@ api.interceptors.response.use(
         processQueue(err);
         isRefreshing = false;
 
-        // Refresh failed — session fully expired, send to login
+        // Refresh failed — session fully expired, send to login.
+        // Belt-and-suspenders: explicitly drop the persisted blob too, rather
+        // than relying solely on Zustand's persist middleware to sync it —
+        // this is the exact state a stuck session used to need "clear site
+        // data" to escape, so a forced logout must leave nothing behind.
         const { clearUser } = useAuth.getState();
         clearUser();
-        if (typeof window !== "undefined") window.location.assign("/auth");
+        if (typeof window !== "undefined") {
+          localStorage.removeItem("auth-user");
+          window.location.assign("/auth");
+        }
 
         return Promise.reject(err);
       }
@@ -116,7 +123,10 @@ api.interceptors.response.use(
     if (message === "Unauthorized" || message === "Forbidden") {
       const { clearUser } = useAuth.getState();
       clearUser();
-      if (typeof window !== "undefined") window.location.assign("/auth");
+      if (typeof window !== "undefined") {
+        localStorage.removeItem("auth-user");
+        window.location.assign("/auth");
+      }
     }
 
     return Promise.reject(error);

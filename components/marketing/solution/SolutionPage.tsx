@@ -1,9 +1,12 @@
+"use client";
+
 import Link from "next/link";
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import { ArrowIcon } from "../ArrowIcon";
 import { MiniPanel } from "./MiniPanel";
 import { SolutionFaq } from "./SolutionFaq";
 import type { SolutionData } from "./types";
+import { WhatsAppChatModal, type ChatContext } from "./WhatsAppChatModal";
 
 // Renders a full solution page from data. Wrapped in `.solution-page` so the
 // scoped solution.css applies (and can't touch the landing page). Nav/Footer/
@@ -17,6 +20,14 @@ export function SolutionPage({
   // summary cells and the feed (uptime gauge / insight+chart / workflow).
   heroSignature?: React.ReactNode;
 }) {
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatContext, setChatContext] = useState<ChatContext | null>(null);
+
+  const openChat = (planName: string) => {
+    setChatContext({ planName, trackName: data.breadcrumb, isBundle: false });
+    setChatOpen(true);
+  };
+
   return (
     <div className="solution-page">
       {/* Breadcrumb */}
@@ -156,13 +167,13 @@ export function SolutionPage({
                   >
                     {t.ctaPrimary}
                   </Link>
-                  <Link
-                    href="/contact"
+                  <button
+                    type="button"
                     className={`btn btn-ghost${t.featured ? " on-dark" : ""}`}
-                    prefetch={false}
+                    onClick={() => openChat(t.title)}
                   >
                     Chat with us first
-                  </Link>
+                  </button>
                 </div>
               </div>
             ))}
@@ -394,6 +405,12 @@ export function SolutionPage({
           </div>
         </div>
       </section>
+
+      <WhatsAppChatModal
+        open={chatOpen}
+        onClose={() => setChatOpen(false)}
+        context={chatContext}
+      />
     </div>
   );
 }

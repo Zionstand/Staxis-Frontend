@@ -1,0 +1,197 @@
+/* STAXIS — Admin service catalogue (/a/services).
+   Every selector is namespaced `asvc-*` and scoped under `.staxis-app`.
+   (`svc-*` is already taken by app/(marketing)/on-demand/ondemand.css, and
+   `plan-*` by app/(user)/billing/renew/renew.css — hence the prefix.) */
+
+.staxis-app .asvc-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ── Category card ─────────────────────────────────────────────────────── */
+.staxis-app .asvc-cat.is-hidden {
+  opacity: 0.62;
+}
+.staxis-app .asvc-cat-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.staxis-app .asvc-cat-name h3 {
+  font-family: var(--f-display);
+  font-variation-settings: "opsz" 144;
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+.staxis-app .asvc-rate {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: var(--r-pill);
+  background: var(--signal-tint);
+  color: var(--signal);
+  font-family: var(--f-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+.staxis-app .asvc-rate svg {
+  width: 12px;
+  height: 12px;
+}
+.staxis-app .asvc-cat-desc {
+  margin-top: 8px;
+  max-width: 60ch;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-2);
+}
+.staxis-app .asvc-cat-tools {
+  display: flex;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+/* ── Task rows ─────────────────────────────────────────────────────────── */
+.staxis-app .asvc-tasks {
+  list-style: none;
+  margin-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.staxis-app .asvc-task {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13.5px;
+  flex-wrap: wrap;
+}
+.staxis-app .asvc-task.is-hidden {
+  opacity: 0.55;
+}
+.staxis-app .asvc-task-name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.staxis-app .asvc-task-price {
+  font-family: var(--f-mono);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.staxis-app .asvc-task-price .asvc-unit {
+  color: var(--text-2);
+  margin-left: 4px;
+}
+.staxis-app .asvc-task-tools {
+  display: flex;
+  gap: 2px;
+  flex-shrink: 0;
+}
+.staxis-app .asvc-empty-tasks {
+  padding: 12px 0 4px;
+  font-size: 12.5px;
+  color: var(--text-3);
+}
+
+/* Small square icon button used for edit/delete on rows */
+.staxis-app .asvc-iconbtn {
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-sm);
+  color: var(--text-3);
+  transition: background 0.15s, color 0.15s;
+}
+.staxis-app .asvc-iconbtn:hover {
+  background: rgba(10, 10, 15, 0.05);
+  color: var(--text);
+}
+.staxis-app .asvc-iconbtn.asvc-danger:hover {
+  background: var(--signal-tint);
+  color: var(--signal);
+}
+.staxis-app .asvc-iconbtn svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* ── Switch (replaces the shadcn <Switch/>; same checked/onChange wiring) ─ */
+.staxis-app .asvc-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 14px;
+  background: var(--bone-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+}
+.staxis-app .asvc-switch-row .asvc-switch-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+}
+.staxis-app .asvc-switch-row .asvc-switch-hint {
+  display: block;
+  font-size: 11.5px;
+  color: var(--text-2);
+  margin-top: 2px;
+  line-height: 1.45;
+}
+.staxis-app .asvc-switch {
+  position: relative;
+  width: 40px;
+  height: 22px;
+  flex-shrink: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  background: var(--ash);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-pill);
+  cursor: pointer;
+  transition: background 0.18s, border-color 0.18s;
+}
+.staxis-app .asvc-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 15px;
+  height: 15px;
+  border-radius: var(--r-pill);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.18s;
+}
+.staxis-app .asvc-switch:checked {
+  background: var(--signal);
+  border-color: var(--signal);
+}
+.staxis-app .asvc-switch:checked::after {
+  transform: translateX(18px);
+}
+
+/* Two-up field row inside the service dialog */
+.staxis-app .asvc-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+@media (max-width: 560px) {
+  .staxis-app .asvc-grid-2 {
+    grid-template-columns: 1fr;
+  }
+}

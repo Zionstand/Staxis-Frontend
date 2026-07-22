@@ -5,6 +5,7 @@ import React from "react";
 import "../staxis-app.css";
 import "./admin.css";
 import { StaxisShell } from "@/components/staxis-shell/StaxisShell";
+import { AppLoading } from "@/components/staxis-shell/AppLoading";
 import { useAuthGuard } from "@/hooks/use-auth-guard";
 
 // NOTE: the STAXIS font variables are applied to <body> in the root layout
@@ -18,7 +19,8 @@ export default function AdminLayout({
 }) {
   const { isReady } = useAuthGuard();
 
-  if (!isReady) return null;
+  // Was `return null`, which showed a blank white page for the whole wait.
+  if (!isReady) return <AppLoading />;
 
   return (
     <div className="staxis-app">

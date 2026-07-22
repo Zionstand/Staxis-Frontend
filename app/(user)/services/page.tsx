@@ -2,13 +2,9 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { usePaystackPayment } from "react-paystack";
-import { PageHeader } from "@/components/PageHeader";
 import { Loader } from "@/components/Loader";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import api from "@/lib/api";
 import { env } from "@/lib/env";
@@ -18,24 +14,51 @@ import {
   IconMinus,
   IconTrash,
   IconClock,
-  IconChevronRight,
 } from "@tabler/icons-react";
 import {
   ServiceCategory,
   ServiceTask,
   ServiceRequest,
   ServiceOrder,
+  ServiceRequestStatus,
+  ServiceOrderStatus,
   STATUS_CONFIG,
   ORDER_STATUS_CONFIG,
   formatNaira,
   formatDate,
 } from "@/lib/ondemand";
+import "./services.css";
 
 const generateRef = () =>
   `ODR_${Date.now()}_${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
 
+/* STAXIS pill classes. Labels still come from the shared *_STATUS_CONFIG maps
+   so copy stays in one place. */
+const REQUEST_TAG: Record<ServiceRequestStatus, string> = {
+  REQUESTED: "tag-neutral",
+  SCOPING: "tag-neutral",
+  QUOTED: "tag-warn",
+  APPROVED: "tag-info",
+  INVOICED: "tag-info",
+  PAID: "tag-success",
+  IN_PROGRESS: "tag-info",
+  DELIVERED: "tag-success",
+  CLOSED: "tag-neutral",
+  DECLINED: "tag-danger",
+  CANCELLED: "tag-neutral",
+};
+const ORDER_TAG: Record<ServiceOrderStatus, string> = {
+  PENDING_PAYMENT: "tag-warn",
+  PAID: "tag-success",
+  IN_PROGRESS: "tag-info",
+  DELIVERED: "tag-success",
+  CLOSED: "tag-neutral",
+  CANCELLED: "tag-danger",
+};
+
 export default function ServicesStorefront() {
   const { user } = useAuth();
+  const router = useRouter();
   const [catalogue, setCatalogue] = useState<ServiceCategory[]>([]);
   const [orders, setOrders] = useState<ServiceOrder[]>([]);
   const [requests, setRequests] = useState<ServiceRequest[]>([]);
@@ -137,170 +160,260 @@ export default function ServicesStorefront() {
 
   if (loading) {
     return (
-      <div className="flex h-64 items-center justify-center">
+      <div style={{ display: "flex", justifyContent: "center", padding: "60px 0" }}>
         <Loader text="Loading services…" />
       </div>
     );
   }
 
   return (
-    <div className="space-y-8">
-      <PageHeader
-        title="On-Demand Services"
-        description="Buy a fixed-price service and pay right away, or request a quote for custom work."
-      />
+    <>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">On-Demand Services</h1>
+          <p className="page-sub">
+            Buy a fixed-price service and pay right away, or request a quote for custom work
+          </p>
+        </div>
+        <Link href="/services/new" className="btn btn-primary">
+          <IconPlus />
+          Request a quote
+        </Link>
+      </div>
+
+      {/* Hero */}
+      <div className="csvc-hero">
+        <div>
+          <h2>
+            Pay for what you need, <span className="csvc-accent">nothing more.</span>
+          </h2>
+          <p>
+            Fixed-price services are billed as shown and start the moment you pay.
+            Anything bigger or bespoke is scoped and quoted first — no work begins
+            until you approve the number.
+          </p>
+          <Link href="/services/new" className="btn btn-primary">
+            Request a quote →
+          </Link>
+        </div>
+        <div className="csvc-hero-aside">
+          <div className="csvc-hero-note">
+            <div className="csvc-note-title">Fixed price</div>
+            <div className="csvc-note-sub">Add to cart, pay by card, we start immediately.</div>
+          </div>
+          <div className="csvc-hero-note">
+            <div className="csvc-note-title">Hourly work</div>
+            <div className="csvc-note-sub">We scope it, send a quote, and wait for your approval.</div>
+          </div>
+          <div className="csvc-hero-note">
+            <div className="csvc-note-title">After-hours</div>
+            <div className="csvc-note-sub">Flag it on the request — a surcharge may apply.</div>
+          </div>
+        </div>
+      </div>
 
       {/* Cart */}
       {cartLines.length > 0 && (
-        <Card className="border-primary/30">
-          <CardContent className="space-y-3 py-5">
-            <h2 className="text-sm font-semibold">Your cart</h2>
-            <ul className="divide-y">
-              {cartLines.map(({ task, qty, lineTotal }) => (
-                <li key={task.id} className="flex items-center gap-3 py-2.5">
-                  <span className="min-w-0 flex-1 text-sm">{task.name}</span>
-                  <div className="flex items-center gap-1">
-                    <Button size="icon" variant="outline" className="size-7" onClick={() => setQty(task.id, qty - 1)} aria-label="Decrease">
-                      <IconMinus className="size-3.5" />
-                    </Button>
-                    <span className="w-6 text-center text-sm tabular-nums">{qty}</span>
-                    <Button size="icon" variant="outline" className="size-7" onClick={() => setQty(task.id, qty + 1)} aria-label="Increase">
-                      <IconPlus className="size-3.5" />
-                    </Button>
-                  </div>
-                  <span className="w-24 text-right text-sm font-semibold tabular-nums">
-                    {formatNaira(lineTotal)}
-                  </span>
-                  <Button size="icon" variant="ghost" onClick={() => setQty(task.id, 0)} aria-label="Remove">
-                    <IconTrash className="size-4" />
-                  </Button>
-                </li>
-              ))}
-            </ul>
-            <div className="flex items-center justify-between border-t pt-3">
-              <span className="font-semibold">Total</span>
-              <span className="text-lg font-semibold tabular-nums">{formatNaira(cartTotal)}</span>
+        <div className="card card-lg csvc-cart">
+          <div className="card-header">
+            <div>
+              <div className="card-title">Your cart</div>
+              <div className="card-sub">
+                {cartLines.length} service{cartLines.length === 1 ? "" : "s"} ready to pay for
+              </div>
             </div>
-            <Button className="w-full" onClick={checkout} disabled={placing}>
-              {placing ? "Processing…" : `Pay ${formatNaira(cartTotal)}`}
-            </Button>
-          </CardContent>
-        </Card>
+          </div>
+          {cartLines.map(({ task, qty, lineTotal }) => (
+            <div className="csvc-cart-row" key={task.id}>
+              <span className="csvc-cart-name">{task.name}</span>
+              <span className="csvc-qty">
+                <button type="button" onClick={() => setQty(task.id, qty - 1)} aria-label="Decrease">
+                  <IconMinus />
+                </button>
+                <span className="csvc-qty-n">{qty}</span>
+                <button type="button" onClick={() => setQty(task.id, qty + 1)} aria-label="Increase">
+                  <IconPlus />
+                </button>
+              </span>
+              <span className="csvc-cart-amt">{formatNaira(lineTotal)}</span>
+              <button
+                type="button"
+                className="csvc-remove"
+                onClick={() => setQty(task.id, 0)}
+                aria-label="Remove"
+              >
+                <IconTrash />
+              </button>
+            </div>
+          ))}
+          <div className="csvc-total">
+            <span className="csvc-total-label">Total</span>
+            <span className="csvc-total-value">{formatNaira(cartTotal)}</span>
+          </div>
+          <button
+            type="button"
+            className="btn btn-primary btn-block"
+            style={{ marginTop: 16 }}
+            onClick={checkout}
+            disabled={placing}
+          >
+            {placing ? "Processing…" : `Pay ${formatNaira(cartTotal)}`}
+          </button>
+        </div>
       )}
 
       {/* Your orders */}
       {orders.length > 0 && (
-        <section className="space-y-2">
-          <h2 className="text-sm font-semibold text-muted-foreground">Your orders</h2>
-          <div className="space-y-2">
-            {orders.map((o) => {
-              const s = ORDER_STATUS_CONFIG[o.status];
-              return (
-                <Card key={o.id}>
-                  <CardContent className="flex items-center gap-3 py-3">
-                    <span className="font-mono text-xs text-muted-foreground">#{o.orderNumber}</span>
-                    <span className="min-w-0 flex-1 truncate text-sm">
-                      {o.items.map((i) => i.name).join(", ")}
-                    </span>
-                    <Badge className={cn("border-none", s.className)}>{s.label}</Badge>
-                    <span className="w-24 text-right text-sm font-semibold tabular-nums">
-                      {formatNaira(o.total)}
-                    </span>
-                  </CardContent>
-                </Card>
-              );
-            })}
+        <div className="table-wrap" style={{ marginBottom: 24 }}>
+          <div className="table-toolbar">
+            <div>
+              <div style={{ fontSize: 15, fontWeight: 600 }}>Your orders</div>
+              <div style={{ fontSize: 12.5, color: "var(--text-2)", marginTop: 2 }}>
+                Fixed-price services you&apos;ve bought
+              </div>
+            </div>
           </div>
-        </section>
+          <table>
+            <thead>
+              <tr>
+                <th>Order</th>
+                <th>Services</th>
+                <th>Status</th>
+                <th style={{ textAlign: "right" }}>Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              {orders.map((o) => {
+                const s = ORDER_STATUS_CONFIG[o.status];
+                return (
+                  <tr key={o.id}>
+                    <td className="td-mono">#{o.orderNumber}</td>
+                    <td>
+                      <div className="td-primary">{o.items.map((i) => i.name).join(", ")}</div>
+                    </td>
+                    <td>
+                      <span className={`tag ${ORDER_TAG[o.status] ?? "tag-neutral"}`}>{s.label}</span>
+                    </td>
+                    <td className="td-mono" style={{ textAlign: "right" }}>
+                      {formatNaira(o.total)}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
 
       {/* Your quote requests */}
       {requests.length > 0 && (
-        <section className="space-y-2">
-          <h2 className="text-sm font-semibold text-muted-foreground">Your quote requests</h2>
-          <div className="space-y-2">
-            {requests.map((req) => {
-              const s = STATUS_CONFIG[req.status];
-              return (
-                <Link key={req.id} href={`/services/${req.id}`} className="block">
-                  <Card className="transition-colors hover:border-primary/40">
-                    <CardContent className="flex items-center gap-3 py-3">
-                      <span className="font-mono text-xs text-muted-foreground">#{req.requestNumber}</span>
-                      <span className="min-w-0 flex-1 truncate text-sm">{req.summary}</span>
-                      <Badge className={cn("border-none", s.className)}>{s.label}</Badge>
-                      <IconChevronRight className="size-4 shrink-0 text-muted-foreground" />
-                    </CardContent>
-                  </Card>
-                </Link>
-              );
-            })}
+        <div className="table-wrap" style={{ marginBottom: 24 }}>
+          <div className="table-toolbar">
+            <div>
+              <div style={{ fontSize: 15, fontWeight: 600 }}>Your quote requests</div>
+              <div style={{ fontSize: 12.5, color: "var(--text-2)", marginTop: 2 }}>
+                Custom work we&apos;re scoping or delivering
+              </div>
+            </div>
           </div>
-        </section>
+          <table>
+            <thead>
+              <tr>
+                <th>Request</th>
+                <th>Summary</th>
+                <th>Status</th>
+                <th>Submitted</th>
+                <th style={{ textAlign: "right" }}>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {requests.map((req) => {
+                const s = STATUS_CONFIG[req.status];
+                return (
+                  <tr
+                    key={req.id}
+                    style={{ cursor: "pointer" }}
+                    onClick={() => router.push(`/services/${req.id}`)}
+                  >
+                    <td className="td-mono">#{req.requestNumber}</td>
+                    <td>
+                      <div className="td-primary">{req.summary}</div>
+                    </td>
+                    <td>
+                      <span className={`tag ${REQUEST_TAG[req.status] ?? "tag-neutral"}`}>
+                        {s.label}
+                      </span>
+                    </td>
+                    <td className="td-mono">{formatDate(req.createdAt)}</td>
+                    <td className="td-actions" onClick={(e) => e.stopPropagation()}>
+                      <Link href={`/services/${req.id}`} className="btn btn-ghost btn-sm">
+                        View
+                      </Link>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
 
       {/* Shop */}
-      <section className="space-y-4">
-        <div>
-          <h2 className="text-lg font-semibold">Browse services</h2>
-          <p className="text-sm text-muted-foreground">
-            Fixed-price services are billed as shown. Hourly work is quoted first.
-          </p>
-        </div>
-
-        <div className="space-y-4">
-          {catalogue.map((cat) => (
-            <Card key={cat.id}>
-              <CardContent className="py-5">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <div>
-                    <h3 className="font-semibold">{cat.name}</h3>
-                    {cat.description && (
-                      <p className="mt-0.5 max-w-2xl text-sm text-muted-foreground">
-                        {cat.description}
-                      </p>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-1 rounded-full bg-primary/10 px-3 py-1 text-sm font-semibold text-primary">
-                    <IconClock className="size-3.5" />
-                    {formatNaira(cat.hourlyRate)}/hr
-                  </div>
+      <span className="section-label">Browse services</span>
+      <div className="csvc-stack">
+        {catalogue.map((cat) => (
+          <div className="card card-lg" key={cat.id}>
+            <div className="card-header">
+              <div>
+                <div className="csvc-cat-name">
+                  <h3>{cat.name}</h3>
                 </div>
+                {cat.description && <p className="csvc-cat-desc">{cat.description}</p>}
+              </div>
+              <span className="csvc-rate">
+                <IconClock />
+                {formatNaira(cat.hourlyRate)}/hr
+              </span>
+            </div>
 
-                {cat.tasks.length > 0 && (
-                  <ul className="mt-4 divide-y">
-                    {cat.tasks.map((task) => (
-                      <li key={task.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5">
-                        <span className="min-w-0 flex-1 text-sm">{task.name}</span>
-                        {task.pricingType === "FIXED" ? (
-                          <>
-                            <span className="text-sm font-semibold tabular-nums">
-                              {formatNaira(task.fixedPrice)}
-                              {task.unit ? (
-                                <span className="ml-1 font-normal text-muted-foreground">{task.unit}</span>
-                              ) : null}
-                            </span>
-                            <Button size="sm" onClick={() => add(task.id)}>
-                              <IconPlus className="size-4" />
-                              Add
-                            </Button>
-                          </>
-                        ) : (
-                          <>
-                            <Badge variant="secondary">Hourly</Badge>
-                            <Button asChild size="sm" variant="outline">
-                              <Link href={`/services/new?tasks=${task.id}`}>Request a quote</Link>
-                            </Button>
-                          </>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      </section>
-    </div>
+            {cat.tasks.length > 0 && (
+              <ul className="csvc-tasks">
+                {cat.tasks.map((task) => (
+                  <li className="csvc-task" key={task.id}>
+                    <span className="csvc-task-name">{task.name}</span>
+                    {task.pricingType === "FIXED" ? (
+                      <>
+                        <span className="csvc-task-price">
+                          {formatNaira(task.fixedPrice)}
+                          {task.unit ? <span className="csvc-unit">{task.unit}</span> : null}
+                        </span>
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-sm"
+                          onClick={() => add(task.id)}
+                        >
+                          <IconPlus />
+                          Add
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <span className="tag tag-info">Hourly</span>
+                        <Link
+                          href={`/services/new?tasks=${task.id}`}
+                          className="btn btn-ghost btn-sm"
+                        >
+                          Request a quote
+                        </Link>
+                      </>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ))}
+      </div>
+    </>
   );
 }

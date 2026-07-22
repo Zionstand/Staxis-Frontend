@@ -11,8 +11,8 @@ export const dataAnalytics: SolutionData = {
     sub: "Managed Analytics dashboards that tell you not just what happened, but what it means and what to do about it. Delivered monthly by analysts who own the outcome, not a piece of software you can't use.",
     pills: [
       { pre: "From ", strong: "₦90,000", post: "/mo" },
-      { pre: "+ ", strong: "₦150k", post: " one-time setup" },
-      { strong: "Up to 5", post: " Analytics pages" },
+      { pre: "+ ", strong: "₦45k", post: " one-time setup" },
+      { strong: "Up to 3", post: " report pages" },
     ],
     // No feed on this page — the signature is the insight panel + chart.
     mini: {
@@ -117,7 +117,7 @@ export const dataAnalytics: SolutionData = {
         who: "Primary analytics infrastructure and monthly intelligence for businesses with one main data source.",
         price: "₦90,000",
         per: "/month",
-        setup: "One primary data source · No setup fee",
+        setup: "One primary data source · + ₦45,000 one-time setup",
         items: [
           "Primary analytics platform integration and governance",
           "Analytics dashboard (up to 3 report pages)",
@@ -136,7 +136,7 @@ export const dataAnalytics: SolutionData = {
         who: "Multi-source intelligence for businesses requiring connected analytics across digital, commercial, and operational streams.",
         price: "₦165,000",
         per: "/month",
-        setup: "+ ₦150,000 one-time setup",
+        setup: "+ ₦85,000 one-time setup",
         featured: true,
         badge: "Most popular",
         items: [
@@ -258,7 +258,7 @@ export const dataAnalytics: SolutionData = {
       {
         category: "Setup and scope",
         rows: [
-          ["One-time setup fee", "None", "₦150,000", "₦150,000", "Custom"],
+          ["One-time setup fee", "₦45,000", "₦85,000", "₦150,000", "Custom"],
           ["Data sources", "1 primary", "Multi-source", "Multi-source + custom pipeline", "Enterprise-scale"],
         ],
       },
@@ -352,7 +352,7 @@ export const dataAnalytics: SolutionData = {
     h2: "Data is one layer. Here's the other three.",
     cards: [
       { num: "Track 01 · Infrastructure", title: "Business IT Management", blurb: "Managed M365, Google Workspace, Zoho. User lifecycle, email security, helpdesk, licence optimisation.", priceLabel: "From ₦75,000/mo", href: "/solutions/business-it" },
-      { num: "Track 02 · Infrastructure", title: "Digital Systems Management", blurb: "Security patching, WAF, backups, uptime monitoring, DR drills. Infrastructure guarded and governed.", priceLabel: "From ₦65,000/mo", href: "/solutions/digital-systems" },
+      { num: "Track 02 · Infrastructure", title: "Digital Systems Management", blurb: "Security patching, WAF, backups, uptime monitoring, DR drills. Infrastructure guarded and governed.", priceLabel: "From ₦60,000/mo", href: "/solutions/digital-systems" },
       { num: "Track 04 · Intelligence", title: "AI Operations and Automations", blurb: "Production AI deployments: chatbots, CRM intelligence, workflow automation, under SLA.", priceLabel: "From ₦65,000/mo", href: "/solutions/ai-operations" },
     ],
   },

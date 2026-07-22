@@ -1,21 +1,35 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useParams } from "next/navigation";
-import { PageHeader } from "@/components/PageHeader";
 import { Loader } from "@/components/Loader";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
-import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import api from "@/lib/api";
 import {
   ServiceRequest,
+  ServiceRequestStatus,
   STATUS_CONFIG,
   formatNaira,
   formatDate,
 } from "@/lib/ondemand";
+import "../services.css";
+
+/* STAXIS pill class per request status. Labels still come from
+   STATUS_CONFIG so copy stays in one place. */
+const REQUEST_TAG: Record<ServiceRequestStatus, string> = {
+  REQUESTED: "tag-neutral",
+  SCOPING: "tag-neutral",
+  QUOTED: "tag-warn",
+  APPROVED: "tag-info",
+  INVOICED: "tag-info",
+  PAID: "tag-success",
+  IN_PROGRESS: "tag-info",
+  DELIVERED: "tag-success",
+  CLOSED: "tag-neutral",
+  DECLINED: "tag-danger",
+  CANCELLED: "tag-neutral",
+};
 
 export default function ServiceRequestDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -50,7 +64,7 @@ export default function ServiceRequestDetailPage() {
 
   if (loading) {
     return (
-      <div className="flex h-64 items-center justify-center">
+      <div style={{ display: "flex", justifyContent: "center", padding: "60px 0" }}>
         <Loader text="Loading request…" />
       </div>
     );
@@ -58,10 +72,24 @@ export default function ServiceRequestDetailPage() {
 
   if (!request) {
     return (
-      <div className="space-y-4">
-        <PageHeader back title="Request" />
-        <p className="text-muted-foreground">We couldn&apos;t load this request.</p>
-      </div>
+      <>
+        <div className="page-header">
+          <div>
+            <Link href="/services" className="card-link" style={{ fontSize: 13 }}>
+              ← Back to services
+            </Link>
+            <h1 className="page-title" style={{ marginTop: 6 }}>
+              Request
+            </h1>
+          </div>
+        </div>
+        <div className="card">
+          <div className="empty">
+            <div className="empty-title">We couldn&apos;t load this request.</div>
+            <div className="empty-sub">It may have been removed, or the link is wrong.</div>
+          </div>
+        </div>
+      </>
     );
   }
 
@@ -69,109 +97,126 @@ export default function ServiceRequestDetailPage() {
   const hasQuote = request.items.length > 0 && request.quotedAmount != null;
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <PageHeader back title={`Request #${request.requestNumber}`} />
-        <Badge className={cn("border-none", s.className)}>{s.label}</Badge>
+    <>
+      <div className="page-header">
+        <div>
+          <Link href="/services" className="card-link" style={{ fontSize: 13 }}>
+            ← Back to services
+          </Link>
+          <h1 className="page-title" style={{ marginTop: 6 }}>
+            Request #{request.requestNumber}
+          </h1>
+          <p className="page-sub">
+            Submitted {formatDate(request.createdAt)}
+            {request.afterHours ? " · After-hours" : ""}
+          </p>
+        </div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <span className={`tag ${REQUEST_TAG[request.status] ?? "tag-neutral"}`}>{s.label}</span>
+          {request.afterHours && <span className="tag tag-warn">After-hours</span>}
+        </div>
       </div>
 
-      {/* Summary */}
-      <Card>
-        <CardContent className="space-y-3 py-5">
-          <div>
-            <h2 className="font-semibold">{request.summary}</h2>
-            <p className="text-xs text-muted-foreground">
-              Submitted {formatDate(request.createdAt)}
-              {request.afterHours ? " · After-hours" : ""}
-            </p>
+      <div className="csvc-detail">
+        {/* Summary */}
+        <div className="card card-lg">
+          <div className="card-header">
+            <div>
+              <div className="card-title">What you asked for</div>
+              <div className="card-sub">Submitted {formatDate(request.createdAt)}</div>
+            </div>
           </div>
-          {request.details && (
-            <p className="whitespace-pre-wrap text-sm text-muted-foreground">
-              {request.details}
-            </p>
-          )}
-        </CardContent>
-      </Card>
+          <div className="csvc-summary">{request.summary}</div>
+          {request.details && <p className="csvc-body">{request.details}</p>}
+        </div>
 
-      {/* Quote */}
-      {hasQuote && (
-        <Card>
-          <CardContent className="py-5">
-            <h3 className="mb-3 text-sm font-semibold text-muted-foreground">
-              Quote
-            </h3>
+        {/* Quote */}
+        {hasQuote && (
+          <div className="card card-lg">
+            <div className="card-header">
+              <div>
+                <div className="card-title">Your quote</div>
+                <div className="card-sub">No work starts until you approve it</div>
+              </div>
+            </div>
             {request.scopeNotes && (
-              <p className="mb-3 whitespace-pre-wrap text-sm">{request.scopeNotes}</p>
+              <p className="csvc-body" style={{ marginTop: 0, marginBottom: 14 }}>
+                {request.scopeNotes}
+              </p>
             )}
-            <ul className="divide-y">
-              {request.items.map((item) => (
-                <li
-                  key={item.id}
-                  className="flex items-center justify-between gap-3 py-2 text-sm"
-                >
-                  <span className="min-w-0 flex-1">
-                    {item.name}
-                    {item.quantity > 1 && (
-                      <span className="text-muted-foreground"> × {item.quantity}</span>
-                    )}
-                  </span>
-                  <span className="tabular-nums">{formatNaira(item.lineTotal)}</span>
-                </li>
-              ))}
-            </ul>
-            <div className="mt-3 flex items-center justify-between border-t pt-3 font-semibold">
-              <span>Total</span>
-              <span className="tabular-nums">
-                {formatNaira(request.quotedAmount)}
-              </span>
+            {request.items.map((item) => (
+              <div className="csvc-line" key={item.id}>
+                <span>
+                  {item.name}
+                  {item.quantity > 1 && <span className="csvc-qty-x"> × {item.quantity}</span>}
+                </span>
+                <span className="csvc-amt">{formatNaira(item.lineTotal)}</span>
+              </div>
+            ))}
+            <div className="csvc-total">
+              <span className="csvc-total-label">Total</span>
+              <span className="csvc-total-value">{formatNaira(request.quotedAmount)}</span>
             </div>
 
             {request.status === "QUOTED" && (
-              <Button
-                className="mt-4 w-full"
+              <button
+                type="button"
+                className="btn btn-primary btn-lg btn-block"
+                style={{ marginTop: 16 }}
                 onClick={approve}
                 disabled={approving}
               >
                 {approving ? "Approving…" : "Approve quote"}
-              </Button>
+              </button>
             )}
             {request.status === "APPROVED" && (
-              <p className="mt-4 rounded-md bg-muted p-3 text-sm text-muted-foreground">
-                Quote approved — your invoice is on the way. You&apos;ll be able to
-                pay it here.
-              </p>
+              <div className="info-line" style={{ marginTop: 16 }}>
+                Quote approved — your invoice is on the way. You&apos;ll be able to pay it here.
+              </div>
             )}
-          </CardContent>
-        </Card>
-      )}
+          </div>
+        )}
 
-      {!hasQuote && request.status === "REQUESTED" && (
-        <p className="rounded-md bg-muted p-4 text-sm text-muted-foreground">
-          Thanks — we&apos;ve received your request and will confirm the scope and
-          send a quote shortly.
-        </p>
-      )}
+        {!hasQuote && request.status === "REQUESTED" && (
+          <div className="banner banner-warn">
+            <svg className="banner-icon" viewBox="0 0 20 20" fill="none">
+              <circle cx="10" cy="10" r="7.5" stroke="currentColor" strokeWidth="1.5" />
+              <path d="M10 6.5V10l2.5 2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+            <div className="banner-body">
+              <span className="banner-title">We&apos;ve got it.</span>
+              <span className="banner-sub">
+                We&apos;re confirming the scope and will send a quote shortly.
+              </span>
+            </div>
+          </div>
+        )}
 
-      {/* Timeline */}
-      {request.events.length > 0 && (
-        <div className="space-y-2">
-          <h3 className="text-sm font-semibold text-muted-foreground">History</h3>
-          <ol className="space-y-2 border-l pl-4">
-            {request.events.map((ev) => (
-              <li key={ev.id} className="relative">
-                <span className="absolute -left-[21px] top-1.5 size-2 rounded-full bg-primary" />
-                <p className="text-sm font-medium">
-                  {STATUS_CONFIG[ev.status]?.label ?? ev.status}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {formatDate(ev.createdAt)}
-                  {ev.note ? ` · ${ev.note}` : ""}
-                </p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      )}
-    </div>
+        {/* Timeline */}
+        {request.events.length > 0 && (
+          <div className="card card-lg">
+            <div className="card-header">
+              <div>
+                <div className="card-title">History</div>
+                <div className="card-sub">Every step on this request</div>
+              </div>
+            </div>
+            <ol className="csvc-timeline">
+              {request.events.map((ev) => (
+                <li key={ev.id}>
+                  <div className="csvc-t-label">
+                    {STATUS_CONFIG[ev.status]?.label ?? ev.status}
+                  </div>
+                  <div className="csvc-t-meta">
+                    {formatDate(ev.createdAt)}
+                    {ev.note ? ` · ${ev.note}` : ""}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
+      </div>
+    </>
   );
 }

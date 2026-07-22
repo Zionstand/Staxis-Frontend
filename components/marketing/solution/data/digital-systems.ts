@@ -10,7 +10,7 @@ export const digitalSystems: SolutionData = {
     h1Accent: "Never guessing.",
     sub: "Security patching, vulnerability scanning, WAF, backup verification, uptime monitoring, SSL, DNS. Infrastructure management at the systems level, delivered by engineers who watch continuously.",
     pills: [
-      { pre: "From ", strong: "₦65,000", post: "/mo" },
+      { pre: "From ", strong: "₦60,000", post: "/mo" },
       { strong: "99.9%", post: " uptime target" },
       { strong: "24/7", post: " monitoring" },
     ],
@@ -57,7 +57,7 @@ export const digitalSystems: SolutionData = {
         title: "Patching and Vulnerability",
         blurb: "Keep the front door locked. Every day, not just when a scanner tells you.",
         items: [
-          { text: "Monthly security patching (OS, app, dependency layers)", tier: "Solo/Micro" },
+          { text: "Monthly security patching (OS, app, dependency layers)", tier: "Core" },
           { text: "Weekly automated vulnerability scanning", tier: "All plans" },
           { text: "Weekly patching with expedited release cycle", tier: "Advanced+" },
           { text: "Daily vulnerability scanning with auto-remediation", tier: "Advanced+" },
@@ -69,7 +69,7 @@ export const digitalSystems: SolutionData = {
         title: "Backup and Continuity",
         blurb: "A backup is only real if it restores. We verify every one.",
         items: [
-          { text: "Monthly encrypted off-site backup with integrity verification", tier: "All plans" },
+          { text: "Daily encrypted off-site backup with integrity verification", tier: "All plans" },
           { text: "Automated backup restoration testing", tier: "Advanced+" },
           { text: "Bi-annual disaster recovery drills", tier: "Elite+" },
           { text: "Documented continuity playbook", tier: "Elite+" },
@@ -108,10 +108,10 @@ export const digitalSystems: SolutionData = {
         blurb: "Change is where things break. Every deployment goes through review, staging, and rollback planning.",
         fullWidth: true,
         items: [
-          { text: "1 managed content deployment/month", tier: "Solo/Micro" },
+          { text: "1 managed content deployment/month", tier: "Core" },
           { text: "3 managed content deployments/month", tier: "Advanced" },
           { text: "5 managed content deployments/month", tier: "Elite" },
-          { text: "8-hour incident response SLA", tier: "Solo/Micro" },
+          { text: "8-hour incident response SLA", tier: "Core" },
           { text: "4-hour critical incident response SLA", tier: "Advanced" },
           { text: "2-hour critical incident response SLA", tier: "Elite+" },
         ],
@@ -127,15 +127,15 @@ export const digitalSystems: SolutionData = {
     tiers: [
       {
         name: "Tier 01",
-        title: "Solo / Micro",
+        title: "Core",
         who: "Primary web presence. Foundational digital infrastructure for small businesses with a primary website.",
-        price: "₦65,000",
+        price: "₦60,000",
         per: "/month",
         setup: "1 primary site · 8-hour response SLA",
         items: [
           "Monthly security patching (OS, app, dependency layers)",
-          "Weekly automated vulnerability scanning with integrity verification",
-          "Monthly encrypted off-site backup with integrity verification",
+          "Weekly automated vulnerability scanning",
+          "Daily encrypted off-site backup with integrity verification",
           "24/7 uptime and availability monitoring",
           "SSL/TLS certificate management and renewal",
           "DNS health monitoring",
@@ -155,7 +155,7 @@ export const digitalSystems: SolutionData = {
         featured: true,
         badge: "Most popular",
         items: [
-          "Everything in Solo/Micro",
+          "Everything in Core",
           "Weekly security patching with expedited release cycle",
           "Daily vulnerability scanning with automated remediation",
           "Web Application Firewall (WAF) deployment and management",
@@ -266,7 +266,7 @@ export const digitalSystems: SolutionData = {
     h2: "Every feature, side by side.",
     body: "For teams that want to see the fine print before choosing.",
     columns: [
-      { name: "Solo/Micro", price: "₦65k", per: "/mo" },
+      { name: "Core", price: "₦60k", per: "/mo" },
       { name: "Advanced", price: "₦100k", per: "/mo", featured: true },
       { name: "Elite", price: "₦185k", per: "/mo" },
       { name: "Enterprise", price: "Custom" },
@@ -291,7 +291,7 @@ export const digitalSystems: SolutionData = {
       {
         category: "Backup and continuity",
         rows: [
-          ["Monthly encrypted off-site backup", "✓", "✓", "✓", "✓"],
+          ["Daily encrypted off-site backup", "✓", "✓", "✓", "✓"],
           ["Automated restoration testing", "—", "✓", "✓", "✓"],
           ["Bi-annual DR drill", "—", "—", "✓", "✓"],
           ["Multi-site failover architecture", "—", "—", "—", "✓"],

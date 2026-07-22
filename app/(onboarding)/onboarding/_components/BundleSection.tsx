@@ -2,8 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { Zap } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
 import api from "@/lib/api";
 
 interface ApiBundlePlan {
@@ -71,20 +69,20 @@ export const BundleSection = ({
   };
 
   return (
-    <div className="mt-8 space-y-4">
-      <div className="flex items-center gap-3">
-        <div className="bg-amber-100 p-2 rounded-lg">
-          <Zap className="size-4 text-amber-600 fill-amber-600" />
-        </div>
+    <section className="ob-bundles">
+      <div className="ob-section-head">
+        <span className="ob-section-icon">
+          <Zap />
+        </span>
         <div>
-          <p className="text-sm font-bold text-slate-900">Quick-select a Bundle</p>
-          <p className="text-xs text-slate-500">
+          <p className="ob-section-title">Quick-select a Bundle</p>
+          <p className="ob-section-sub">
             Click a bundle to pre-fill all its plans at once.
           </p>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+      <div className="ob-bundle-grid">
         {bundles.map((bundle) => {
           const regularTotal = bundle.plans.reduce(
             (s, bp) => s + bp.plan.price,
@@ -99,53 +97,38 @@ export const BundleSection = ({
               key={bundle.id}
               type="button"
               onClick={() => handleSelect(bundle)}
-              className={cn(
-                "relative text-left rounded-xl border-2 p-4 transition-all hover:shadow-md",
-                bundle.highlight
-                  ? "border-primary bg-primary/5 hover:bg-primary/10"
-                  : "border-slate-200 bg-white hover:border-primary/40",
-              )}
+              className={`ob-bundle${bundle.highlight ? " highlight" : ""}`}
             >
               {bundle.highlight && (
-                <span className="absolute -top-2.5 left-4 rounded-full bg-primary px-2.5 py-0.5 text-[10px] font-black text-white uppercase tracking-wider">
-                  Best Value
-                </span>
+                <span className="ob-bundle-flag">Best Value</span>
               )}
 
-              <p className="font-bold text-sm text-slate-900 mb-1">
-                {bundle.name}
-              </p>
+              <p className="ob-bundle-name">{bundle.name}</p>
               {bundle.description && (
-                <p className="text-xs text-slate-400 mb-2">{bundle.description}</p>
+                <p className="ob-bundle-desc">{bundle.description}</p>
               )}
 
               {/* Plan chips */}
-              <div className="flex flex-wrap gap-1 mb-3">
+              <div className="ob-chips">
                 {bundle.plans.map((bp) => (
-                  <Badge
-                    key={bp.plan.id}
-                    variant="outline"
-                    className="text-[10px] font-medium border-slate-200 bg-slate-50 text-slate-600"
-                  >
+                  <span key={bp.plan.id} className="ob-chip">
                     {bp.plan.name}
-                    <span className="ml-1 text-primary font-bold">
-                      ₦{(bp.plan.price / 1000).toFixed(0)}k
-                    </span>
-                  </Badge>
+                    <em>₦{(bp.plan.price / 1000).toFixed(0)}k</em>
+                  </span>
                 ))}
               </div>
 
-              <div className="flex items-center justify-between">
+              <div className="ob-bundle-foot">
                 <div>
-                  <p className="text-[10px] text-slate-400 line-through">
+                  <p className="ob-bundle-was">
                     ₦{regularTotal.toLocaleString()}/mo
                   </p>
-                  <p className="text-base font-black text-slate-900">
+                  <p className="ob-bundle-price">
                     ₦{bundle.bundlePrice.toLocaleString()}
-                    <span className="text-xs font-normal text-slate-400">/mo</span>
+                    <span className="unit">/mo</span>
                   </p>
                 </div>
-                <span className="rounded-full bg-green-50 border border-green-200 text-green-700 text-[10px] font-bold px-2 py-0.5">
+                <span className="ob-bundle-save">
                   Save ₦{annualSaving.toLocaleString()}/yr
                 </span>
               </div>
@@ -153,6 +136,6 @@ export const BundleSection = ({
           );
         })}
       </div>
-    </div>
+    </section>
   );
 };

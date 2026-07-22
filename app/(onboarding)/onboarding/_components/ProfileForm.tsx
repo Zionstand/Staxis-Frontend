@@ -1,31 +1,13 @@
-﻿"use client";
+"use client";
 
-import { useForm } from "react-hook-form";
+import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import * as z from "zod";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
 import * as RPNInput from "react-phone-number-input";
 import {
   CountrySelect,
   FlagComponent,
   PhoneInput,
 } from "@/components/PhoneNumberInput";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import {
   OnboardingProfileSchema,
   OnboardingProfileSchemaType,
@@ -40,13 +22,6 @@ import { countries, DEFAULT_PROFILE_IMAGE, states } from "@/constants";
 import { Loader } from "@/components/Loader";
 import { IconCamera } from "@tabler/icons-react";
 import Link from "next/link";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 
 export const ProfileForm = ({ onNext }: { onNext: (data: any) => void }) => {
   const { user } = useAuth();
@@ -72,6 +47,16 @@ export const ProfileForm = ({ onNext }: { onNext: (data: any) => void }) => {
       image: user?.image || "",
     },
   });
+
+  const {
+    register,
+    control,
+    watch,
+    handleSubmit,
+    formState: { errors },
+  } = form;
+
+  const imageValue = watch("image");
 
   useEffect(() => {
     if (user) {
@@ -156,218 +141,198 @@ export const ProfileForm = ({ onNext }: { onNext: (data: any) => void }) => {
   }, [user]);
 
   return (
-    <Card>
-      <CardHeader className="text-center">
-        <CardTitle>Let's get started</CardTitle>
-        <CardDescription>
-          First, tell us who we'll be working with.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-            <ProfilePictureUpload
-              isOpen={showModal}
-              onClose={() => setShowModal(false)}
-              onUpload={(cropped) => {
-                setShowModal(false);
-                handleUpload(cropped);
-              }}
-              currentImage={user?.image}
-            />
+    <div>
+      <div className="ob-form-head">
+        <h2 className="ob-form-title">Let&apos;s get started</h2>
+        <p className="ob-form-sub">
+          First, tell us who we&apos;ll be working with.
+        </p>
+      </div>
 
-            <FormField
-              control={form.control}
-              name="image"
-              render={({ field }) => (
-                <FormItem>
-                  <FormControl className="flex items-center justify-center mb-6">
-                    <div className="relative flex items-center justify-center w-full">
-                      <Image
-                        src={profilePic || field.value || DEFAULT_PROFILE_IMAGE}
-                        alt="User profile picture"
-                        width={1000}
-                        height={1000}
-                        className="rounded-full object-cover size-[250px]"
-                      />
-                      <Button
-                        size="sm"
-                        type="button"
-                        variant={"secondary"}
-                        className="shadow-[0_3px_10px_rgb(0,0,0,0.2)] px-4 absolute bottom-[-15px] left-[50%] translate-x-[-50%] "
-                        onClick={() => setShowModal(true)}
-                        disabled={photoPending || pending}
-                      >
-                        {photoPending ? (
-                          <Loader text="" />
-                        ) : (
-                          <>
-                            <IconCamera /> Edit
-                          </>
-                        )}
-                      </Button>
-                    </div>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
+      <ProfilePictureUpload
+        isOpen={showModal}
+        onClose={() => setShowModal(false)}
+        onUpload={(cropped) => {
+          setShowModal(false);
+          handleUpload(cropped);
+        }}
+        currentImage={user?.image}
+      />
+
+      <form onSubmit={handleSubmit(onSubmit)}>
+        <input type="hidden" {...register("image")} />
+
+        <div className="ob-avatar-wrap">
+          <div className="ob-avatar-inner">
+            <Image
+              src={profilePic || imageValue || DEFAULT_PROFILE_IMAGE}
+              alt="User profile picture"
+              width={116}
+              height={116}
+              className="ob-avatar-img"
             />
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="firstName"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>First Name</FormLabel>
-                    <FormControl>
-                      <Input placeholder="John" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="lastName"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Last name</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Doe" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-            <FormField
-              control={form.control}
-              name="email"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Email</FormLabel>
-                  <FormControl>
-                    <Input placeholder="johndoe@example.com" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm ob-avatar-edit"
+              onClick={() => setShowModal(true)}
+              disabled={photoPending || pending}
+            >
+              {photoPending ? (
+                <Loader text="" />
+              ) : (
+                <>
+                  <IconCamera /> Edit
+                </>
               )}
+            </button>
+          </div>
+        </div>
+        {errors.image && <p className="form-error">{errors.image.message}</p>}
+
+        <div className="form-row-2">
+          <div className="form-group">
+            <label className="form-label" htmlFor="ob-firstName">
+              First Name <span className="req">*</span>
+            </label>
+            <input
+              id="ob-firstName"
+              className="form-input"
+              placeholder="John"
+              {...register("firstName")}
             />
-            <FormField
-              control={form.control}
-              name="phoneNumber"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Phone Number</FormLabel>
-                  <FormControl>
-                    <RPNInput.default
-                      className="flex rounded-md shadow-xs"
-                      international
-                      flagComponent={FlagComponent}
-                      countrySelectComponent={CountrySelect}
-                      inputComponent={PhoneInput}
-                      placeholder="+2348012345679"
-                      value={field.value}
-                      onChange={(value) => field.onChange(value)}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
+            {errors.firstName && (
+              <p className="form-error">{errors.firstName.message}</p>
+            )}
+          </div>
+          <div className="form-group">
+            <label className="form-label" htmlFor="ob-lastName">
+              Last name <span className="req">*</span>
+            </label>
+            <input
+              id="ob-lastName"
+              className="form-input"
+              placeholder="Doe"
+              {...register("lastName")}
             />
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <FormField
-                control={form.control}
-                name="address"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Address</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Enter complete address" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
+            {errors.lastName && (
+              <p className="form-error">{errors.lastName.message}</p>
+            )}
+          </div>
+        </div>
+
+        <div className="form-group">
+          <label className="form-label" htmlFor="ob-email">
+            Email <span className="req">*</span>
+          </label>
+          <input
+            id="ob-email"
+            className="form-input"
+            placeholder="johndoe@example.com"
+            {...register("email")}
+          />
+          {errors.email && <p className="form-error">{errors.email.message}</p>}
+        </div>
+
+        <div className="form-group">
+          <label className="form-label">Phone Number</label>
+          <Controller
+            control={control}
+            name="phoneNumber"
+            render={({ field }) => (
+              <RPNInput.default
+                className="ob-phone"
+                international
+                flagComponent={FlagComponent}
+                countrySelectComponent={CountrySelect}
+                inputComponent={PhoneInput}
+                placeholder="+2348012345679"
+                value={field.value}
+                onChange={(value) => field.onChange(value)}
               />
-              <FormField
-                control={form.control}
-                name="city"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>City</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Ibadan" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="state"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>State</FormLabel>
-                    <Select
-                      onValueChange={field.onChange}
-                      defaultValue={field.value}
-                    >
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select state" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {states.map((state, index) => (
-                          <SelectItem value={state} key={index}>
-                            {state}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="country"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Country</FormLabel>
-                    <Select
-                      onValueChange={field.onChange}
-                      defaultValue={field.value}
-                    >
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select country" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {countries.map((country, index) => (
-                          <SelectItem value={country} key={index}>
-                            {country}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-            <div className="flex items-center justify-start gap-2">
-              <Button asChild variant={"outline"}>
-                <Link href="/dashboard">Skip</Link>
-              </Button>
-              <Button type="submit" disabled={pending}>
-                {pending ? <Loader text="Loading..." /> : "Continue"}
-              </Button>
-            </div>
-          </form>
-        </Form>
-      </CardContent>
-    </Card>
+            )}
+          />
+          {errors.phoneNumber && (
+            <p className="form-error">{errors.phoneNumber.message}</p>
+          )}
+        </div>
+
+        <div className="form-row-2">
+          <div className="form-group">
+            <label className="form-label" htmlFor="ob-address">
+              Address
+            </label>
+            <input
+              id="ob-address"
+              className="form-input"
+              placeholder="Enter complete address"
+              {...register("address")}
+            />
+            {errors.address && (
+              <p className="form-error">{errors.address.message}</p>
+            )}
+          </div>
+          <div className="form-group">
+            <label className="form-label" htmlFor="ob-city">
+              City
+            </label>
+            <input
+              id="ob-city"
+              className="form-input"
+              placeholder="Ibadan"
+              {...register("city")}
+            />
+            {errors.city && <p className="form-error">{errors.city.message}</p>}
+          </div>
+        </div>
+
+        <div className="form-row-2">
+          <div className="form-group">
+            <label className="form-label" htmlFor="ob-state">
+              State
+            </label>
+            <select id="ob-state" className="form-select" {...register("state")}>
+              <option value="">Select state</option>
+              {states.map((state, index) => (
+                <option value={state} key={index}>
+                  {state}
+                </option>
+              ))}
+            </select>
+            {errors.state && (
+              <p className="form-error">{errors.state.message}</p>
+            )}
+          </div>
+          <div className="form-group">
+            <label className="form-label" htmlFor="ob-country">
+              Country
+            </label>
+            <select
+              id="ob-country"
+              className="form-select"
+              {...register("country")}
+            >
+              <option value="">Select country</option>
+              {countries.map((country, index) => (
+                <option value={country} key={index}>
+                  {country}
+                </option>
+              ))}
+            </select>
+            {errors.country && (
+              <p className="form-error">{errors.country.message}</p>
+            )}
+          </div>
+        </div>
+
+        <div className="ob-actions">
+          <Link href="/dashboard" className="btn btn-ghost">
+            Skip
+          </Link>
+          <button type="submit" className="btn btn-primary" disabled={pending}>
+            {pending ? <Loader text="Loading..." /> : "Continue"}
+          </button>
+        </div>
+      </form>
+    </div>
   );
 };

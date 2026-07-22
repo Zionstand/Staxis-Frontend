@@ -17,6 +17,7 @@ export const useSignout = () => {
       toast.error("Oops! Failed to logout");
     } finally {
       useAuth.getState().clearUser();
+      localStorage.removeItem("auth-user"); // belt-and-suspenders, see lib/api.ts
       localStorage.removeItem("lastVisitedPath"); // 🔹 clear last page
       router.push("/auth?logout=true");
     }

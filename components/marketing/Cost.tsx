@@ -38,15 +38,15 @@ const CARDS: CostCard[] = [
   {
     tag: "Option C",
     title: "STAXIS Professional bundle",
-    total: "₦2.5m",
+    total: "₦2.28m",
     per: "/year",
     items: [
-      ["Business IT Management", "₦135k / mo"],
-      ["Digital Systems Management", "Included"],
-      ["Monthly reporting and reviews", "Included"],
+      ["Business IT (Professional)", "₦135k / mo"],
+      ["Digital Systems (Advanced)", "₦100k / mo"],
+      ["Bundle price (vs ₦235k/mo)", "₦190k / mo"],
       ["Multi-engineer team, SLA-backed", "Included"],
     ],
-    note: "Coverage: senior team, four disciplines, 8am to 6pm response with escalation, no turnover risk. Save ~₦3.3m vs internal hire.",
+    note: "Coverage: senior team, two disciplines, 8am to 6pm response with escalation, no turnover risk. Save ~₦3.5m vs internal hire.",
     recommended: true,
   },
 ];

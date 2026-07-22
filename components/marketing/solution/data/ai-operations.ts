@@ -12,7 +12,7 @@ export const aiOperations: SolutionData = {
     pills: [
       { pre: "From ", strong: "₦65,000", post: "/mo" },
       { pre: "+ ", strong: "₦60k", post: " one-time setup" },
-      { pre: "Up to ", strong: "10", post: " managed workflows" },
+      { pre: "Up to ", strong: "15", post: " managed workflows" },
     ],
     mini: {
       title: "AI Operations · Last 30d",
@@ -82,9 +82,9 @@ export const aiOperations: SolutionData = {
         blurb: "The workflows behind the scenes. Data processing, document intelligence, internal automation.",
         items: [
           { text: "Basic integration with existing business systems", tier: "Launch" },
-          { text: "Automated workflow deployment (up to 3)", tier: "Growth" },
-          { text: "Comprehensive workflow automation suite (up to 10)", tier: "Scale" },
-          { text: "Additional workflows at ₦55,000 each", tier: "Scale+" },
+          { text: "Automated workflow deployment (up to 5)", tier: "Growth" },
+          { text: "Comprehensive workflow automation suite (up to 15)", tier: "Scale" },
+          { text: "Additional workflows at ₦15,000 each", tier: "Scale+" },
           { text: "Human-in-the-loop escalation management", tier: "Growth+" },
         ],
       },
@@ -118,7 +118,7 @@ export const aiOperations: SolutionData = {
         who: "Businesses beginning their AI operations journey. Single-module deployment with quality monitoring.",
         price: "₦65,000",
         per: "/month",
-        setup: "+ ₦60,000 one-time setup",
+        setup: "+ ₦25,000 one-time setup",
         items: [
           "1 AI module (Customer Chatbot or SEO Intelligence)",
           "Knowledge base configuration and deployment",
@@ -143,7 +143,7 @@ export const aiOperations: SolutionData = {
           "Everything in Launch",
           "2 AI modules (Customer Chatbot + Smart Automation)",
           "CRM integration and lead intelligence",
-          "Automated workflow deployment (up to 3 workflows)",
+          "Automated workflow deployment (up to 5 workflows)",
           "AI-powered SEO content intelligence",
           "Monthly AI configuration review and optimisation",
           "Human-in-the-loop escalation management",
@@ -158,12 +158,12 @@ export const aiOperations: SolutionData = {
         who: "Full AI operations suite for businesses running mature AI programmes with advanced integrations.",
         price: "₦215,000",
         per: "/month",
-        setup: "+ ₦60,000 one-time setup",
+        setup: "+ ₦100,000 one-time setup",
         items: [
           "All 4 AI modules fully deployed",
           "Customer AI with multi-channel deployment",
           "Advanced SEO and content intelligence",
-          "Comprehensive workflow automation (up to 10, +₦55k each)",
+          "Comprehensive workflow automation (up to 15, +₦15k each)",
           "Full CRM operations platform integration",
           "Monthly AI strategy and optimisation session",
           "Custom AI configuration and prompt engineering",
@@ -260,7 +260,7 @@ export const aiOperations: SolutionData = {
         rows: [
           ["One-time setup fee", "₦60,000", "₦60,000", "₦60,000", "Custom"],
           ["AI modules deployed", "1", "2", "All 4", "All 4 (fully customised)"],
-          ["Automated workflows", "—", "Up to 3", "Up to 10 (+₦55k each after)", "Unlimited"],
+          ["Automated workflows", "—", "Up to 5", "Up to 15 (+₦15k each after)", "Unlimited"],
         ],
       },
       {
@@ -286,7 +286,7 @@ export const aiOperations: SolutionData = {
         category: "Operations AI",
         rows: [
           ["Basic integration with existing systems", "✓", "✓", "✓", "✓"],
-          ["Automated workflow deployment", "—", "Up to 3", "Up to 10", "Unlimited"],
+          ["Automated workflow deployment", "—", "Up to 5", "Up to 15", "Unlimited"],
           ["Human-in-the-loop escalation management", "—", "✓", "✓", "✓"],
         ],
       },
@@ -320,7 +320,7 @@ export const aiOperations: SolutionData = {
     h2: "Add-ons for AI Operations.",
     body: "Attach these to any tier. Billed monthly, cancellable anytime.",
     items: [
-      { code: "AI01 · Workflows", title: "Additional managed AI workflow", blurb: "Beyond your plan's workflow quota. Full design, deployment, and ongoing management included.", price: "₦55,000 / workflow / mo" },
+      { code: "AI01 · Workflows", title: "Additional managed AI workflow", blurb: "Beyond your plan's workflow quota. Full design, deployment, and ongoing management included.", price: "₦15,000 / workflow / mo" },
       { code: "AI02 · Channels", title: "Additional deployment channel", blurb: "Deploy your chatbot on another channel (WhatsApp, Instagram DM, custom app). Full integration.", price: "₦45,000 / channel / mo" },
       { code: "AI03 · Volume", title: "Extra AI usage credit", blurb: "Pool of model tokens for high-volume months. Rolls over up to 30 days if unused.", price: "₦30,000 / 500k tokens" },
       { code: "AI04 · Reviews", title: "Weekly optimisation session", blurb: "Move from monthly to weekly review of AI outputs, prompts, and workflow tuning.", price: "₦85,000 / month" },
@@ -354,7 +354,7 @@ export const aiOperations: SolutionData = {
     h2: "AI Ops is one layer. Here's the other three.",
     cards: [
       { num: "Track 01 · Infrastructure", title: "Business IT Management", blurb: "Managed M365, Google Workspace, Zoho. User lifecycle, email security, helpdesk, licence optimisation.", priceLabel: "From ₦75,000/mo", href: "/solutions/business-it" },
-      { num: "Track 02 · Infrastructure", title: "Digital Systems Management", blurb: "Security patching, WAF, backups, uptime monitoring, DR drills. Infrastructure guarded and governed.", priceLabel: "From ₦65,000/mo", href: "/solutions/digital-systems" },
+      { num: "Track 02 · Infrastructure", title: "Digital Systems Management", blurb: "Security patching, WAF, backups, uptime monitoring, DR drills. Infrastructure guarded and governed.", priceLabel: "From ₦60,000/mo", href: "/solutions/digital-systems" },
       { num: "Track 03 · Intelligence", title: "Data and Analytics", blurb: "Managed Power BI dashboards, monthly intelligence briefs, forecasting, cohort analysis.", priceLabel: "From ₦90,000/mo", href: "/solutions/data-analytics" },
     ],
   },

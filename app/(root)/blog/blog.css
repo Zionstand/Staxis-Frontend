@@ -170,3 +170,150 @@
 .staxis-marketing .post-body {
   max-width: 720px;
 }
+
+/* ---------------------------------------------------------------
+   Article body. `RenderDescription` emits `.rich-content`, whose base
+   typography lives in `styles/tiptap.css` — shared with the ADMIN editor,
+   so it must not be edited here. These rules restyle that output to the
+   design system only inside `.post-body`.
+   --------------------------------------------------------------- */
+.staxis-marketing .post-body .rich-content {
+  color: var(--text-mute-dark);
+  font-size: 16.5px;
+  line-height: 1.75;
+}
+.staxis-marketing .post-body .rich-content h1,
+.staxis-marketing .post-body .rich-content h2,
+.staxis-marketing .post-body .rich-content h3 {
+  font-family: var(--f-display);
+  font-variation-settings: "opsz" 144;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+.staxis-marketing .post-body .rich-content h1 {
+  font-size: clamp(26px, 3vw, 34px);
+  margin: 52px 0 16px;
+}
+.staxis-marketing .post-body .rich-content h2 {
+  font-size: clamp(22px, 2.4vw, 28px);
+  margin: 44px 0 14px;
+}
+.staxis-marketing .post-body .rich-content h3 {
+  font-family: var(--f-body);
+  font-weight: 600;
+  font-size: 17px;
+  letter-spacing: 0;
+  margin: 30px 0 8px;
+}
+.staxis-marketing .post-body .rich-content p {
+  margin-bottom: 18px;
+}
+.staxis-marketing .post-body .rich-content strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.staxis-marketing .post-body .rich-content a {
+  color: var(--signal);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* Red dot markers, matching `.legal-body` on the legal pages. */
+.staxis-marketing .post-body .rich-content ul {
+  list-style: none;
+  padding-left: 0;
+  margin: 0 0 20px;
+}
+.staxis-marketing .post-body .rich-content ul li {
+  position: relative;
+  padding-left: 22px;
+  margin-bottom: 10px;
+}
+.staxis-marketing .post-body .rich-content ul li::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 11px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--signal);
+}
+.staxis-marketing .post-body .rich-content ol {
+  padding-left: 20px;
+  margin: 0 0 20px;
+}
+.staxis-marketing .post-body .rich-content ol li {
+  margin-bottom: 10px;
+  padding-left: 4px;
+}
+.staxis-marketing .post-body .rich-content ol li::marker {
+  font-family: var(--f-mono);
+  font-size: 13px;
+  color: var(--signal);
+}
+.staxis-marketing .post-body .rich-content blockquote {
+  border-left: 2px solid var(--signal);
+  padding: 4px 0 4px 22px;
+  margin: 28px 0;
+  font-family: var(--f-display);
+  font-style: italic;
+  font-variation-settings: "opsz" 144;
+  font-size: 20px;
+  line-height: 1.55;
+  color: var(--ink);
+}
+.staxis-marketing .post-body .rich-content img {
+  width: 100%;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line-dark);
+  margin: 32px 0;
+}
+.staxis-marketing .post-body .rich-content code {
+  font-family: var(--f-mono);
+  font-size: 13px;
+  background: var(--bone-2);
+  border: 1px solid var(--line-dark);
+  border-radius: 4px;
+  padding: 2px 5px;
+}
+.staxis-marketing .post-body .rich-content pre {
+  background: var(--ink);
+  color: var(--bone);
+  font-family: var(--f-mono);
+  font-size: 13px;
+  line-height: 1.6;
+  padding: 20px;
+  border-radius: var(--r-md);
+  overflow-x: auto;
+  margin: 28px 0;
+}
+.staxis-marketing .post-body .rich-content pre code {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+}
+
+/* Tags + back link under the article. */
+.staxis-marketing .post-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 48px;
+}
+.staxis-marketing .post-tag {
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-mute-dark);
+  border: 1px solid var(--line-dark);
+  border-radius: 999px;
+  padding: 6px 12px;
+}
+.staxis-marketing .post-foot {
+  margin-top: 40px;
+  padding-top: 28px;
+  border-top: 1px solid var(--line-dark);
+}

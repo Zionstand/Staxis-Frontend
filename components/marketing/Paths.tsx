@@ -40,7 +40,7 @@ export function Paths() {
             </ul>
             <div className="path-price">
               <span className="from">From</span>
-              <span className="value">₦65,000</span>
+              <span className="value">₦60,000</span>
               <span className="from">/month</span>
             </div>
             <div className="path-cta">

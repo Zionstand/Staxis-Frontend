@@ -2,16 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Check, CheckCircle2, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { PlanSummary, type BillingCycle } from "./PlanSummary";
 import { BundleSection, type BundleInfo } from "./BundleSection";
@@ -333,306 +324,258 @@ export const PlanForm = ({
 
   if (loadingTracks) {
     return (
-      <div className="flex items-center justify-center h-64">
+      <div className="ob-loading">
         <Loader text="Loading plans..." />
       </div>
     );
   }
 
   return (
-    <Card className="border-none bg-none p-0 pt-4 shadow-none">
-      <CardHeader className="text-center">
-        <CardTitle>Choose Your Care Level</CardTitle>
-        <CardDescription>
+    <div>
+      <div className="ob-form-head">
+        <h2 className="ob-form-title">Choose Your Care Level</h2>
+        <p className="ob-form-sub">
           Pick one plan per track, then choose your billing cycle below.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="p-0">
-        {/* Audit banner — shown when user hasn't done the audit yet */}
-        {showAuditBanner && (
-          <div className="mx-4 mb-4 flex items-center justify-between gap-3 rounded-lg border border-primary/20 bg-primary/5 px-4 py-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <span className="relative flex h-2 w-2 shrink-0">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-60" />
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-primary" />
-              </span>
-              <p className="text-sm text-muted-foreground">
-                <span className="font-semibold text-foreground">
-                  Not sure which plan you need?
-                </span>{" "}
-                Take our free audit first and we'll pre-select the right plans
-                for you.
-              </p>
-            </div>
-            <div className="flex items-center gap-2 shrink-0">
-              <Button
-                size="sm"
-                variant="outline"
-                className="border-primary/30 text-primary hover:bg-primary/10 hover:text-primary text-xs h-7"
-                asChild
-              >
-                <Link href="/audit" target="_blank">
-                  Take the Audit
-                </Link>
-              </Button>
-              <button
-                onClick={() => setShowAuditBanner(false)}
-                className="text-muted-foreground hover:text-foreground transition-colors"
-                aria-label="Dismiss"
-              >
-                <X className="size-4" />
-              </button>
-            </div>
-          </div>
-        )}
-        {/* Billing cycle selector */}
-        <div className="flex justify-center mb-8">
-          <div className="inline-flex bg-slate-100 rounded-xl p-1 gap-1">
-            {BILLING_OPTIONS.map((opt) => (
-              <button
-                key={opt.value}
-                type="button"
-                onClick={() => setBillingCycle(opt.value)}
-                className={cn(
-                  "relative px-4 py-2 rounded-lg text-sm font-semibold transition-all",
-                  billingCycle === opt.value
-                    ? "bg-white shadow-sm text-primary"
-                    : "text-slate-500 hover:text-slate-800",
-                )}
-              >
-                {opt.label}
-                {opt.badge && (
-                  <span
-                    className={cn(
-                      "ml-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full",
-                      billingCycle === opt.value
-                        ? "bg-amber-100 text-amber-700"
-                        : "bg-slate-200 text-slate-500",
-                    )}
-                  >
-                    {opt.badge}
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
-        </div>
+        </p>
+      </div>
 
-        {/* Bundle quick-select */}
-        <BundleSection onSelectBundle={handleBundleSelect} />
-
-        {/* Track Tabs */}
-        <div className="flex flex-wrap justify-center gap-2 mb-8 mt-8">
-          {tracks.map((track, idx) => (
-            <Button
-              key={track.id}
-              variant={activeTrackIndex === idx ? "default" : "outline"}
-              onClick={() => setActiveTrackIndex(idx)}
-              className="relative"
+      {/* Audit banner — shown when user hasn't done the audit yet */}
+      {showAuditBanner && (
+        <div className="ob-banner">
+          <div className="ob-banner-body">
+            <span className="ob-banner-dot">
+              <i />
+              <b />
+            </span>
+            <p className="ob-banner-text">
+              <strong>Not sure which plan you need?</strong> Take our free audit
+              first and we&apos;ll pre-select the right plans for you.
+            </p>
+          </div>
+          <div className="ob-banner-actions">
+            <Link
+              href="/audit"
+              target="_blank"
+              className="btn btn-ghost btn-sm"
             >
-              Track {idx + 1}
-              {selectedPlans[track.id] && (
-                <span className="absolute -top-1.5 -right-1.5 bg-amber-500 rounded-full size-3" />
-              )}
-            </Button>
-          ))}
-        </div>
-
-        {/* Active Track */}
-        {activeTrack && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center justify-start gap-2">
-                {activeTrack.title}
-                <Badge className={cn(activeTrack.color)}>
-                  {activeTrack.label}
-                </Badge>
-              </CardTitle>
-              <CardDescription>{activeTrack.subtitle}</CardDescription>
-            </CardHeader>
-            <CardContent className="grid grid-cols-1 md:grid-cols-2 2xl:grid-cols-4 gap-2">
-              {activeTrack.plans.map((plan) => {
-                const isSelected = selectedPlans[activeTrack.id] === plan.id;
-
-                if (plan.isCustom) {
-                  return (
-                    <Card
-                      key={plan.id}
-                      className="relative border-primary/20 bg-violet-50/30 dark:bg-primary/30"
-                    >
-                      <CardHeader className="border-b">
-                        <div className="flex justify-between items-start">
-                          <CardTitle className="text-base">
-                            {plan.name}
-                          </CardTitle>
-                          <Badge className="bg-primary/10 text-primary text-[10px] border border-primary/20 font-semibold">
-                            Custom
-                          </Badge>
-                        </div>
-                        <CardDescription className="text-xs">
-                          {plan.forLabel}
-                        </CardDescription>
-                      </CardHeader>
-                      <CardContent className="flex-1 flex flex-col">
-                        <div className="mb-6">
-                          <p className="text-lg font-bold text-primary">
-                            Custom Pricing
-                          </p>
-                          <p className="text-xs text-slate-500 dark:text-white mt-1">
-                            Scoped per engagement
-                          </p>
-                          {plan.responseTime && (
-                            <p className="text-[10px] text-slate-500 mt-2 font-medium">
-                              {plan.responseTime}
-                            </p>
-                          )}
-                        </div>
-                        <div className="space-y-3 mb-8">
-                          <p className="text-[10px] font-black text-slate-300 uppercase tracking-widest">
-                            Included Features
-                          </p>
-                          {plan.features.map((f, i) => (
-                            <div
-                              key={i}
-                              className="flex gap-2 text-xs dark:text-white text-slate-600 font-medium leading-tight"
-                            >
-                              <CheckCircle2 className="w-3.5 h-3.5 text-primary shrink-0" />
-                              {f}
-                            </div>
-                          ))}
-                        </div>
-                        <Button asChild>
-                          <a href={`mailto:${CUSTOM_EMAIL}`}>
-                            Request Custom Proposal
-                          </a>
-                        </Button>
-                      </CardContent>
-                    </Card>
-                  );
-                }
-
-                return (
-                  <Card
-                    key={plan.id}
-                    onClick={() => togglePlan(activeTrack.id, plan.id)}
-                    className={cn(
-                      "cursor-pointer relative transition-all duration-200",
-                      isSelected
-                        ? "border-primary ring-2 ring-primary/20"
-                        : "hover:border-slate-300",
-                    )}
-                  >
-                    <CardHeader className="border-b">
-                      <div className="flex justify-between items-start">
-                        <CardTitle className="text-base">{plan.name}</CardTitle>
-                        {isSelected && (
-                          <div className="bg-primary rounded-full p-1 shrink-0">
-                            <Check className="size-3 text-white" />
-                          </div>
-                        )}
-                      </div>
-                      <CardDescription className="text-xs">
-                        {plan.forLabel}
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent className="flex-1 flex flex-col">
-                      <div className="mb-6">
-                        <h3 className="text-2xl font-bold text-slate-900 dark:text-white">
-                          ₦{plan.price.toLocaleString()}
-                          <span className="text-sm font-normal text-slate-400">
-                            /mo
-                          </span>
-                        </h3>
-                        {plan.setupFee && (
-                          <p className="text-xs font-bold text-rose-600 mt-1 italic">
-                            + ₦{plan.setupFee.toLocaleString()} setup fee
-                          </p>
-                        )}
-                        {plan.responseTime && (
-                          <p className="text-[10px] text-slate-500 dark:text-muted-foreground mt-2 font-medium">
-                            {plan.responseTime}
-                          </p>
-                        )}
-                      </div>
-                      <div className="space-y-3 mb-8">
-                        <p className="text-[10px] font-black text-slate-300 uppercase tracking-widest">
-                          Included Features
-                        </p>
-                        {plan.features.map((f, i) => (
-                          <div
-                            key={i}
-                            className="flex gap-2 text-xs text-slate-600 dark:text-white font-medium leading-tight"
-                          >
-                            <CheckCircle2 className="w-3.5 h-3.5 text-primary shrink-0" />
-                            {f}
-                          </div>
-                        ))}
-                      </div>
-                    </CardContent>
-                  </Card>
-                );
-              })}
-            </CardContent>
-          </Card>
-        )}
-
-        <PlanSummary
-          selectedRows={selectedRows}
-          subtotal={subtotal}
-          activeBundle={activeBundle}
-          bundleDiscountAmount={bundleDiscountAmount}
-          billingDiscountAmount={billingDiscountAmount}
-          finalAmount={finalAmount}
-          billingCycle={billingCycle}
-        />
-
-        {billingCycle === "monthly" && singlePlanPaystackId && (
-          <p className="text-xs text-center text-emerald-600 font-medium mt-3">
-            Recurring — Paystack will auto-renew monthly
-          </p>
-        )}
-        {billingCycle !== "monthly" && selectedPlanIds.length > 0 && (
-          <p className="text-xs text-center text-slate-500 font-medium mt-3">
-            One-time {billingCycle === "quarterly" ? "3-month" : "annual"}{" "}
-            payment no auto-renewal
-          </p>
-        )}
-
-        <div className="flex flex-col gap-3 pt-10 border-t border-slate-100">
-          <div className="flex items-center justify-between">
-            <Button variant="secondary" onClick={onBack} disabled={pending}>
-              Back to Company Info
-            </Button>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                disabled={selectedPlanIds.length === 0 || pending}
-                onClick={handleStartTrial}
-                className="border-amber-400 text-amber-700 hover:bg-amber-50 hover:text-amber-800"
-              >
-                {pending ? <Loader text="Starting..." /> : "Start 30-Day Free Trial"}
-              </Button>
-              <Button
-                disabled={selectedPlanIds.length === 0 || pending}
-                onClick={handleSubmit}
-              >
-                {pending ? <Loader text="Processing..." /> : "Proceed to Payment"}
-              </Button>
-            </div>
-          </div>
-          <p className="text-center text-xs text-muted-foreground">
-            Not ready to commit?{" "}
+              Take the Audit
+            </Link>
             <button
               type="button"
-              onClick={handleSkipPayment}
-              disabled={pending}
-              className="text-primary font-semibold hover:underline disabled:opacity-50"
+              onClick={() => setShowAuditBanner(false)}
+              className="ob-banner-close"
+              aria-label="Dismiss"
             >
-              Skip for now and go to dashboard
+              <X className="size-4" />
             </button>
-          </p>
+          </div>
         </div>
-      </CardContent>
-    </Card>
+      )}
+
+      {/* Billing cycle selector */}
+      <div className="ob-billing">
+        <div className="ob-billing-track">
+          {BILLING_OPTIONS.map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => setBillingCycle(opt.value)}
+              className={cn(
+                "ob-billing-opt",
+                billingCycle === opt.value && "active",
+              )}
+            >
+              {opt.label}
+              {opt.badge && (
+                <span className="ob-billing-badge">{opt.badge}</span>
+              )}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Bundle quick-select */}
+      <BundleSection onSelectBundle={handleBundleSelect} />
+
+      {/* Track Tabs */}
+      <div className="ob-tracks">
+        {tracks.map((track, idx) => (
+          <button
+            key={track.id}
+            type="button"
+            onClick={() => setActiveTrackIndex(idx)}
+            className={cn("ob-track-tab", activeTrackIndex === idx && "active")}
+          >
+            Track {idx + 1}
+            {selectedPlans[track.id] && <span className="ob-track-dot" />}
+          </button>
+        ))}
+      </div>
+
+      {/* Active Track */}
+      {activeTrack && (
+        <div className="ob-track-panel">
+          <div className="ob-track-head">
+            <h3 className="ob-track-title">{activeTrack.title}</h3>
+            <span className={cn("ob-tag", activeTrack.color)}>
+              {activeTrack.label}
+            </span>
+          </div>
+          <p className="ob-track-sub">{activeTrack.subtitle}</p>
+
+          <div className="ob-plan-grid">
+            {activeTrack.plans.map((plan) => {
+              const isSelected = selectedPlans[activeTrack.id] === plan.id;
+
+              if (plan.isCustom) {
+                return (
+                  <div key={plan.id} className="ob-plan ob-plan-custom">
+                    <div className="ob-plan-head">
+                      <div>
+                        <p className="ob-plan-name">{plan.name}</p>
+                        <p className="ob-plan-for">{plan.forLabel}</p>
+                      </div>
+                      <span className="ob-tag ob-tag-signal">Custom</span>
+                    </div>
+
+                    <p className="ob-plan-price-custom">Custom Pricing</p>
+                    <p className="ob-plan-sla">Scoped per engagement</p>
+                    {plan.responseTime && (
+                      <p className="ob-plan-sla">{plan.responseTime}</p>
+                    )}
+
+                    <p className="ob-feat-label">Included Features</p>
+                    <ul className="ob-feats">
+                      {plan.features.map((f, i) => (
+                        <li key={i}>
+                          <CheckCircle2 />
+                          {f}
+                        </li>
+                      ))}
+                    </ul>
+
+                    <div className="ob-plan-cta">
+                      <a
+                        href={`mailto:${CUSTOM_EMAIL}`}
+                        className="btn btn-primary btn-block"
+                      >
+                        Request Custom Proposal
+                      </a>
+                    </div>
+                  </div>
+                );
+              }
+
+              return (
+                <button
+                  key={plan.id}
+                  type="button"
+                  onClick={() => togglePlan(activeTrack.id, plan.id)}
+                  className={cn("ob-plan", isSelected && "selected")}
+                >
+                  <div className="ob-plan-head">
+                    <div>
+                      <p className="ob-plan-name">{plan.name}</p>
+                      <p className="ob-plan-for">{plan.forLabel}</p>
+                    </div>
+                    {isSelected && (
+                      <span className="ob-plan-check">
+                        <Check />
+                      </span>
+                    )}
+                  </div>
+
+                  <p className="ob-plan-price">
+                    ₦{plan.price.toLocaleString()}
+                    <span className="unit">/mo</span>
+                  </p>
+                  {plan.setupFee && (
+                    <p className="ob-plan-setup">
+                      + ₦{plan.setupFee.toLocaleString()} setup fee
+                    </p>
+                  )}
+                  {plan.responseTime && (
+                    <p className="ob-plan-sla">{plan.responseTime}</p>
+                  )}
+
+                  <p className="ob-feat-label">Included Features</p>
+                  <ul className="ob-feats">
+                    {plan.features.map((f, i) => (
+                      <li key={i}>
+                        <CheckCircle2 />
+                        {f}
+                      </li>
+                    ))}
+                  </ul>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      <PlanSummary
+        selectedRows={selectedRows}
+        subtotal={subtotal}
+        activeBundle={activeBundle}
+        bundleDiscountAmount={bundleDiscountAmount}
+        billingDiscountAmount={billingDiscountAmount}
+        finalAmount={finalAmount}
+        billingCycle={billingCycle}
+      />
+
+      {billingCycle === "monthly" && singlePlanPaystackId && (
+        <p className="ob-note ob-note-success">
+          Recurring — Paystack will auto-renew monthly
+        </p>
+      )}
+      {billingCycle !== "monthly" && selectedPlanIds.length > 0 && (
+        <p className="ob-note">
+          One-time {billingCycle === "quarterly" ? "3-month" : "annual"} payment
+          no auto-renewal
+        </p>
+      )}
+
+      <div className="ob-actions">
+        <button
+          type="button"
+          className="btn btn-ghost"
+          onClick={onBack}
+          disabled={pending}
+        >
+          Back to Company Info
+        </button>
+        <div className="ob-actions-end">
+          <button
+            type="button"
+            className="btn btn-ember"
+            disabled={selectedPlanIds.length === 0 || pending}
+            onClick={handleStartTrial}
+          >
+            {pending ? <Loader text="Starting..." /> : "Start 30-Day Free Trial"}
+          </button>
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={selectedPlanIds.length === 0 || pending}
+            onClick={handleSubmit}
+          >
+            {pending ? <Loader text="Processing..." /> : "Proceed to Payment"}
+          </button>
+        </div>
+      </div>
+
+      <p className="ob-note">
+        Not ready to commit?{" "}
+        <button
+          type="button"
+          onClick={handleSkipPayment}
+          disabled={pending}
+          className="ob-skip-link"
+        >
+          Skip for now and go to dashboard
+        </button>
+      </p>
+    </div>
   );
 };

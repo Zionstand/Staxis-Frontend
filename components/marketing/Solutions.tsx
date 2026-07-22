@@ -63,7 +63,7 @@ const TRACKS: Track[] = [
     href: "/solutions/digital-systems",
     priceHint: (
       <>
-        4 tiers from <b>₦65,000/mo</b> to Enterprise custom
+        4 tiers from <b>₦60,000/mo</b> to Enterprise custom
       </>
     ),
     visualTitle: "Systems posture · Live",
@@ -82,7 +82,7 @@ const TRACKS: Track[] = [
     heading: "Intelligence, not reports.",
     body: "Managed analytics that tells you not just what happened, but what it means and what to do about it. Analytics dashboards, data pipeline architecture, monthly action priorities. Delivered by us, not bought as software you can't use.",
     features: [
-      { name: "Analytics dashboards (up to 5 report pages)", price: "All plans" },
+      { name: "Analytics dashboards (up to 3 report pages)", price: "All plans" },
       { name: "Monthly performance intelligence report", price: "All plans" },
       { name: "Conversion funnel and cohort analysis", price: "Strategist+" },
       { name: "Multi-source data consolidation", price: "Director+" },
@@ -113,7 +113,7 @@ const TRACKS: Track[] = [
       { name: "Customer chatbot with knowledge base", price: "All plans" },
       { name: "SEO and content intelligence AI", price: "All plans" },
       { name: "CRM integration and lead intelligence", price: "Growth+" },
-      { name: "Managed workflow automations", price: "3 to 10 workflows" },
+      { name: "Managed workflow automations", price: "5 to 15 workflows" },
       { name: "AI ethics and bias auditing", price: "Scale+" },
     ],
     href: "/solutions/ai-operations",

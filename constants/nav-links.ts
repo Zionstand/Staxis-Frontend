@@ -1,14 +1,11 @@
 import {
   IconUsers,
-  IconAlertCircle,
   IconFileDescription,
   IconMessage,
   IconUsersGroup,
   IconHome,
-  IconStackMiddle,
   IconBriefcase,
   IconShoppingBag,
-  IconMail,
   IconUser,
   IconFolder,
   IconDeviceAnalytics,
@@ -21,10 +18,10 @@ import {
 } from "@tabler/icons-react";
 
 export const homeNavLinks = [
-  { label: "Services", slug: "/#services" },
-  { label: "Pricing", slug: "/#pricing" },
-  { label: "How it Works", slug: "/#how-it-works" },
-  { label: "FAQ", slug: "/#faq" },
+  { label: "Services", slug: "/services" },
+  { label: "Pricing", slug: "/pricing" },
+  { label: "How it Works", slug: "/how-it-works" },
+  { label: "FAQ", slug: "/faq" },
   { label: "Blog", slug: "/blog" },
 ];
 

@@ -1,32 +1,9 @@
 "use client";
 
 import React, { useCallback, useEffect, useState } from "react";
-import { PageHeader } from "@/components/PageHeader";
 import { Loader } from "@/components/Loader";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { IconPlus, IconPencil, IconTrash, IconClock } from "@tabler/icons-react";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
 import api from "@/lib/api";
 import {
   ServiceCategory,
@@ -34,6 +11,47 @@ import {
   ServicePricingType,
   formatNaira,
 } from "@/lib/ondemand";
+import "./services.css";
+
+/* ── Shared modal chrome (STAXIS `.modal-backdrop` / `.modal`, as used by
+      /a/subscribers/[id]) ─────────────────────────────────────────────── */
+function Modal({
+  open,
+  onClose,
+  title,
+  locked,
+  children,
+  footer,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  locked?: boolean;
+  children: React.ReactNode;
+  footer: React.ReactNode;
+}) {
+  return (
+    <div
+      className={`modal-backdrop${open ? " open" : ""}`}
+      onClick={(e) => {
+        if (e.target === e.currentTarget && !locked) onClose();
+      }}
+    >
+      <div className="modal" role="dialog" aria-modal="true">
+        <div className="modal-header">
+          <div className="modal-title">{title}</div>
+          <button className="icon-btn modal-close" type="button" onClick={onClose} aria-label="Close">
+            <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+              <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+            </svg>
+          </button>
+        </div>
+        <div className="modal-body">{children}</div>
+        <div className="modal-foot">{footer}</div>
+      </div>
+    </div>
+  );
+}
 
 /* ── Category create/edit dialog ─────────────────────────────────────────── */
 function CategoryDialog({
@@ -85,35 +103,64 @@ function CategoryDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{editing ? "Edit category" : "New category"}</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-4">
-          <div className="space-y-1.5">
-            <Label>Name</Label>
-            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Technical Operations" />
-          </div>
-          <div className="space-y-1.5">
-            <Label>Description</Label>
-            <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} />
-          </div>
-          <div className="space-y-1.5">
-            <Label>Hourly rate (₦)</Label>
-            <Input type="number" inputMode="numeric" value={hourlyRate} onChange={(e) => setHourlyRate(e.target.value)} placeholder="25000" />
-          </div>
-          <div className="flex items-center justify-between">
-            <Label>Active (visible to customers)</Label>
-            <Switch checked={isActive} onCheckedChange={setIsActive} />
-          </div>
-        </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={save} disabled={saving}>{saving ? "Saving…" : "Save"}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+    <Modal
+      open={open}
+      locked={saving}
+      onClose={() => onOpenChange(false)}
+      title={editing ? "Edit category" : "New category"}
+      footer={
+        <>
+          <button className="btn btn-ghost" type="button" onClick={() => onOpenChange(false)}>
+            Cancel
+          </button>
+          <button className="btn btn-primary" type="button" onClick={save} disabled={saving}>
+            {saving ? "Saving…" : "Save"}
+          </button>
+        </>
+      }
+    >
+      <div className="form-group">
+        <label className="form-label">Name</label>
+        <input
+          className="form-input"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="e.g. Technical Operations"
+        />
+      </div>
+      <div className="form-group">
+        <label className="form-label">Description</label>
+        <textarea
+          className="form-textarea"
+          style={{ minHeight: 72 }}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+        />
+      </div>
+      <div className="form-group">
+        <label className="form-label">Hourly rate (₦)</label>
+        <input
+          className="form-input"
+          type="number"
+          inputMode="numeric"
+          value={hourlyRate}
+          onChange={(e) => setHourlyRate(e.target.value)}
+          placeholder="25000"
+        />
+      </div>
+      <label className="asvc-switch-row">
+        <span>
+          <span className="asvc-switch-label">Active</span>
+          <span className="asvc-switch-hint">Visible to customers in the storefront</span>
+        </span>
+        <input
+          className="asvc-switch"
+          type="checkbox"
+          checked={isActive}
+          onChange={(e) => setIsActive(e.target.checked)}
+        />
+      </label>
+    </Modal>
   );
 }
 
@@ -177,53 +224,88 @@ function ServiceDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>{editing ? "Edit service" : "New service"}</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-4">
-          <div className="space-y-1.5">
-            <Label>Name</Label>
-            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. SSL certificate installation" />
-          </div>
-          <div className="space-y-1.5">
-            <Label>Description</Label>
-            <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label>Pricing</Label>
-              <Select value={pricingType} onValueChange={(v) => setPricingType(v as ServicePricingType)}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="FIXED">Fixed price</SelectItem>
-                  <SelectItem value="HOURLY">Hourly (quote)</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            {pricingType === "FIXED" && (
-              <div className="space-y-1.5">
-                <Label>Price (₦)</Label>
-                <Input type="number" inputMode="numeric" value={fixedPrice} onChange={(e) => setFixedPrice(e.target.value)} placeholder="18000" />
-              </div>
-            )}
-          </div>
-          <div className="space-y-1.5">
-            <Label>Unit (optional)</Label>
-            <Input value={unit} onChange={(e) => setUnit(e.target.value)} placeholder="e.g. per user" />
-          </div>
-          <div className="flex items-center justify-between">
-            <Label>Active (visible to customers)</Label>
-            <Switch checked={isActive} onCheckedChange={setIsActive} />
-          </div>
+    <Modal
+      open={open}
+      locked={saving}
+      onClose={() => onOpenChange(false)}
+      title={editing ? "Edit service" : "New service"}
+      footer={
+        <>
+          <button className="btn btn-ghost" type="button" onClick={() => onOpenChange(false)}>
+            Cancel
+          </button>
+          <button className="btn btn-primary" type="button" onClick={save} disabled={saving}>
+            {saving ? "Saving…" : "Save"}
+          </button>
+        </>
+      }
+    >
+      <div className="form-group">
+        <label className="form-label">Name</label>
+        <input
+          className="form-input"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          placeholder="e.g. SSL certificate installation"
+        />
+      </div>
+      <div className="form-group">
+        <label className="form-label">Description</label>
+        <textarea
+          className="form-textarea"
+          style={{ minHeight: 72 }}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+        />
+      </div>
+      <div className="asvc-grid-2">
+        <div className="form-group">
+          <label className="form-label">Pricing</label>
+          <select
+            className="form-select"
+            value={pricingType}
+            onChange={(e) => setPricingType(e.target.value as ServicePricingType)}
+          >
+            <option value="FIXED">Fixed price</option>
+            <option value="HOURLY">Hourly (quote)</option>
+          </select>
         </div>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-          <Button onClick={save} disabled={saving}>{saving ? "Saving…" : "Save"}</Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        {pricingType === "FIXED" && (
+          <div className="form-group">
+            <label className="form-label">Price (₦)</label>
+            <input
+              className="form-input"
+              type="number"
+              inputMode="numeric"
+              value={fixedPrice}
+              onChange={(e) => setFixedPrice(e.target.value)}
+              placeholder="18000"
+            />
+          </div>
+        )}
+      </div>
+      <div className="form-group">
+        <label className="form-label">Unit (optional)</label>
+        <input
+          className="form-input"
+          value={unit}
+          onChange={(e) => setUnit(e.target.value)}
+          placeholder="e.g. per user"
+        />
+      </div>
+      <label className="asvc-switch-row">
+        <span>
+          <span className="asvc-switch-label">Active</span>
+          <span className="asvc-switch-hint">Visible to customers in the storefront</span>
+        </span>
+        <input
+          className="asvc-switch"
+          type="checkbox"
+          checked={isActive}
+          onChange={(e) => setIsActive(e.target.checked)}
+        />
+      </label>
+    </Modal>
   );
 }
 
@@ -270,99 +352,134 @@ export default function AdminServicesCataloguePage() {
 
   if (loading) {
     return (
-      <div className="flex h-64 items-center justify-center">
+      <div style={{ display: "flex", justifyContent: "center", padding: "60px 0" }}>
         <Loader text="Loading catalogue…" />
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <PageHeader
-          title="Service Catalogue"
-          description="Add, price, and manage the On-Demand services customers can buy."
-        />
-        <Button onClick={() => setCatDialog({ open: true, editing: null })}>
-          <IconPlus className="size-4" />
+    <>
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Service Catalogue</h1>
+          <p className="page-sub">
+            Add, price, and manage the On-Demand services customers can buy
+          </p>
+        </div>
+        <button
+          className="btn btn-primary"
+          type="button"
+          onClick={() => setCatDialog({ open: true, editing: null })}
+        >
+          <IconPlus />
           Add category
-        </Button>
+        </button>
       </div>
 
       {categories.length === 0 ? (
-        <Card>
-          <CardContent className="flex h-40 items-center justify-center text-sm text-muted-foreground">
-            No categories yet. Add one to start building the catalogue.
-          </CardContent>
-        </Card>
+        <div className="card">
+          <div className="empty">
+            <div className="empty-title">No categories yet.</div>
+            <div className="empty-sub">Add one to start building the catalogue.</div>
+            <button
+              className="btn btn-primary"
+              type="button"
+              onClick={() => setCatDialog({ open: true, editing: null })}
+            >
+              Add category
+            </button>
+          </div>
+        </div>
       ) : (
-        <div className="space-y-4">
+        <div className="asvc-stack">
           {categories.map((cat) => (
-            <Card key={cat.id} className={cn(!cat.isActive && "opacity-60")}>
-              <CardContent className="py-5">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="font-semibold">{cat.name}</h3>
-                      <span className="flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-xs font-semibold text-primary">
-                        <IconClock className="size-3" />
-                        {formatNaira(cat.hourlyRate)}/hr
-                      </span>
-                      {!cat.isActive && <Badge variant="secondary">Hidden</Badge>}
-                    </div>
-                    {cat.description && (
-                      <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-                        {cat.description}
-                      </p>
-                    )}
+            <div className={`card card-lg asvc-cat${!cat.isActive ? " is-hidden" : ""}`} key={cat.id}>
+              <div className="card-header">
+                <div>
+                  <div className="asvc-cat-name">
+                    <h3>{cat.name}</h3>
+                    <span className="asvc-rate">
+                      <IconClock />
+                      {formatNaira(cat.hourlyRate)}/hr
+                    </span>
+                    {!cat.isActive && <span className="tag tag-neutral">Hidden</span>}
                   </div>
-                  <div className="flex gap-1">
-                    <Button size="icon" variant="ghost" onClick={() => setCatDialog({ open: true, editing: cat })} aria-label="Edit category">
-                      <IconPencil className="size-4" />
-                    </Button>
-                    <Button size="icon" variant="ghost" onClick={() => deleteCategory(cat)} aria-label="Delete category">
-                      <IconTrash className="size-4" />
-                    </Button>
-                  </div>
+                  {cat.description && <p className="asvc-cat-desc">{cat.description}</p>}
                 </div>
+                <div className="asvc-cat-tools">
+                  <button
+                    className="asvc-iconbtn"
+                    type="button"
+                    onClick={() => setCatDialog({ open: true, editing: cat })}
+                    aria-label="Edit category"
+                  >
+                    <IconPencil />
+                  </button>
+                  <button
+                    className="asvc-iconbtn asvc-danger"
+                    type="button"
+                    onClick={() => deleteCategory(cat)}
+                    aria-label="Delete category"
+                  >
+                    <IconTrash />
+                  </button>
+                </div>
+              </div>
 
-                <ul className="mt-4 divide-y">
+              {cat.tasks.length === 0 ? (
+                <div className="asvc-empty-tasks">No services in this category yet.</div>
+              ) : (
+                <ul className="asvc-tasks">
                   {cat.tasks.map((task) => (
-                    <li key={task.id} className={cn("flex flex-wrap items-center gap-2 py-2.5", !task.isActive && "opacity-50")}>
-                      <span className="min-w-0 flex-1 text-sm">
+                    <li
+                      key={task.id}
+                      className={`asvc-task${!task.isActive ? " is-hidden" : ""}`}
+                    >
+                      <span className="asvc-task-name">
                         {task.name}
                         {task.pricingType === "HOURLY" && (
-                          <Badge variant="secondary" className="ml-2">Hourly</Badge>
+                          <span className="tag tag-info">Hourly</span>
                         )}
-                        {!task.isActive && (
-                          <Badge variant="secondary" className="ml-2">Hidden</Badge>
-                        )}
+                        {!task.isActive && <span className="tag tag-neutral">Hidden</span>}
                       </span>
-                      <span className="text-sm font-semibold tabular-nums">
+                      <span className="asvc-task-price">
                         {task.pricingType === "FIXED" ? formatNaira(task.fixedPrice) : "—"}
-                        {task.unit ? <span className="ml-1 font-normal text-muted-foreground">{task.unit}</span> : null}
+                        {task.unit ? <span className="asvc-unit">{task.unit}</span> : null}
                       </span>
-                      <Button size="icon" variant="ghost" onClick={() => setSvcDialog({ open: true, categoryId: cat.id, editing: task })} aria-label="Edit service">
-                        <IconPencil className="size-4" />
-                      </Button>
-                      <Button size="icon" variant="ghost" onClick={() => deleteService(task)} aria-label="Delete service">
-                        <IconTrash className="size-4" />
-                      </Button>
+                      <span className="asvc-task-tools">
+                        <button
+                          className="asvc-iconbtn"
+                          type="button"
+                          onClick={() => setSvcDialog({ open: true, categoryId: cat.id, editing: task })}
+                          aria-label="Edit service"
+                        >
+                          <IconPencil />
+                        </button>
+                        <button
+                          className="asvc-iconbtn asvc-danger"
+                          type="button"
+                          onClick={() => deleteService(task)}
+                          aria-label="Delete service"
+                        >
+                          <IconTrash />
+                        </button>
+                      </span>
                     </li>
                   ))}
                 </ul>
+              )}
 
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="mt-3"
-                  onClick={() => setSvcDialog({ open: true, categoryId: cat.id, editing: null })}
-                >
-                  <IconPlus className="size-4" />
-                  Add service
-                </Button>
-              </CardContent>
-            </Card>
+              <button
+                className="btn btn-ghost btn-sm"
+                type="button"
+                style={{ marginTop: 14 }}
+                onClick={() => setSvcDialog({ open: true, categoryId: cat.id, editing: null })}
+              >
+                <IconPlus />
+                Add service
+              </button>
+            </div>
           ))}
         </div>
       )}
@@ -380,6 +497,6 @@ export default function AdminServicesCataloguePage() {
         editing={svcDialog.editing}
         onSaved={load}
       />
-    </div>
+    </>
   );
 }

@@ -65,7 +65,7 @@ export default function ContactPage() {
               <span className="k">Office</span>
               <span className="v">Lagos, Nigeria</span>
               <span className="sub">
-                Serving Lagos, Abuja &amp; Port Harcourt. Onsite under SLA.
+                Serving Nigeria, Africa, and the rest of the world.
               </span>
             </div>
           </div>
