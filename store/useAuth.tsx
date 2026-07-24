@@ -42,8 +42,17 @@ export const useAuth = create<AuthState>()(
     }),
     {
       name: "auth-user",
-      onRehydrateStorage: () => (state) => {
-        state?.setHasHydrated(true);
+      onRehydrateStorage: () => (state, error) => {
+        // On a rehydration error (corrupt/unparseable persisted blob) zustand
+        // calls this with `state` undefined. The old `state?.setHasHydrated`
+        // then silently no-opped, leaving `_hasHydrated` false forever — every
+        // guarded layout renders its loading state and never resolves, with no
+        // way out but clearing site data. Flag hydration as done regardless and
+        // let the auth guard do its job: no user → /auth, which is recoverable.
+        if (error) {
+          localStorage.removeItem("auth-user");
+        }
+        useAuth.getState().setHasHydrated(true);
       },
     },
   ),

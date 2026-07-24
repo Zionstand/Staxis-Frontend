@@ -12,6 +12,7 @@ import {
   ORDER_STATUS_CONFIG,
   formatNaira,
   formatDate,
+  formatDateTime,
   requesterName,
   requesterEmail,
 } from "@/lib/ondemand";
@@ -176,7 +177,9 @@ export default function AdminOrderDetailPage() {
                     <div className="ord-t-label">
                       {ORDER_STATUS_CONFIG[ev.status]?.label ?? ev.status}
                     </div>
-                    <div className="ord-t-meta">{formatDate(ev.createdAt)}</div>
+                    <div className="ord-t-meta">
+                      {formatDateTime(ev.createdAt)}
+                    </div>
                   </li>
                 ))}
               </ol>

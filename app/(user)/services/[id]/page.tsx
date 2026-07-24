@@ -15,6 +15,7 @@ import {
   STATUS_CONFIG,
   formatNaira,
   formatDate,
+  formatDateTime,
 } from "@/lib/ondemand";
 import "../services.css";
 
@@ -276,7 +277,7 @@ export default function ServiceRequestDetailPage() {
                     {STATUS_CONFIG[ev.status]?.label ?? ev.status}
                   </div>
                   <div className="csvc-t-meta">
-                    {formatDate(ev.createdAt)}
+                    {formatDateTime(ev.createdAt)}
                     {ev.note ? ` · ${ev.note}` : ""}
                   </div>
                 </li>

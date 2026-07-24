@@ -15,6 +15,7 @@ import {
   ORDER_STATUS_CONFIG,
   formatNaira,
   formatDate,
+  formatDateTime,
 } from "@/lib/ondemand";
 import "../../services.css";
 
@@ -94,7 +95,9 @@ export default function ServiceOrderDetailPage() {
 
   if (loading) {
     return (
-      <div style={{ display: "flex", justifyContent: "center", padding: "60px 0" }}>
+      <div
+        style={{ display: "flex", justifyContent: "center", padding: "60px 0" }}
+      >
         <Loader text="Loading order…" />
       </div>
     );
@@ -105,7 +108,11 @@ export default function ServiceOrderDetailPage() {
       <>
         <div className="page-header">
           <div>
-            <Link href="/services" className="card-link" style={{ fontSize: 13 }}>
+            <Link
+              href="/services"
+              className="card-link"
+              style={{ fontSize: 13 }}
+            >
               ← Back to services
             </Link>
             <h1 className="page-title" style={{ marginTop: 6 }}>
@@ -116,7 +123,9 @@ export default function ServiceOrderDetailPage() {
         <div className="card">
           <div className="empty">
             <div className="empty-title">We couldn&apos;t load this order.</div>
-            <div className="empty-sub">It may have been removed, or the link is wrong.</div>
+            <div className="empty-sub">
+              It may have been removed, or the link is wrong.
+            </div>
           </div>
         </div>
       </>
@@ -142,13 +151,15 @@ export default function ServiceOrderDetailPage() {
           </p>
         </div>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          <span className={`tag ${ORDER_TAG[order.status] ?? "tag-neutral"}`}>{s.label}</span>
+          <span className={`tag ${ORDER_TAG[order.status] ?? "tag-neutral"}`}>
+            {s.label}
+          </span>
         </div>
       </div>
 
       <div className="csvc-detail">
         {/* Items */}
-        <div className="card card-lg">
+        <div className="card">
           <div className="card-header">
             <div>
               <div className="card-title">What you ordered</div>
@@ -159,7 +170,9 @@ export default function ServiceOrderDetailPage() {
             <div className="csvc-line" key={item.id}>
               <span>
                 {item.name}
-                {item.quantity > 1 && <span className="csvc-qty-x"> × {item.quantity}</span>}
+                {item.quantity > 1 && (
+                  <span className="csvc-qty-x"> × {item.quantity}</span>
+                )}
               </span>
               <span className="csvc-amt">{formatNaira(item.lineTotal)}</span>
             </div>
@@ -181,12 +194,14 @@ export default function ServiceOrderDetailPage() {
                 {paying ? "Processing…" : `Pay ${formatNaira(order.total)}`}
               </button>
               <div className="info-line" style={{ marginTop: 12 }}>
-                This order isn&apos;t paid yet, so nothing has started. Secured by Paystack.
+                This order isn&apos;t paid yet, so nothing has started. Secured
+                by Paystack.
               </div>
             </>
           ) : (
             <div className="info-line" style={{ marginTop: 16 }}>
-              Paid — your receipt is in your inbox and on the billing page. We&apos;re on it.
+              Paid — your receipt is in your inbox and on the billing page.
+              We&apos;re on it.
             </div>
           )}
         </div>
@@ -207,7 +222,7 @@ export default function ServiceOrderDetailPage() {
                     {ORDER_STATUS_CONFIG[ev.status]?.label ?? ev.status}
                   </div>
                   <div className="csvc-t-meta">
-                    {formatDate(ev.createdAt)}
+                    {formatDateTime(ev.createdAt)}
                     {ev.note ? ` · ${ev.note}` : ""}
                   </div>
                 </li>

@@ -14,7 +14,7 @@ This file is the single source of truth for the repo. It supersedes the former `
 
 **`README.md` is untouched create-next-app boilerplate. Ignore it entirely.**
 
-**Frontend redesign in progress (STAXIS editorial style).** The marketing home, `/solutions/*`, `/on-demand`, and `/auth` have been rebuilt to match the static mockups in `../design-reference/` (warm cream/ink, signal red, Fraunces + JetBrains Mono) — committed as `266959e "UI Redesign"` on branch `redesign/landing-page`. The design system's source of truth is **`DESIGN.md`**; the running status + what's next is in **`nextSteps.md`** (read it first when resuming redesign work). Redesign CSS is scoped per page-type (`.staxis-marketing`, `.solution-page`, `.ondemand-page`, `.staxis-auth`) and the scoping is load-bearing — never merge scopes; marketing uses `.mk-container`, not shadcn's `.container`. The dashboards have NOT been redesigned yet.
+**Frontend redesign in progress (STAXIS editorial style).** The marketing home, `/solutions/*`, `/on-demand`, and `/auth` have been rebuilt to match the static mockups in `../design-reference/` (warm cream/ink, signal red, Fraunces + JetBrains Mono) — committed as `266959e "UI Redesign"` on branch `redesign/landing-page`. The design system's source of truth is **`DESIGN.md`**; the running status + what's next is in **`nextSteps.md`** (read it first when resuming redesign work). Redesign CSS is scoped per page-type (`.staxis-marketing`, `.solution-page`, `.ondemand-page`, `.staxis-auth`, and `.staxis-app` for both dashboards) and the scoping is load-bearing — never merge scopes; marketing uses `.mk-container`, not shadcn's `.container`. **The dashboards have since been redesigned too** — see "The dashboard shell" below; `nextSteps.md` predates that and still describes it as pending.
 
 ## Commands
 
@@ -50,8 +50,8 @@ The backend's **code default is `10000`**, not 8000 (`main.ts`: `process.env.POR
 ```
 app/          App Router routes and layouts
 components/   reusable UI + feature components (components/ui/* = 56 shadcn/base-ui primitives)
-constants/    nav config (nav-links.ts, roleNavMap.ts), plans.ts
-hooks/        auth guards, signout, unread count, mobile
+constants/    plans.ts; nav-links.ts + roleNavMap.ts are orphaned (see Navigation)
+hooks/        auth guards, signout, unread count, On-Demand attention counts, mobile
 lib/          api client, env parsing, SEO, notification + blog helpers, zod schemas, utils
 store/        Zustand auth store
 public/       brand assets and static images
@@ -61,10 +61,17 @@ public/       brand assets and static images
 
 ### Route inventory
 
-Verified against `next build` output on 2026-07-17.
+Enumerated from `page.tsx`/`route.ts` on 2026-07-24.
+
+**Marketing** — `app/(marketing)/`
+`/` (home) · `/solutions/{business-it,digital-systems,data-analytics,ai-operations}` · `/on-demand` · `/on-demand/checkout` · `/on-demand/quote/[token]` · `/on-demand/track/[token]` · and a `(company)` sub-group: `/about` · `/careers` · `/case-studies` · `/contact` · `/ndpr` · `/sla`
+
+The `[token]` routes are the guest magic-link surfaces — a lead approves a quote or pays for an order there with no account.
 
 **Public** — `app/(root)/`
-`/` (marketing home) · `/blog` · `/blog/[slug]` · `/audit` (public questionnaire) · `/privacy` · `/terms`
+`/blog` · `/blog/[slug]` · `/audit` (public questionnaire) · `/privacy` · `/terms`
+
+Note the split: the marketing home moved to `(marketing)`; `(root)` now holds only these five.
 
 **Auth** — `app/(auth)/`
 `/auth` (login/register entry) · `/forgot-password` · `/verify-code` · `/new-password` · `/new-password/success` · `/auth/google/complete`
@@ -73,10 +80,10 @@ Verified against `next build` output on 2026-07-17.
 `/onboarding` — split into profile, company, plan, and summary components under `onboarding/_components/*`
 
 **Client dashboard** — `app/(user)/`
-`/dashboard` · `/billing` · `/support` · `/support/new` · `/support/[id]` · `/it-manager` · `/settings` · `/analytics` (partially placeholder)
+`/dashboard` · `/billing` · `/billing/renew` · `/support` · `/support/[id]` · `/services` (On-Demand) · `/services/new` · `/services/[id]` · `/services/orders/[id]` · `/it-manager` · `/settings` · `/analytics` (partially placeholder)
 
 **Admin dashboard** — `app/(a)/`, namespaced under `/a/*`
-`/a/dashboard` · `/a/subscribers` · `/a/subscribers/[id]` · `/a/plans` · `/a/tickets` · `/a/tickets/[id]` · `/a/blog` · `/a/blog/new` · `/a/blog/[id]` · `/a/seo` · `/a/broadcast` · `/a/broadcast/new` · `/a/audit` · `/a/audit/[id]` · `/a/audit/questions` · `/a/audit/thresholds` · `/a/team`
+`/a/dashboard` · `/a/subscribers` · `/a/subscribers/[id]` · `/a/plans` · `/a/plans/manage` · `/a/services` (catalogue) · `/a/requests` · `/a/requests/[id]` · `/a/orders` · `/a/orders/[id]` · `/a/tickets` · `/a/tickets/[id]` · `/a/blog` · `/a/blog/new` · `/a/blog/[id]` · `/a/seo` · `/a/broadcast` · `/a/broadcast/new` · `/a/audit` · `/a/audit/[id]` · `/a/audit/questions` · `/a/audit/thresholds` · `/a/contact` · `/a/contact/[id]` · `/a/team`
 
 **Route Handler** — `app/api/auth/callback/google` (the only one; see below)
 
@@ -116,7 +123,9 @@ Helpers: `fetchData`, `postData`, `updateData`, `deleteData`, `uploadFile`, plus
 
 `app/api/auth/callback/google/route.ts` is the **only** Route Handler in the app. It exchanges the OAuth `code` with the backend's `/auth/google/exchange`, then sets the auth cookies itself and redirects to `/auth/google/complete`, an intermediate client page that hydrates the Zustand store before forwarding to the final destination.
 
-In production it sets `Domain=.zionstand.com` on the cookies, because the frontend (`staxis.zionstand.com`) and backend (`api-staxis.zionstand.com`) are different subdomains and the cookies must be visible to both. It also drops a **readable, 60-second `_g_user` cookie** purely so the completion page can hydrate the store — that one is intentionally not HTTP-only.
+In production it sets a cookie `Domain` (from `COOKIE_DOMAIN`, defaulting to `.zionstand.com`), because the frontend (`staxis.zionstand.com`) and backend (`api-staxis.zionstand.com`) are different subdomains and the cookies must be visible to both.
+
+**This domain must match the backend's `COOKIE_DOMAIN` exactly.** A cookie's domain is part of its identity, so if the two writers disagree the browser holds two cookies named `accessToken`; the backend's `cookie-parser` reads only the first and neither side can delete the other's. The stale copy then shadows every freshly issued token — the user logs in and is bounced straight back to `/auth`, forever, with clearing site data the only fix. Don't hardcode the domain on one side. It also drops a **readable, 60-second `_g_user` cookie** purely so the completion page can hydrate the store — that one is intentionally not HTTP-only.
 
 ### Session state
 
@@ -131,17 +140,25 @@ It tracks **`_hasHydrated`**, and this matters: guards must wait for it before d
 
 ### The dashboard shell
 
-Both `app/(user)/layout.tsx` and `app/(a)/layout.tsx` are byte-identical and render one shared shell, so **any shell change hits both audiences**.
+The live shell is **`components/staxis-shell/StaxisShell.tsx`** — the STAXIS editorial shell (`.app`/`.sidebar`/`.topbar`), styled by `app/staxis-app.css` under the `.staxis-app` scope. The shadcn shell it replaced (`components/app-sidebar.tsx`, `components/site-header.tsx`) **no longer exists**; `components/ui/sidebar.tsx` survives only as an unused primitive. Verified 2026-07-24.
 
-The **live shell is the shadcn one**: `SidebarProvider` + `components/app-sidebar.tsx` + `components/site-header.tsx`. An earlier WIP `components/staxis-shell.tsx` refactor was NOT kept — that file no longer exists, and the layouts import the old shell (verified 2026-07-18, working tree clean). Building a NEW dashboard shell in the STAXIS editorial style is planned future work (see `nextSteps.md`); marketing/auth/solutions/on-demand were redesigned, the dashboards were not.
+Both `app/(user)/layout.tsx` and `app/(a)/layout.tsx` render it, differing only in `variant` (`"client"` / `"admin"`) and the admin's extra `admin.css` import. **One component serves both audiences — any shell change hits both.** Each layout wraps it in `<div className="staxis-app">` and renders `AppLoading` until `useAuthGuard().isReady`.
+
+Neither layout may import `next/font` — both are Client Components (`useAuthGuard`), and a font loader in a client bundle fails the build. The font variables are set on `<body>` in the root layout.
 
 ### Navigation
 
-`lib/getNavByRole.ts` resolves sidebar items from `constants/nav-links.ts` via `constants/roleNavMap.ts`, then filters admin links by `adminPosition` against each link's `allowedRoles`. See the role-drift gotcha below before touching this.
+**Nav lives in `StaxisShell.tsx` as two hardcoded arrays**, `CLIENT_NAV` and `ADMIN_NAV` (plus `*_NAV_SECONDARY` for Settings/Get Help), with inline SVG icons in the local `I` map. Add a nav item there.
+
+`lib/getNavByRole.ts`, `constants/roleNavMap.ts`, and `constants/nav-links.ts` are the **previous** nav system and are now fully orphaned — nothing imports `getNavByRole`. Don't edit them expecting the sidebar to change. (`constants/nav-links.ts` also still exports `homeNavLinks`, pointing at `/pricing`, `/how-it-works`, and `/faq`, none of which exist as routes.)
+
+**A regression came with the swap: `ADMIN_NAV` has no `allowedRoles` filtering.** The old `adminNavLinks` restricted Subscribers/Plans/SEO/Broadcast/Audit to `SUPER_ADMIN`/`ADMIN` and Team to `SUPER_ADMIN`; `ADMIN_NAV` shows every link to every admin position. The pages themselves are still guarded (`useAdminPositionGuard` client-side, `PositionGuard` server-side), so this leaks navigation, not data — a MODERATOR clicking Team gets bounced. Worth fixing, but fix it in `ADMIN_NAV`, not in the orphaned files.
+
+Sidebar badges: nav items carry an optional `attention` key resolved against `hooks/use-attention-counts.ts` (see On-Demand attention badges below).
 
 ### Notifications are sheet-only
 
-There is **no `/a/notifications` or `/notifications` page** — this is intentional, and still true. The sheet opens from the sidebar via `components/sidebar-notification-trigger.tsx` → `components/notifications/notification-sheet.tsx`. `hooks/use-unread-count.ts` polls the unread count every 30s. `lib/notification-api.ts` owns the types and deep-link logic.
+There is **no `/a/notifications` or `/notifications` page** — this is intentional, and still true. `StaxisShell` owns the trigger (a sidebar nav button plus a topbar bell) and renders `components/notifications/notification-sheet.tsx` directly; the old `components/sidebar-notification-trigger.tsx` is gone. `hooks/use-unread-count.ts` polls the unread count every 30s. `lib/notification-api.ts` owns the types and deep-link logic.
 
 Deep links differ by audience and must stay that way — the two audiences hit different backend routes (`/tickets/my/*` vs `/tickets/admin/*`):
 
@@ -150,6 +167,14 @@ Deep links differ by audience and must stay that way — the two audiences hit d
 | User ticket | `/support/[ticketId]` |
 | Admin ticket | `/a/tickets/[ticketId]` |
 | Billing types | `/billing` |
+
+### On-Demand attention badges
+
+`hooks/use-attention-counts.ts` feeds the red sidebar counts for On-Demand work sitting unattended — admin **Requests**/**Orders**, client **On-Demand**. It polls `/admin/services/attention` or `/services/attention` every 60s (plus on tab focus) for `{ requests, orders, total }`.
+
+**Which lifecycle states count is decided by the backend** (`ondemand.service.ts`, the `*_ATTENTION_*` const arrays), deliberately, so the two sides can't drift. Don't reimplement the rule here — the hook renders whatever it's given. The principle: a state counts only when someone must *act*, so `SCOPING` and `IN_PROGRESS` are excluded (already picked up), and `PENDING_PAYMENT` is the customer's badge, never staff's.
+
+Styling is `.nav-badge-alert` in `app/staxis-app.css` — signal red, inverted on an active row, and reduced to a corner dot when the sidebar is collapsed.
 
 ### Environment
 
@@ -163,16 +188,13 @@ React 19 · TypeScript · Tailwind CSS 4 · shadcn/base-ui primitives in `compon
 
 ## Gotchas
 
-### Role naming has drifted from the backend — and a fallback is load-bearing
+### Role naming drift — now confined to orphaned files
 
-The backend's `Role` enum is **only `CLIENT | ADMIN`**. The frontend disagrees:
+The backend's `Role` enum is **only `CLIENT | ADMIN`**. `constants/roleNavMap.ts` still declares `ADMINISTRATOR | USER | SUPER_ADMIN | ADMIN`, with no `CLIENT` key, and `ADMINISTRATOR`/`USER` are keys no live user can ever match.
 
-- `constants/roleNavMap.ts` declares `ADMINISTRATOR | USER | SUPER_ADMIN | ADMIN` — **`CLIENT` is not a key**. Every real client user misses the map and lands on `getNavByRole`'s `?? userNavLinks` fallback. That fallback is the *only* reason client navigation works. Removing it as "dead code" would break nav for every non-admin user.
-- `ADMINISTRATOR` and `USER` are dead keys that no live user can ever match.
-- `components/app-sidebar.tsx` still checks `role === "ADMINISTRATOR"` (a dead key no live user matches).
-- `useAuthGuard` and `components/UserDropdown.tsx` are the ones that get it right (`role === "ADMIN"`, with a `CLIENT` config key).
+**This no longer affects anything at runtime.** The shell swap (see Navigation) orphaned the whole `getNavByRole` → `roleNavMap` → `nav-links` chain; `StaxisShell` picks its nav from a `variant` prop the layouts pass literally. An earlier version of this file warned that `getNavByRole`'s `?? userNavLinks` fallback was load-bearing for client nav — **that is no longer true**, because nothing calls `getNavByRole` at all.
 
-Fix this deliberately as one pass against the backend enum — don't half-migrate it while doing something else.
+Live role checks are correct: `useAuthGuard` compares `role === "ADMIN"`, and admin *position* (`SUPER_ADMIN | ADMIN | MODERATOR`) is a separate axis handled by `useAdminPositionGuard`. The cleanup here is deleting three dead files, not migrating an enum — but check `next build` after, since dead-looking code has surprised this repo before.
 
 ### `hooks/use-role-redirect.ts` is dead code from a different product
 

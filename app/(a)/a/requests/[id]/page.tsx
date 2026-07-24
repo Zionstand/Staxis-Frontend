@@ -14,6 +14,7 @@ import {
   STATUS_CONFIG,
   formatNaira,
   formatDate,
+  formatDateTime,
   requesterName,
   requesterEmail,
 } from "@/lib/ondemand";
@@ -380,7 +381,7 @@ export default function AdminRequestDetailPage() {
                       {STATUS_CONFIG[ev.status]?.label ?? ev.status}
                     </div>
                     <div className="req-t-meta">
-                      {formatDate(ev.createdAt)}
+                      {formatDateTime(ev.createdAt)}
                       {ev.note ? ` · ${ev.note}` : ""}
                     </div>
                   </li>

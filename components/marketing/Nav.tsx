@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { useAuth } from "@/store/useAuth";
 import { NavProfile } from "./NavProfile";
 import { Logo } from "../Logo";
+import { Button } from "../ui/button";
 
 // The four solution pages don't exist yet (they're part of this rebuild), so
 // these point at the routes agreed in the route map rather than the mockup's
@@ -118,12 +119,14 @@ export function Nav() {
             <NavProfile />
           ) : (
             <>
-              <Link href="/auth" className="btn btn-ghost">
-                Client login
-              </Link>
-              <Link href="/audit" className="btn btn-primary nav-primary">
-                Book free audit
-              </Link>
+              <Button variant="outline" className="rounded-full">
+                <Link href="/auth" className="btn btn-ghost text-center">
+                  Client login
+                </Link>
+              </Button>
+              <Button asChild className="rounded-full">
+                <Link href="/audit">Book free audit</Link>
+              </Button>
             </>
           )}
           <button

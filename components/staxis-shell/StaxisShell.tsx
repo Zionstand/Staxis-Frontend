@@ -6,6 +6,10 @@ import { usePathname } from "next/navigation";
 import { useAuth } from "@/store/useAuth";
 import { useSignout } from "@/hooks/use-signout";
 import { useUnreadCount } from "@/hooks/use-unread-count";
+import {
+  AttentionCounts,
+  useAttentionCounts,
+} from "@/hooks/use-attention-counts";
 import { NotificationSheet } from "@/components/notifications/notification-sheet";
 
 /**
@@ -24,6 +28,12 @@ type NavItem = {
   icon: React.ReactNode;
   disabled?: boolean;
   badge?: string;
+  /**
+   * Which slice of the On-Demand "needs attention" counts this item owns.
+   * `all` is for the client's single On-Demand entry, which covers both quotes
+   * and orders. Omitted means no count badge.
+   */
+  attention?: keyof AttentionCounts;
 };
 
 // Inline SVGs mirror the mockup's nav icons.
@@ -248,7 +258,8 @@ const CLIENT_NAV: NavItem[] = [
     disabled: true,
     badge: "Soon",
   },
-  { label: "On-Demand", href: "/services", icon: I.services },
+  // Badge covers both halves of On-Demand: quotes to approve, orders to pay.
+  { label: "On-Demand", href: "/services", icon: I.services, attention: "total" },
   { label: "Billing", href: "/billing", icon: I.billing },
   { label: "Support", href: "/support", icon: I.support },
   { label: "IT Manager", href: "/it-manager", icon: I.itManager },
@@ -264,8 +275,8 @@ const ADMIN_NAV: NavItem[] = [
   { label: "Subscribers", href: "/a/subscribers", icon: I.subscribers },
   { label: "Plans", href: "/a/plans", icon: I.plans },
   { label: "Services", href: "/a/services", icon: I.services },
-  { label: "Requests", href: "/a/requests", icon: I.requests },
-  { label: "Orders", href: "/a/orders", icon: I.orders },
+  { label: "Requests", href: "/a/requests", icon: I.requests, attention: "requests" },
+  { label: "Orders", href: "/a/orders", icon: I.orders, attention: "orders" },
   { label: "Tickets", href: "/a/tickets", icon: I.tickets },
   { label: "Blog", href: "/a/blog", icon: I.blog },
   { label: "SEO", href: "/a/seo", icon: I.seo },
@@ -297,6 +308,7 @@ export function StaxisShell({
   const { user } = useAuth();
   const handleSignout = useSignout();
   const { count: unreadCount, setCount: setUnreadCount } = useUnreadCount();
+  const { counts: attention } = useAttentionCounts(variant);
 
   const [collapsed, setCollapsed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -328,11 +340,20 @@ export function StaxisShell({
   function renderNavLink(item: NavItem) {
     const active = !item.disabled && isActive(item.href);
     const cls = `nav-link${active ? " active" : ""}${item.disabled ? " disabled" : ""}`;
+    const count = item.attention ? attention[item.attention] : 0;
     const inner = (
       <>
         {item.icon}
         <span className="nav-label">{item.label}</span>
         {item.badge && <span className="nav-badge">{item.badge}</span>}
+        {count > 0 && (
+          <span
+            className="nav-badge nav-badge-alert"
+            aria-label={`${count} needing attention`}
+          >
+            {count > 99 ? "99+" : count}
+          </span>
+        )}
       </>
     );
     if (item.disabled) {
@@ -401,10 +422,7 @@ export function StaxisShell({
               {I.bell}
               <span className="nav-label">Notifications</span>
               {unreadCount > 0 && (
-                <span
-                  className="nav-badge"
-                  style={{ background: "var(--signal)", color: "var(--bone)" }}
-                >
+                <span className="nav-badge nav-badge-alert">
                   {unreadCount > 9 ? "9+" : unreadCount}
                 </span>
               )}

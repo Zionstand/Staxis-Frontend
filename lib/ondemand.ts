@@ -187,3 +187,16 @@ export const formatDate = (iso: string) =>
     month: "short",
     year: "numeric",
   });
+
+// Status-change timelines only. A request or order routinely moves through
+// several statuses in one day, so a date-only stamp renders as four identical
+// lines and tells you nothing about how long each step actually took.
+export const formatDateTime = (iso: string) =>
+  new Date(iso).toLocaleString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  });
