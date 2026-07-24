@@ -121,14 +121,17 @@ export function getNotificationLink(notification: Notification): string | null {
         case "SUBSCRIPTION_PAST_DUE":
             return "/billing";
         case "ORDER_PAID": {
-            // Admins land on the fulfilment page; buyers on their orders list.
+            // Same event, two audiences: admins land on the fulfilment page,
+            // buyers on their own order/request detail.
+            const orderId = getStringField(notification.metadata, "orderId");
+            const requestId = getStringField(notification.metadata, "requestId");
             if (notification.recipientType === "ADMIN") {
-                const orderId = getStringField(notification.metadata, "orderId");
                 if (orderId) return `/a/orders/${orderId}`;
-                const requestId = getStringField(notification.metadata, "requestId");
                 if (requestId) return `/a/requests/${requestId}`;
                 return null;
             }
+            if (orderId) return `/services/orders/${orderId}`;
+            if (requestId) return `/services/${requestId}`;
             return "/services";
         }
         default:

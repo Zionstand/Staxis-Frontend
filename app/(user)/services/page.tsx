@@ -286,7 +286,11 @@ export default function ServicesStorefront() {
               {orders.map((o) => {
                 const s = ORDER_STATUS_CONFIG[o.status];
                 return (
-                  <tr key={o.id}>
+                  <tr
+                    key={o.id}
+                    style={{ cursor: "pointer" }}
+                    onClick={() => router.push(`/services/orders/${o.id}`)}
+                  >
                     <td className="td-mono">#{o.orderNumber}</td>
                     <td>
                       <div className="td-primary">{o.items.map((i) => i.name).join(", ")}</div>
