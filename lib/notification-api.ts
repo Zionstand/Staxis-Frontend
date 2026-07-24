@@ -14,6 +14,7 @@ export type NotificationType =
     | "PAYMENT_SUCCESSFUL"
     | "SUBSCRIPTION_CANCELLED"
     | "SUBSCRIPTION_PAST_DUE"
+    | "ORDER_PAID"
     | "TICKET_CREATED"
     | "TICKET_STATUS_CHANGED"
     | "TICKET_MESSAGE_RECEIVED"
@@ -71,6 +72,7 @@ export const NOTIFICATION_CONFIG: NotificationConfigMap = {
     PAYMENT_SUCCESSFUL: { icon: "💳", color: "green", label: "Billing" },
     SUBSCRIPTION_CANCELLED: { icon: "❌", color: "red", label: "Billing" },
     SUBSCRIPTION_PAST_DUE: { icon: "⚠️", color: "red", label: "Billing" },
+    ORDER_PAID: { icon: "🧾", color: "green", label: "On-Demand" },
     TICKET_CREATED: { icon: "🎫", color: "blue", label: "Support" },
     TICKET_STATUS_CHANGED: { icon: "🔄", color: "yellow", label: "Support" },
     TICKET_MESSAGE_RECEIVED: { icon: "💬", color: "blue", label: "Support" },
@@ -92,6 +94,15 @@ function getTicketId(metadata: Notification["metadata"]): string | null {
         : null;
 }
 
+function getStringField(
+    metadata: Notification["metadata"],
+    key: string,
+): string | null {
+    if (!metadata || typeof metadata !== "object") return null;
+    const val = (metadata as Record<string, unknown>)[key];
+    return typeof val === "string" && val.length > 0 ? val : null;
+}
+
 export function getNotificationLink(notification: Notification): string | null {
     const ticketId = getTicketId(notification.metadata);
     switch (notification.type) {
@@ -109,6 +120,17 @@ export function getNotificationLink(notification: Notification): string | null {
         case "SUBSCRIPTION_CANCELLED":
         case "SUBSCRIPTION_PAST_DUE":
             return "/billing";
+        case "ORDER_PAID": {
+            // Admins land on the fulfilment page; buyers on their orders list.
+            if (notification.recipientType === "ADMIN") {
+                const orderId = getStringField(notification.metadata, "orderId");
+                if (orderId) return `/a/orders/${orderId}`;
+                const requestId = getStringField(notification.metadata, "requestId");
+                if (requestId) return `/a/requests/${requestId}`;
+                return null;
+            }
+            return "/services";
+        }
         default:
             return null;
     }
