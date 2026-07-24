@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/store/useAuth";
 import { NavProfile } from "./NavProfile";
+import { Logo } from "../Logo";
 
 // The four solution pages don't exist yet (they're part of this rebuild), so
 // these point at the routes agreed in the route map rather than the mockup's
@@ -55,16 +56,8 @@ export function Nav() {
   return (
     <nav className="nav">
       <div className="mk-container nav-inner">
-        <Link href="/" className="brand">
-          <Image
-            src="/assets/images/small-logo.png"
-            alt="STAXIS"
-            width={32}
-            height={32}
-            className="brand-mark"
-            priority
-          />
-          STAXIS <small>by ZDT</small>
+        <Link href={"/"} className="flex items-center">
+          <Logo type="red" />
         </Link>
 
         <div className="nav-links">
@@ -196,7 +189,11 @@ export function Nav() {
             </>
           ) : (
             <>
-              <Link href="/auth" className="btn btn-ghost" onClick={() => setOpen(false)}>
+              <Link
+                href="/auth"
+                className="btn btn-ghost"
+                onClick={() => setOpen(false)}
+              >
                 Client login
               </Link>
               <Link

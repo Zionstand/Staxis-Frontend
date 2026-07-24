@@ -15,6 +15,7 @@ import {
   IconTicket,
   IconHeadset,
   IconCreditCard,
+  IconMail,
 } from "@tabler/icons-react";
 
 export const homeNavLinks = [
@@ -130,6 +131,12 @@ export const adminNavLinks: NavLinkProps[] = [
     slug: "/a/audit",
     icon: IconClipboardCheck,
     allowedRoles: ["SUPER_ADMIN", "ADMIN"],
+  },
+  {
+    label: "Messages",
+    slug: "/a/contact",
+    icon: IconMail,
+    // All admin positions may triage contact messages.
   },
   {
     label: "Team",

@@ -121,7 +121,7 @@ export function StaxisLoginForm() {
         <label>
           <input type="checkbox" defaultChecked /> Remember me for 30 days
         </label>
-        <Link href="/forgot-password">Forgot?</Link>
+        <Link href="/forgot-password">Forgot Password?</Link>
       </div>
 
       <div className="turnstile-slot">

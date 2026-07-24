@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { fetchSeo, buildMetadata } from "@/lib/seo";
+import { publicFetch } from "@/lib/api";
+import { ServiceCategory } from "@/lib/ondemand";
 import { Hero } from "@/components/marketing/Hero";
 import { SuiteStrip } from "@/components/marketing/SuiteStrip";
 import { Paths } from "@/components/marketing/Paths";
@@ -50,7 +52,12 @@ export async function generateMetadata(): Promise<Metadata> {
   return buildMetadata(seo, FALLBACK, BASE_URL);
 }
 
-export default function HomePage() {
+export default async function HomePage() {
+  // Same catalogue the /on-demand page and the dashboard storefront read.
+  const catalogue = await publicFetch<ServiceCategory[]>(
+    "/services/catalogue",
+  ).catch(() => [] as ServiceCategory[]);
+
   return (
     <>
       <Hero />
@@ -64,7 +71,7 @@ export default function HomePage() {
       <Cost />
       <Stats />
       <Solutions />
-      <OnDemand />
+      <OnDemand catalogue={catalogue} />
       <AddOns />
       <LogoMarquee />
       <Testimonial />

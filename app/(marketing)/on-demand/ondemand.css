@@ -484,3 +484,12 @@
   display: block;
   margin-bottom: 20px;
 }
+
+/* Shown when the catalogue comes back empty — the backend is the only source of
+   services, so there is no hardcoded list to fall back on. */
+.staxis-marketing .ondemand-page .svc-empty {
+  padding: 80px 0;
+  text-align: center;
+  font-size: 15px;
+  color: var(--text-mute-dark);
+}

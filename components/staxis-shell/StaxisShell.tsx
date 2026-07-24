@@ -29,58 +29,226 @@ type NavItem = {
 // Inline SVGs mirror the mockup's nav icons.
 const I = {
   dashboard: (
-    <svg className="nav-icon" viewBox="0 0 20 20" fill="none"><path d="M3 10l7-7 7 7v8a1 1 0 01-1 1h-4v-6H8v6H4a1 1 0 01-1-1v-8z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"/></svg>
+    <svg className="nav-icon" viewBox="0 0 20 20" fill="none">
+      <path
+        d="M3 10l7-7 7 7v8a1 1 0 01-1 1h-4v-6H8v6H4a1 1 0 01-1-1v-8z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+    </svg>
   ),
   analytics: (
-    <svg className="nav-icon" viewBox="0 0 20 20" fill="none"><path d="M3 15L7 10l3 3 7-8M17 10v7H3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+    <svg className="nav-icon" viewBox="0 0 20 20" fill="none">
+      <path
+        d="M3 15L7 10l3 3 7-8M17 10v7H3"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   ),
   billing: (
-    <svg className="nav-icon" viewBox="0 0 20 20" fill="none"><rect x="2" y="5" width="16" height="11" rx="2" stroke="currentColor" strokeWidth="1.5"/><path d="M2 9h16" stroke="currentColor" strokeWidth="1.5"/></svg>
+    <svg className="nav-icon" viewBox="0 0 20 20" fill="none">
+      <rect
+        x="2"
+        y="5"
+        width="16"
+        height="11"
+        rx="2"
+        stroke="currentColor"
+        strokeWidth="1.5"
+      />
+      <path d="M2 9h16" stroke="currentColor" strokeWidth="1.5" />
+    </svg>
   ),
   support: (
-    <svg className="nav-icon" viewBox="0 0 20 20" fill="none"><path d="M17 10a7 7 0 00-14 0v4a2 2 0 002 2h1v-6H4M17 10v4a2 2 0 01-2 2h-3v-2h3v-4h-2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+    <svg className="nav-icon" viewBox="0 0 20 20" fill="none">
+      <path
+        d="M17 10a7 7 0 00-14 0v4a2 2 0 002 2h1v-6H4M17 10v4a2 2 0 01-2 2h-3v-2h3v-4h-2"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   ),
   itManager: (
-    <svg className="nav-icon" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="7" r="3" stroke="currentColor" strokeWidth="1.5"/><path d="M3 17c0-3.5 3-6 7-6s7 2.5 7 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
+    <svg className="nav-icon" viewBox="0 0 20 20" fill="none">
+      <circle cx="10" cy="7" r="3" stroke="currentColor" strokeWidth="1.5" />
+      <path
+        d="M3 17c0-3.5 3-6 7-6s7 2.5 7 6"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
   ),
   settings: (
-    <svg className="nav-icon" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="3" stroke="currentColor" strokeWidth="1.5"/><path d="M10 2v2m0 12v2M2 10h2m12 0h2M4.2 4.2l1.4 1.4m8.8 8.8l1.4 1.4M4.2 15.8l1.4-1.4m8.8-8.8l1.4-1.4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
+    <svg className="nav-icon" viewBox="0 0 20 20" fill="none">
+      <circle cx="10" cy="10" r="3" stroke="currentColor" strokeWidth="1.5" />
+      <path
+        d="M10 2v2m0 12v2M2 10h2m12 0h2M4.2 4.2l1.4 1.4m8.8 8.8l1.4 1.4M4.2 15.8l1.4-1.4m8.8-8.8l1.4-1.4"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
   ),
   help: (
-    <svg className="nav-icon" viewBox="0 0 20 20" fill="none"><circle cx="10" cy="10" r="7" stroke="currentColor" strokeWidth="1.5"/><path d="M8 8a2 2 0 114 0c0 1-2 1-2 3m0 2h.01" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
+    <svg className="nav-icon" viewBox="0 0 20 20" fill="none">
+      <circle cx="10" cy="10" r="7" stroke="currentColor" strokeWidth="1.5" />
+      <path
+        d="M8 8a2 2 0 114 0c0 1-2 1-2 3m0 2h.01"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
   ),
   bell: (
-    <svg className="nav-icon" viewBox="0 0 20 20" fill="none"><path d="M4 8a6 6 0 1112 0v4l2 3H2l2-3V8zm4 8a2 2 0 004 0" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+    <svg className="nav-icon" viewBox="0 0 20 20" fill="none">
+      <path
+        d="M4 8a6 6 0 1112 0v4l2 3H2l2-3V8zm4 8a2 2 0 004 0"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   ),
   subscribers: (
-    <svg className="nav-icon" viewBox="0 0 20 20" fill="none"><path d="M13 7a3 3 0 11-6 0 3 3 0 016 0zM3 17a7 7 0 0114 0" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
+    <svg className="nav-icon" viewBox="0 0 20 20" fill="none">
+      <path
+        d="M13 7a3 3 0 11-6 0 3 3 0 016 0zM3 17a7 7 0 0114 0"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
   ),
   plans: (
-    <svg className="nav-icon" viewBox="0 0 20 20" fill="none"><path d="M4 5h12v10H4V5zm0-2v14M16 3v14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
+    <svg className="nav-icon" viewBox="0 0 20 20" fill="none">
+      <path
+        d="M4 5h12v10H4V5zm0-2v14M16 3v14"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
   ),
   tickets: (
-    <svg className="nav-icon" viewBox="0 0 20 20" fill="none"><path d="M3 7a2 2 0 012-2h10a2 2 0 012 2v2a2 2 0 100 4v2a2 2 0 01-2 2H5a2 2 0 01-2-2v-2a2 2 0 100-4V7z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"/></svg>
+    <svg className="nav-icon" viewBox="0 0 20 20" fill="none">
+      <path
+        d="M3 7a2 2 0 012-2h10a2 2 0 012 2v2a2 2 0 100 4v2a2 2 0 01-2 2H5a2 2 0 01-2-2v-2a2 2 0 100-4V7z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+    </svg>
   ),
   blog: (
-    <svg className="nav-icon" viewBox="0 0 20 20" fill="none"><path d="M4 4h12v12H4V4zm3 4h6M7 12h6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
+    <svg className="nav-icon" viewBox="0 0 20 20" fill="none">
+      <path
+        d="M4 4h12v12H4V4zm3 4h6M7 12h6"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
   ),
   seo: (
-    <svg className="nav-icon" viewBox="0 0 20 20" fill="none"><circle cx="9" cy="9" r="6" stroke="currentColor" strokeWidth="1.5"/><path d="M13.5 13.5L17 17" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
+    <svg className="nav-icon" viewBox="0 0 20 20" fill="none">
+      <circle cx="9" cy="9" r="6" stroke="currentColor" strokeWidth="1.5" />
+      <path
+        d="M13.5 13.5L17 17"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
   ),
   broadcast: (
-    <svg className="nav-icon" viewBox="0 0 20 20" fill="none"><path d="M4 5l7-3 5 5-3 7-9-9zm7 3a2 2 0 100 4 2 2 0 000-4z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round"/></svg>
+    <svg className="nav-icon" viewBox="0 0 20 20" fill="none">
+      <path
+        d="M4 5l7-3 5 5-3 7-9-9zm7 3a2 2 0 100 4 2 2 0 000-4z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+    </svg>
   ),
   audit: (
-    <svg className="nav-icon" viewBox="0 0 20 20" fill="none"><path d="M4 4h12v14H4V4zm3 4h6m-6 3h6m-6 3h4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
+    <svg className="nav-icon" viewBox="0 0 20 20" fill="none">
+      <path
+        d="M4 4h12v14H4V4zm3 4h6m-6 3h6m-6 3h4"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
   ),
   team: (
-    <svg className="nav-icon" viewBox="0 0 20 20" fill="none"><circle cx="7" cy="7" r="3" stroke="currentColor" strokeWidth="1.5"/><circle cx="14" cy="9" r="2.5" stroke="currentColor" strokeWidth="1.5"/><path d="M2 17c0-2.5 2-4.5 5-4.5s5 2 5 4.5M12 17c0-1.8 1-3.2 3-3.2s3 1.4 3 3.2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"/></svg>
+    <svg className="nav-icon" viewBox="0 0 20 20" fill="none">
+      <circle cx="7" cy="7" r="3" stroke="currentColor" strokeWidth="1.5" />
+      <circle cx="14" cy="9" r="2.5" stroke="currentColor" strokeWidth="1.5" />
+      <path
+        d="M2 17c0-2.5 2-4.5 5-4.5s5 2 5 4.5M12 17c0-1.8 1-3.2 3-3.2s3 1.4 3 3.2"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
+  ),
+  services: (
+    <svg className="nav-icon" viewBox="0 0 20 20" fill="none">
+      <path
+        d="M4 5h5v5H4V5zm7 0h5v5h-5V5zM4 12h5v3H4v-3zm7 0h5v3h-5v-3z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+    </svg>
+  ),
+  requests: (
+    <svg className="nav-icon" viewBox="0 0 20 20" fill="none">
+      <path
+        d="M4 4h12v9H8l-4 3V4z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M7 8h6M7 10.5h4"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+      />
+    </svg>
+  ),
+  orders: (
+    <svg className="nav-icon" viewBox="0 0 20 20" fill="none">
+      <path
+        d="M4 6h12l-1 10H5L4 6zm3 0V5a3 3 0 016 0v1"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+    </svg>
   ),
 };
 
 const CLIENT_NAV: NavItem[] = [
   { label: "Dashboard", href: "/dashboard", icon: I.dashboard },
-  { label: "Analytics", href: "/analytics", icon: I.analytics, disabled: true, badge: "Soon" },
+  {
+    label: "Analytics",
+    href: "/analytics",
+    icon: I.analytics,
+    disabled: true,
+    badge: "Soon",
+  },
+  { label: "On-Demand", href: "/services", icon: I.services },
   { label: "Billing", href: "/billing", icon: I.billing },
   { label: "Support", href: "/support", icon: I.support },
   { label: "IT Manager", href: "/it-manager", icon: I.itManager },
@@ -88,13 +256,16 @@ const CLIENT_NAV: NavItem[] = [
 
 const CLIENT_NAV_SECONDARY: NavItem[] = [
   { label: "Settings", href: "/settings", icon: I.settings },
-  { label: "Get Help", href: "/help", icon: I.help, disabled: true, badge: "Soon" },
+  { label: "Get Help", href: "/contact", icon: I.help },
 ];
 
 const ADMIN_NAV: NavItem[] = [
   { label: "Dashboard", href: "/a/dashboard", icon: I.dashboard },
   { label: "Subscribers", href: "/a/subscribers", icon: I.subscribers },
   { label: "Plans", href: "/a/plans", icon: I.plans },
+  { label: "Services", href: "/a/services", icon: I.services },
+  { label: "Requests", href: "/a/requests", icon: I.requests },
+  { label: "Orders", href: "/a/orders", icon: I.orders },
   { label: "Tickets", href: "/a/tickets", icon: I.tickets },
   { label: "Blog", href: "/a/blog", icon: I.blog },
   { label: "SEO", href: "/a/seo", icon: I.seo },
@@ -105,7 +276,7 @@ const ADMIN_NAV: NavItem[] = [
 
 const ADMIN_NAV_SECONDARY: NavItem[] = [
   { label: "Settings", href: "/settings", icon: I.settings },
-  { label: "Get Help", href: "/help", icon: I.help, disabled: true, badge: "Soon" },
+  { label: "Get Help", href: "/contact", icon: I.help },
 ];
 
 function initialsOf(name: string) {
@@ -230,7 +401,10 @@ export function StaxisShell({
               {I.bell}
               <span className="nav-label">Notifications</span>
               {unreadCount > 0 && (
-                <span className="nav-badge" style={{ background: "var(--signal)", color: "var(--bone)" }}>
+                <span
+                  className="nav-badge"
+                  style={{ background: "var(--signal)", color: "var(--bone)" }}
+                >
                   {unreadCount > 9 ? "9+" : unreadCount}
                 </span>
               )}
@@ -250,7 +424,13 @@ export function StaxisShell({
                 <div className="profile-name">{fullName}</div>
                 <div className="profile-email">{email}</div>
               </div>
-              <svg className="profile-more" width="16" height="16" viewBox="0 0 20 20" fill="none">
+              <svg
+                className="profile-more"
+                width="16"
+                height="16"
+                viewBox="0 0 20 20"
+                fill="none"
+              >
                 <circle cx="10" cy="5" r="1.5" fill="currentColor" />
                 <circle cx="10" cy="10" r="1.5" fill="currentColor" />
                 <circle cx="10" cy="15" r="1.5" fill="currentColor" />
@@ -276,7 +456,12 @@ export function StaxisShell({
                     href="/settings"
                     prefetch={false}
                     onClick={() => setMenuOpen(false)}
-                    style={{ display: "block", padding: "9px 10px", borderRadius: "var(--r-sm)", fontSize: 13.5 }}
+                    style={{
+                      display: "block",
+                      padding: "9px 10px",
+                      borderRadius: "var(--r-sm)",
+                      fontSize: 13.5,
+                    }}
                   >
                     Settings
                   </Link>
@@ -314,7 +499,14 @@ export function StaxisShell({
                 aria-label="Toggle sidebar"
                 type="button"
               >
-                <svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+                <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+                  <path
+                    d="M3 5h14M3 10h14M3 15h14"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                  />
+                </svg>
               </button>
             </div>
             <div className="topbar-right">
@@ -325,7 +517,15 @@ export function StaxisShell({
                 type="button"
                 style={{ position: "relative" }}
               >
-                <svg width="18" height="18" viewBox="0 0 20 20" fill="none"><path d="M4 8a6 6 0 1112 0v4l2 3H2l2-3V8zm4 8a2 2 0 004 0" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                <svg width="18" height="18" viewBox="0 0 20 20" fill="none">
+                  <path
+                    d="M4 8a6 6 0 1112 0v4l2 3H2l2-3V8zm4 8a2 2 0 004 0"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
                 {unreadCount > 0 && (
                   <span
                     style={{

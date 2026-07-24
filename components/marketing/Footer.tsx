@@ -1,12 +1,16 @@
 import Image from "next/image";
 import Link from "next/link";
+import { Logo } from "../Logo";
 
 const COLUMNS = [
   {
     heading: "Solutions",
     links: [
       { label: "Business IT Management", href: "/solutions/business-it" },
-      { label: "Digital Systems Management", href: "/solutions/digital-systems" },
+      {
+        label: "Digital Systems Management",
+        href: "/solutions/digital-systems",
+      },
       { label: "Data and Analytics", href: "/solutions/data-analytics" },
       { label: "AI Operations", href: "/solutions/ai-operations" },
     ],
@@ -49,16 +53,9 @@ export function Footer() {
       <div className="mk-container">
         <div className="footer-grid">
           <div className="footer-brand">
-            <div className="brand" style={{ color: "var(--bone)" }}>
-              <Image
-                src="/assets/images/small-logo.png"
-                alt="STAXIS"
-                width={32}
-                height={32}
-                className="brand-mark"
-              />
-              STAXIS <small style={{ color: "var(--text-mute)" }}>by ZDT</small>
-            </div>
+            <Link href={"/"} className="flex items-center">
+              <Logo type="red" />
+            </Link>
             <p>
               STAXIS is Zionstand Digital Technologies&apos; managed IT
               infrastructure and digital operations service. Built for Nigerian

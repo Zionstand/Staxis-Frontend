@@ -21,6 +21,8 @@ export interface ServiceTask {
   pricingType: ServicePricingType;
   fixedPrice?: number | null;
   unit?: string | null;
+  /** Short marketing chips shown on the public catalog card. */
+  meta?: string[];
   isActive?: boolean;
   order?: number;
 }
@@ -55,6 +57,7 @@ export interface ServiceRequest {
   id: string;
   requestNumber: number;
   status: ServiceRequestStatus;
+  publicToken?: string;
   summary: string;
   details?: string | null;
   afterHours: boolean;
@@ -150,6 +153,8 @@ export interface ServiceOrder {
   status: ServiceOrderStatus;
   total: number;
   paidAt?: string | null;
+  /** Magic-link token — how a guest reaches their order without an account. */
+  publicToken?: string;
   items: ServiceOrderItem[];
   events: ServiceOrderEvent[];
   createdAt: string;

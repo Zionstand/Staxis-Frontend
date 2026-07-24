@@ -93,6 +93,36 @@
   font-variation-settings: "opsz" 144;
   margin: 14px 0 32px;
 }
+.staxis-marketing .audit-page .au-question-help {
+  font-size: 14px;
+  line-height: 1.55;
+  opacity: 0.7;
+  margin: -22px 0 24px;
+}
+.staxis-marketing .audit-page .au-option-help {
+  display: block;
+  font-size: 13px;
+  font-style: normal;
+  line-height: 1.45;
+  opacity: 0.62;
+  margin-top: 3px;
+}
+.staxis-marketing .audit-page .au-continue {
+  margin-top: 20px;
+  padding: 12px 30px;
+  border: none;
+  border-radius: 8px;
+  background: var(--signal, #b01e28);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s ease;
+}
+.staxis-marketing .audit-page .au-continue:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
 .staxis-marketing .audit-page .au-options {
   display: flex;
   flex-direction: column;

@@ -1,5 +1,6 @@
 import React from "react";
 import Link from "next/link";
+import { Logo } from "../Logo";
 
 /**
  * Shared split-screen shell for every auth flow, matching
@@ -30,9 +31,8 @@ export function StaxisAuthShell({
       {/* Form side */}
       <div className="login-form-side">
         <div className="login-top">
-          <Link href="/" className="login-logo">
-            <span className="brand-mark">S</span>
-            STAXIS <small style={{ color: "var(--text-2)" }}>by ZDT</small>
+          <Link href={"/"} className="flex items-center">
+            <Logo type="red" />
           </Link>
           <Link href="/auth" className="back">
             ← Back to sign in
@@ -42,7 +42,12 @@ export function StaxisAuthShell({
         <div className="login-form-wrap">
           <h1 className="login-title">
             {title}
-            {accent ? <> <span className="accent">{accent}</span></> : null}
+            {accent ? (
+              <>
+                {" "}
+                <span className="accent">{accent}</span>
+              </>
+            ) : null}
           </h1>
           {sub ? <p className="login-sub">{sub}</p> : null}
 
@@ -52,9 +57,12 @@ export function StaxisAuthShell({
         </div>
 
         <div className="login-foot">
-          <span>© {new Date().getFullYear()} Zionstand Digital Technologies</span>
           <span>
-            <Link href="/privacy">Privacy</Link> · <Link href="/terms">Terms</Link>
+            © {new Date().getFullYear()} Zionstand Digital Technologies
+          </span>
+          <span>
+            <Link href="/privacy">Privacy</Link> ·{" "}
+            <Link href="/terms">Terms</Link>
           </span>
         </div>
       </div>
@@ -62,34 +70,41 @@ export function StaxisAuthShell({
       {/* Marketing side */}
       <div className="login-side">
         <div className="login-side-inner">
-          <Link href="/" className="side-brand">
-            <span className="brand-mark">S</span>
-            STAXIS <small>by ZDT</small>
+          <Link href={"/"} className="flex items-center">
+            <Logo type="red" />
           </Link>
 
           <div className="login-quote">
-            <div className="login-quote-eyebrow">Trusted by Nigerian operators</div>
+            <div className="login-quote-eyebrow">
+              Trusted by Nigerian operators
+            </div>
             <p className="login-quote-text">
               Enterprise infrastructure without the enterprise team.{" "}
               <span className="italic">Just working systems.</span>
             </p>
             <p className="login-quote-attr">
-              Serving <b>100+ businesses</b> across Lagos, Abuja, and Port Harcourt ·
-              Managed under SLA · 99.9% uptime guarantee
+              Serving <b>100+ businesses</b> across Lagos, Abuja, and Port
+              Harcourt · Managed under SLA · 99.9% uptime guarantee
             </p>
 
             <div className="stats-strip">
               <div className="stat-cell">
                 <div className="stat-k">Uptime</div>
-                <div className="stat-v">99.9<span className="u">%</span></div>
+                <div className="stat-v">
+                  99.9<span className="u">%</span>
+                </div>
               </div>
               <div className="stat-cell">
                 <div className="stat-k">Response</div>
-                <div className="stat-v">&lt;2<span className="u">hr</span></div>
+                <div className="stat-v">
+                  &lt;2<span className="u">hr</span>
+                </div>
               </div>
               <div className="stat-cell">
                 <div className="stat-k">Businesses</div>
-                <div className="stat-v">100<span className="u">+</span></div>
+                <div className="stat-v">
+                  100<span className="u">+</span>
+                </div>
               </div>
             </div>
           </div>

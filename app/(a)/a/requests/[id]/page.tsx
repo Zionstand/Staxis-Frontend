@@ -48,9 +48,12 @@ function nextActions(
     case "QUOTED":
       return [{ to: "DECLINED", label: "Decline", variant: "destructive" }];
     case "APPROVED":
-      return [{ to: "INVOICED", label: "Mark invoiced" }];
+      // Issues the invoice and emails the client a pay link.
+      return [{ to: "INVOICED", label: "Issue invoice" }];
     case "INVOICED":
-      return [{ to: "PAID", label: "Mark paid" }];
+      // No "Mark paid": PAID is reached by the client settling the invoice, and
+      // the backend rejects the transition outright.
+      return [];
     case "PAID":
       return [{ to: "IN_PROGRESS", label: "Start work" }];
     case "IN_PROGRESS":
