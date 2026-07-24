@@ -21,6 +21,8 @@ export interface ServiceTask {
   pricingType: ServicePricingType;
   fixedPrice?: number | null;
   unit?: string | null;
+  /** Short marketing chips shown on the public catalog card. */
+  meta?: string[];
   isActive?: boolean;
   order?: number;
 }
@@ -55,6 +57,7 @@ export interface ServiceRequest {
   id: string;
   requestNumber: number;
   status: ServiceRequestStatus;
+  publicToken?: string;
   summary: string;
   details?: string | null;
   afterHours: boolean;
@@ -150,6 +153,8 @@ export interface ServiceOrder {
   status: ServiceOrderStatus;
   total: number;
   paidAt?: string | null;
+  /** Magic-link token — how a guest reaches their order without an account. */
+  publicToken?: string;
   items: ServiceOrderItem[];
   events: ServiceOrderEvent[];
   createdAt: string;
@@ -181,4 +186,17 @@ export const formatDate = (iso: string) =>
     day: "numeric",
     month: "short",
     year: "numeric",
+  });
+
+// Status-change timelines only. A request or order routinely moves through
+// several statuses in one day, so a date-only stamp renders as four identical
+// lines and tells you nothing about how long each step actually took.
+export const formatDateTime = (iso: string) =>
+  new Date(iso).toLocaleString("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
   });

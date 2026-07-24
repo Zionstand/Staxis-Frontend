@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { fetchSeo, buildMetadata } from "@/lib/seo";
+import { publicFetch } from "@/lib/api";
+import { ServiceCategory, formatNaira } from "@/lib/ondemand";
 import { ArrowIcon } from "@/components/marketing/ArrowIcon";
 import { OnDemandCatalog } from "@/components/marketing/OnDemandCatalog";
 import { SolutionFaq } from "@/components/marketing/solution/SolutionFaq";
@@ -8,7 +10,9 @@ import { SolutionFaq } from "@/components/marketing/solution/SolutionFaq";
 const FALLBACK: Metadata = {
   title: "On-demand catalog | Staxis by ZDT",
   description:
-    "One-off IT projects, fixed scope and fixed price: M365 setup, email migration, security audits, NDPR compliance, analytics builds, and more. From ₦75,000.",
+    // No price here on purpose — metadata is static, the catalogue isn't, and a
+    // stale figure in search results is worse than none.
+    "One-off IT projects, fixed scope and fixed price: M365 setup, email migration, security audits, NDPR compliance, analytics builds, and more.",
 };
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -64,7 +68,7 @@ const FAQ = {
     p: "If your question isn't here, ask on the free scoping call. We answer straight.",
   },
   items: [
-    { q: "What if my project doesn't fit any of these 12?", a: "Talk to us. The catalog covers the requests we get most often, but plenty of engagements start as \"we need something like this but with X changed.\" On the scoping call we either match you to an existing service, define a custom fixed-price project, or refer you elsewhere if we're not the right fit. About 15% of enquiries end up as custom scopes." },
+    { q: "What if my project doesn't fit anything in the catalog?", a: "Talk to us. The catalog covers the requests we get most often, but plenty of engagements start as \"we need something like this but with X changed.\" On the scoping call we either match you to an existing service, define a custom fixed-price project, or refer you elsewhere if we're not the right fit. About 15% of enquiries end up as custom scopes." },
     { q: "What's actually included in \"fixed price\"?", a: "Everything in the signed statement of work. Scope, deliverables, milestones, timeline, and price are all set before we start. If mid-project you want to add work, we scope and price the addition separately. What we don't do: bill hourly for what was in the original scope, charge for revisions to already-signed deliverables, or add \"unforeseen\" charges. If we underestimated, we absorb it. That's the deal." },
     { q: "Can we start with on-demand and move to managed later?", a: "Yes, and it's common. About 40% of our managed clients started with an on-demand engagement. The Founding Client Offer specifically rewards this: subscribe within 30 days of any completed on-demand project, get your first month of managed free. The engineering team continues, so there's zero re-onboarding cost." },
     { q: "Do we own everything you build for us?", a: "Yes. Every artifact (dashboards, runbooks, policies, configurations, integrations) is yours on delivery. We hand over documentation, source files, and credentials. What we retain is our own internal templates and methodology, not your specific implementation." },
@@ -73,7 +77,21 @@ const FAQ = {
   ],
 };
 
-export default function OnDemandPage() {
+export default async function OnDemandPage() {
+  // One catalogue, one price list — the same rows the dashboard storefront and
+  // the admin manager read. Never hardcode services here again.
+  const catalogue = await publicFetch<ServiceCategory[]>("/services/catalogue").catch(
+    () => [] as ServiceCategory[],
+  );
+
+  const fixed = catalogue.flatMap((c) =>
+    c.tasks.filter((t) => t.pricingType === "FIXED" && (t.fixedPrice ?? 0) > 0),
+  );
+  const serviceCount = catalogue.reduce((n, c) => n + c.tasks.length, 0);
+  const cheapest = fixed.length
+    ? Math.min(...fixed.map((t) => t.fixedPrice ?? 0))
+    : null;
+
   return (
     <div className="ondemand-page">
       <div className="crumb">
@@ -89,7 +107,7 @@ export default function OnDemandPage() {
         <div className="mk-container hero-grid">
           <div>
             <div className="hero-eyebrow">
-              <span className="badge">12</span>
+              <span className="badge">{serviceCount || "—"}</span>
               On-demand services · Fixed scope · Fixed price
             </div>
             <h1 className="display-xl">
@@ -103,9 +121,11 @@ export default function OnDemandPage() {
               retainer required. Optional handover to ongoing support.
             </p>
             <div className="hero-pills">
-              <span className="pill">
-                From <b>₦75,000</b>/project
-              </span>
+              {cheapest !== null && (
+                <span className="pill">
+                  From <b>{formatNaira(cheapest)}</b>/project
+                </span>
+              )}
               <span className="pill">
                 <b>1 to 6 week</b> engagements
               </span>
@@ -169,7 +189,7 @@ export default function OnDemandPage() {
       </section>
 
       {/* Category tabs + service grid (client) */}
-      <OnDemandCatalog />
+      <OnDemandCatalog catalogue={catalogue} />
 
       {/* On-demand vs managed */}
       <section className="vs-band">

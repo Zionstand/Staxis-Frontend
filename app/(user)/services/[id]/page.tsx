@@ -3,17 +3,24 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { usePaystackPayment } from "react-paystack";
 import { Loader } from "@/components/Loader";
 import { toast } from "sonner";
 import api from "@/lib/api";
+import { env } from "@/lib/env";
+import { useAuth } from "@/store/useAuth";
 import {
   ServiceRequest,
   ServiceRequestStatus,
   STATUS_CONFIG,
   formatNaira,
   formatDate,
+  formatDateTime,
 } from "@/lib/ondemand";
 import "../services.css";
+
+const generateRef = () =>
+  `ODQ_${Date.now()}_${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
 
 /* STAXIS pill class per request status. Labels still come from
    STATUS_CONFIG so copy stays in one place. */
@@ -33,9 +40,12 @@ const REQUEST_TAG: Record<ServiceRequestStatus, string> = {
 
 export default function ServiceRequestDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const { user } = useAuth();
   const [request, setRequest] = useState<ServiceRequest | null>(null);
   const [loading, setLoading] = useState(true);
   const [approving, setApproving] = useState(false);
+  const [paying, setPaying] = useState(false);
+  const [payRef, setPayRef] = useState(generateRef);
 
   const load = useCallback(() => {
     api
@@ -49,6 +59,16 @@ export default function ServiceRequestDetailPage() {
     load();
   }, [load]);
 
+  const due = request?.quotedAmount ?? 0;
+
+  const initializePayment = usePaystackPayment({
+    reference: payRef,
+    email: user?.email ?? "",
+    amount: Math.round(due * 100),
+    publicKey: env.NEXT_PUBLIC_PAYSTACK_KEY ?? "",
+    currency: "NGN",
+  } as never);
+
   const approve = async () => {
     setApproving(true);
     try {
@@ -60,6 +80,34 @@ export default function ServiceRequestDetailPage() {
     } finally {
       setApproving(false);
     }
+  };
+
+  const pay = () => {
+    if (!user?.email) return toast.error("Your account has no email to bill.");
+    setPaying(true);
+    (initializePayment as never as (o: unknown) => void)({
+      onSuccess: async (resp: { reference?: string }) => {
+        try {
+          const { data } = await api.post(`/services/requests/${id}/pay`, {
+            reference: resp?.reference ?? payRef,
+          });
+          setRequest(data);
+          toast.success("Payment confirmed — we're starting work.");
+        } catch (err: any) {
+          toast.error(
+            err?.response?.data?.message ??
+              "We couldn't confirm the payment. If you were charged, contact support.",
+          );
+        } finally {
+          setPaying(false);
+        }
+      },
+      onClose: () => {
+        setPaying(false);
+        setPayRef(generateRef());
+        toast.info("Payment cancelled.");
+      },
+    });
   };
 
   if (loading) {
@@ -174,6 +222,27 @@ export default function ServiceRequestDetailPage() {
                 Quote approved — your invoice is on the way. You&apos;ll be able to pay it here.
               </div>
             )}
+            {request.status === "INVOICED" && (
+              <>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-lg btn-block"
+                  style={{ marginTop: 16 }}
+                  onClick={pay}
+                  disabled={paying}
+                >
+                  {paying ? "Processing…" : `Pay ${formatNaira(due)}`}
+                </button>
+                <div className="info-line" style={{ marginTop: 12 }}>
+                  Secured by Paystack. Work starts as soon as payment clears.
+                </div>
+              </>
+            )}
+            {request.status === "PAID" && (
+              <div className="info-line" style={{ marginTop: 16 }}>
+                Paid — your receipt is in your inbox and on the billing page. We&apos;re on it.
+              </div>
+            )}
           </div>
         )}
 
@@ -208,7 +277,7 @@ export default function ServiceRequestDetailPage() {
                     {STATUS_CONFIG[ev.status]?.label ?? ev.status}
                   </div>
                   <div className="csvc-t-meta">
-                    {formatDate(ev.createdAt)}
+                    {formatDateTime(ev.createdAt)}
                     {ev.note ? ` · ${ev.note}` : ""}
                   </div>
                 </li>

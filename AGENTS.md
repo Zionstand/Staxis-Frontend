@@ -21,9 +21,9 @@ Full detail in CLAUDE.md; these cause the most wasted time:
 
 ## Traps that will cost you an afternoon
 
-- **A dashboard shell refactor is uncommitted.** `components/staxis-shell.tsx` is untracked while the layouts importing it are modified. Run `git status` before assuming which shell is live, and don't commit the layouts without the component.
+- **The live shell is `components/staxis-shell/StaxisShell.tsx`**, and the sidebar nav is two hardcoded arrays inside it. The shadcn shell (`components/app-sidebar.tsx`) is gone.
+- **`lib/getNavByRole.ts`, `constants/roleNavMap.ts`, and `constants/nav-links.ts` are orphaned** — nothing imports them. Editing them will not change the sidebar. (An older note claimed `getNavByRole`'s `?? userNavLinks` fallback was load-bearing; it is not, because nothing calls it.)
 - **`hooks/use-role-redirect.ts` is dead code from a school-management template** and is a guaranteed no-op (it early-returns on a `schoolId` field that doesn't exist). Don't reason about it as working code.
-- **Role naming has drifted.** The backend's enum is only `CLIENT | ADMIN`, but `constants/roleNavMap.ts` has no `CLIENT` key — client nav works *only* via the `?? userNavLinks` fallback in `lib/getNavByRole.ts`. That fallback is load-bearing; removing it as "dead code" breaks nav for every non-admin.
 - **The CSP in `next.config.ts` hardcodes the backend origin.** Changing `NEXT_PUBLIC_BACKEND_URL` without editing `connect-src` gets every request blocked by the browser with no server-side error.
 - **`testLogincredentials.txt`** is gitignored and untracked. Keep it that way.
 

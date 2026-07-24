@@ -10,9 +10,18 @@ import { useAuth } from "@/store/useAuth";
 import { env } from "@/lib/env";
 import "../audit.css";
 
-// ─── Types (unchanged data contract) ─────────────────────────────────────────
-interface AuditOption { id: string; text: string; score: number }
-interface AuditQuestion { id: string; text: string; riskLevel: string; options: AuditOption[] }
+// ─── Types ───────────────────────────────────────────────────────────────────
+// Scores are gap points: higher means more exposure, less active management.
+interface AuditOption { id: string; text: string; helpText?: string | null; score: number; tier: number }
+interface AuditQuestion {
+  id: string;
+  key?: string | null;
+  text: string;
+  helpText?: string | null;
+  riskLevel: string;
+  isMultiSelect: boolean;
+  options: AuditOption[];
+}
 interface AuditTrack {
   id: string; label: string; color: string; title: string; subtitle: string;
   maxScore: number; questions: AuditQuestion[];
@@ -67,10 +76,11 @@ const BAND_CONFIG = {
   },
 } as const;
 
+// pct is a gap score: higher means more exposure, so the bands run downwards.
 function getBand(pct: number): keyof typeof BAND_CONFIG {
-  if (pct <= 39) return "critical";
-  if (pct <= 59) return "risk";
-  if (pct <= 79) return "developing";
+  if (pct >= 70) return "critical";
+  if (pct >= 50) return "risk";
+  if (pct >= 25) return "developing";
   return "managed";
 }
 const bandColor = (pct: number) => BAND_CONFIG[getBand(pct)].fg;
@@ -84,7 +94,8 @@ export function AuditPage() {
   const [flatQuestions, setFlatQuestions] = useState<FlatQuestion[]>([]);
   const [loadingQuestions, setLoadingQuestions] = useState(true);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [answers, setAnswers] = useState<Record<string, string>>({});
+  // questionId -> selected option ids. Multi-select questions hold more than one.
+  const [answers, setAnswers] = useState<Record<string, string[]>>({});
   const [pendingOption, setPendingOption] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState<SubmitResult | null>(null);
@@ -115,29 +126,46 @@ export function AuditPage() {
   const progressPct =
     totalQuestions > 0 ? Math.round((currentIndex / totalQuestions) * 100) : 0;
 
+  // Multi-select questions toggle in place and wait for an explicit Continue.
+  function handleToggleOption(questionId: string, optionId: string) {
+    setAnswers((prev) => {
+      const current = prev[questionId] ?? [];
+      return {
+        ...prev,
+        [questionId]: current.includes(optionId)
+          ? current.filter((id) => id !== optionId)
+          : [...current, optionId],
+      };
+    });
+  }
+
   function handleSelectOption(
     questionId: string,
     optionId: string,
-    currentAnswers: Record<string, string>,
+    currentAnswers: Record<string, string[]>,
   ) {
     if (pendingOption) return;
     setPendingOption(optionId);
 
-    const newAnswers = { ...currentAnswers, [questionId]: optionId };
+    const newAnswers = { ...currentAnswers, [questionId]: [optionId] };
     setAnswers(newAnswers);
 
     setTimeout(() => {
       setPendingOption(null);
-      if (currentIndex < totalQuestions - 1) {
-        setCurrentIndex((prev) => prev + 1);
-      } else if (_hasHydrated && user) {
-        const name = [user.firstName, user.lastName].filter(Boolean).join(" ");
-        submitAudit(newAnswers, { name: name || user.email, email: user.email });
-      } else {
-        setStep("lead");
-        window.scrollTo({ top: 0, behavior: "smooth" });
-      }
+      advance(newAnswers);
     }, 380);
+  }
+
+  function advance(currentAnswers: Record<string, string[]>) {
+    if (currentIndex < totalQuestions - 1) {
+      setCurrentIndex((prev) => prev + 1);
+    } else if (_hasHydrated && user) {
+      const name = [user.firstName, user.lastName].filter(Boolean).join(" ");
+      submitAudit(currentAnswers, { name: name || user.email, email: user.email });
+    } else {
+      setStep("lead");
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   }
 
   function handleBack() {
@@ -157,16 +185,16 @@ export function AuditPage() {
     submitAudit(answers, { name: leadName.trim(), email: leadEmail.trim() });
   }
 
-  async function submitAudit(answersToSubmit: Record<string, string>, lead: LeadData) {
+  async function submitAudit(answersToSubmit: Record<string, string[]>, lead: LeadData) {
     setLeadData(lead);
     setSubmitting(true);
     try {
       const payload = {
         name: lead.name,
         email: lead.email,
-        answers: Object.entries(answersToSubmit).map(([questionId, optionId]) => ({
-          questionId, optionId,
-        })),
+        answers: Object.entries(answersToSubmit)
+          .filter(([, optionIds]) => optionIds.length > 0)
+          .map(([questionId, optionIds]) => ({ questionId, optionIds })),
       };
 
       const res = await fetch(`${env.NEXT_PUBLIC_BACKEND_URL}/audit/submit`, {
@@ -277,7 +305,8 @@ export function AuditPage() {
 
   // ─── Questions ─────────────────────────────────────────────────────────────
   if (step === "questions" && currentQuestion) {
-    const selected = answers[currentQuestion.id];
+    const selected = answers[currentQuestion.id] ?? [];
+    const isMulti = currentQuestion.isMultiSelect;
     return (
       <section className="audit-page">
         <div className="mk-container au-wrap">
@@ -291,23 +320,46 @@ export function AuditPage() {
 
           <span className="au-track">{currentQuestion.trackTitle}</span>
           <h2 className="au-question">{currentQuestion.text}</h2>
+          {currentQuestion.helpText && (
+            <p className="au-question-help">{currentQuestion.helpText}</p>
+          )}
+          {isMulti && <p className="au-question-help">Select all that apply.</p>}
 
           <div className="au-options">
             {currentQuestion.options.map((opt) => {
-              const isSelected = selected === opt.id || pendingOption === opt.id;
+              const isSelected =
+                selected.includes(opt.id) || (!isMulti && pendingOption === opt.id);
               return (
                 <button
                   key={opt.id}
                   type="button"
                   className={`au-option${isSelected ? " selected" : ""}`}
-                  onClick={() => handleSelectOption(currentQuestion.id, opt.id, answers)}
+                  onClick={() =>
+                    isMulti
+                      ? handleToggleOption(currentQuestion.id, opt.id)
+                      : handleSelectOption(currentQuestion.id, opt.id, answers)
+                  }
                 >
                   <span className="au-marker">{isSelected ? "✓" : ""}</span>
-                  <span>{opt.text}</span>
+                  <span>
+                    {opt.text}
+                    {opt.helpText && <em className="au-option-help">{opt.helpText}</em>}
+                  </span>
                 </button>
               );
             })}
           </div>
+
+          {isMulti && (
+            <button
+              className="au-continue"
+              type="button"
+              disabled={selected.length === 0}
+              onClick={() => advance(answers)}
+            >
+              Continue
+            </button>
+          )}
 
           <button className="au-back" type="button" onClick={handleBack}>
             ← {currentIndex === 0 ? "Back to start" : "Previous question"}

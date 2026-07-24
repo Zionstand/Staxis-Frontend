@@ -8,10 +8,14 @@ import { ProfileForm } from "./_components/ProfileForm";
 import { CompanyForm } from "./_components/CompanyForm";
 import { useRouter } from "next/navigation";
 import "./onboarding.css";
+import { Logo } from "@/components/Logo";
 
-const PlanForm = dynamic(() => import("./_components/PlanForm").then((m) => m.PlanForm), {
-  ssr: false,
-});
+const PlanForm = dynamic(
+  () => import("./_components/PlanForm").then((m) => m.PlanForm),
+  {
+    ssr: false,
+  },
+);
 
 const STEPS = [
   { n: 1, label: "Your profile", sub: "Who you are" },
@@ -34,10 +38,7 @@ export default function OnboardingPage() {
     <div className="onboarding-page">
       {/* Top bar */}
       <header className="ob-top">
-        <Link href="/" className="ob-brand">
-          <span className="brand-mark">S</span>
-          STAXIS <small>by ZDT</small>
-        </Link>
+        <Logo />
         <span className="ob-step-count">
           Step {step} of {totalSteps}
         </span>
@@ -58,7 +59,8 @@ export default function OnboardingPage() {
 
         <ol className="ob-steps">
           {STEPS.map((s) => {
-            const state = s.n < step ? "done" : s.n === step ? "active" : "todo";
+            const state =
+              s.n < step ? "done" : s.n === step ? "active" : "todo";
             return (
               <li key={s.n} className={`ob-step ${state}`}>
                 <span className="ob-step-num">{s.n < step ? "✓" : s.n}</span>
@@ -90,7 +92,8 @@ export default function OnboardingPage() {
         </div>
 
         <p className="ob-foot">
-          Need a hand? <Link href="/contact">Talk to us</Link> — we&apos;ll walk you through it.
+          Need a hand? <Link href="/contact">Talk to us</Link> — we&apos;ll walk
+          you through it.
         </p>
       </main>
     </div>

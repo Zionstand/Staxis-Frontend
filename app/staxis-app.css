@@ -58,8 +58,17 @@
 .staxis-app .nav-link.disabled {color:var(--text-3);cursor:not-allowed}
 .staxis-app .nav-link.disabled:hover {background:transparent}
 .staxis-app .nav-badge {margin-left:auto;font-size:10px;padding:2px 8px;background:var(--ash);color:var(--text-2);border-radius:var(--r-pill);text-transform:uppercase;letter-spacing:0.05em;font-weight:500}
+/* Count badge for work needing attention (unattended orders/quotes, unread
+   notifications). Signal red so it reads as "act on this", unlike the neutral
+   "Soon" pill. On an active nav row the red-on-red would vanish, so it inverts. */
+.staxis-app .nav-badge-alert {background:var(--signal);color:var(--bone);font-family:var(--f-mono);letter-spacing:0.02em;min-width:20px;text-align:center}
+.staxis-app .nav-link.active .nav-badge-alert {background:var(--bone);color:var(--signal)}
 .staxis-app .app.collapsed .nav-link {justify-content:center;padding:10px}
 .staxis-app .app.collapsed .nav-label, .staxis-app .app.collapsed .nav-badge {display:none}
+/* Collapsed rail has no room for a number — keep the alert as a corner dot so
+   the attention signal survives the collapse. */
+.staxis-app .app.collapsed .nav-badge-alert {display:block;position:absolute;top:6px;right:8px;margin:0;padding:0;width:8px;height:8px;min-width:0;font-size:0;line-height:0;color:transparent;box-shadow:0 0 0 2px var(--bg-card)}
+.staxis-app .app.collapsed .nav-link.active .nav-badge-alert {box-shadow:0 0 0 2px var(--signal)}
 .staxis-app .sidebar-divider {height:1px;background:var(--line);margin:12px 4px}
 
 .staxis-app .sidebar-foot {padding:16px 12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
@@ -251,8 +260,12 @@
 .staxis-app .tag-neutral {background:var(--bone-2);color:var(--text-2)}
 
 /* ============ TABLES ============ */
-.staxis-app .table-wrap {background:var(--bg-card);border:1px solid var(--line);border-radius:var(--r-md);overflow-x:auto;-webkit-overflow-scrolling:touch}
-.staxis-app .table-toolbar {display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--line);gap:12px;flex-wrap:wrap}
+/* overflow-x:auto (not hidden) so wide tables scroll instead of clipping the
+   last column — the Actions button must always be reachable. overflow-y is
+   pinned to hidden because `auto` on one axis forces the other off `visible`. */
+.staxis-app .table-wrap {background:var(--bg-card);border:1px solid var(--line);border-radius:var(--r-md);overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch}
+/* sticky left keeps the toolbar in view while the table scrolls under it */
+.staxis-app .table-toolbar {position:sticky;left:0;display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--line);gap:12px;flex-wrap:wrap}
 .staxis-app .search-input {position:relative;flex:1;max-width:340px}
 .staxis-app .search-input input {width:100%;padding:8px 12px 8px 34px;border:1px solid var(--line-strong);border-radius:var(--r-sm);background:var(--bg-app);font-size:13px}
 .staxis-app .search-input input:focus {outline:none;border-color:var(--signal);background:var(--bg-card)}

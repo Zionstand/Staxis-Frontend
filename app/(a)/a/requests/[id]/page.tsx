@@ -14,6 +14,7 @@ import {
   STATUS_CONFIG,
   formatNaira,
   formatDate,
+  formatDateTime,
   requesterName,
   requesterEmail,
 } from "@/lib/ondemand";
@@ -48,9 +49,12 @@ function nextActions(
     case "QUOTED":
       return [{ to: "DECLINED", label: "Decline", variant: "destructive" }];
     case "APPROVED":
-      return [{ to: "INVOICED", label: "Mark invoiced" }];
+      // Issues the invoice and emails the client a pay link.
+      return [{ to: "INVOICED", label: "Issue invoice" }];
     case "INVOICED":
-      return [{ to: "PAID", label: "Mark paid" }];
+      // No "Mark paid": PAID is reached by the client settling the invoice, and
+      // the backend rejects the transition outright.
+      return [];
     case "PAID":
       return [{ to: "IN_PROGRESS", label: "Start work" }];
     case "IN_PROGRESS":
@@ -377,7 +381,7 @@ export default function AdminRequestDetailPage() {
                       {STATUS_CONFIG[ev.status]?.label ?? ev.status}
                     </div>
                     <div className="req-t-meta">
-                      {formatDate(ev.createdAt)}
+                      {formatDateTime(ev.createdAt)}
                       {ev.note ? ` · ${ev.note}` : ""}
                     </div>
                   </li>

@@ -111,7 +111,8 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        className={`${outfits.className} ${fraunces.variable} ${inter.variable} ${jetbrainsMono.variable} antialiased`}
+        // className={`${outfits.className} ${fraunces.variable} ${inter.variable} ${jetbrainsMono.variable} antialiased`}
+        className={`${outfits.className} ${jetbrainsMono.variable} antialiased`}
       >
         <ThemeProvider
           attribute="class"

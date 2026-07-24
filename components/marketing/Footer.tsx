@@ -1,12 +1,15 @@
 import Link from "next/link";
-import { BrandLockup } from "@/components/Logo";
+import { Logo } from "../Logo";
 
 const COLUMNS = [
   {
     heading: "Solutions",
     links: [
       { label: "Business IT Management", href: "/solutions/business-it" },
-      { label: "Digital Systems Management", href: "/solutions/digital-systems" },
+      {
+        label: "Digital Systems Management",
+        href: "/solutions/digital-systems",
+      },
       { label: "Data and Analytics", href: "/solutions/data-analytics" },
       { label: "AI Operations", href: "/solutions/ai-operations" },
     ],
@@ -49,9 +52,7 @@ export function Footer() {
       <div className="mk-container">
         <div className="footer-grid">
           <div className="footer-brand">
-            <div className="brand" style={{ color: "var(--bone)" }}>
-              <BrandLockup compact />
-            </div>
+            <Logo compact />
             <p>
               STAXIS is Zionstand Digital Technologies&apos; managed IT
               infrastructure and digital operations service. Built for Nigerian

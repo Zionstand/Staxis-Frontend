@@ -4,13 +4,7 @@ import { Suspense, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/store/useAuth";
 import { Loader } from "@/components/Loader";
-import "../../../auth.css";
 
-/**
- * Invisible step in the Google OAuth flow: reads the short-lived `_g_user`
- * cookie set by the callback route, hydrates the auth store, then forwards on.
- * Styled to match the auth surface so there's no off-brand flash mid-redirect.
- */
 function Splash() {
   return (
     <div className="staxis-auth">

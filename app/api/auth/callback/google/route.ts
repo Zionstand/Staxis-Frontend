@@ -50,7 +50,15 @@ export async function GET(req: NextRequest) {
     // (api-staxis.zionstand.com) are on different subdomains. Setting
     // Domain=.zionstand.com makes these cookies visible to all subdomains,
     // so the backend receives them on subsequent API calls.
-    const COOKIE_DOMAIN = IS_PROD ? ".zionstand.com" : undefined;
+    //
+    // This MUST match the backend's COOKIE_DOMAIN. A cookie's domain is part of
+    // its identity, so if the two disagree the browser ends up holding two
+    // cookies named `accessToken`; only the first reaches cookie-parser, and
+    // neither side can delete the other's. That reads to the user as "I log in
+    // and get bounced straight back to the login page", fixable only by
+    // clearing site data. Same env var, both sides — don't hardcode either one.
+    const COOKIE_DOMAIN =
+      process.env.COOKIE_DOMAIN || (IS_PROD ? ".zionstand.com" : undefined);
 
     const cookieOptions = {
       httpOnly: true,
