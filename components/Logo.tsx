@@ -2,54 +2,70 @@ import { cn } from "@/lib/utils";
 import Image from "next/image";
 import Link from "next/link";
 
-export const Logo = ({
-  type = "white",
-  size = "h-12",
-}: {
-  type?: "white" | "red" | "black";
-  size?: string;
-}) => {
-  return (
-    <Link href="/" className={cn("flex items-center space-x-2")}>
-      <Image
-        src={
-          type === "red"
-            ? "/assets/images/staxis-logo-red.png"
-            : type === "black"
-              ? "/assets/images/staxis-logo-black.svg"
-              : "/assets/images/staxis-logo-white.png"
-        }
-        alt="Zionstand"
-        width={1000}
-        height={1000}
-        className={cn(size, "w-auto object-contain")}
-        priority
-      />
-    </Link>
-  );
+type BrandLockupProps = {
+  compact?: boolean;
+  className?: string;
+  iconClassName?: string;
+  wordmarkClassName?: string;
 };
 
-export const SmallLogo = ({
-  type = "white",
-  size = "h-12 md:h-16",
-}: {
-  type?: "white" | "red";
-  size?: string;
-}) => {
+export function BrandLockup({
+  compact = false,
+  className,
+  iconClassName,
+  wordmarkClassName,
+}: BrandLockupProps) {
+  const iconSize = compact ? 24 : 28;
+  const wordmarkWidth = compact ? 128 : 148;
+  const wordmarkHeight = compact ? 72 : 83;
+
   return (
-    <Link href="/" className={cn("flex items-center space-x-2")}>
+    <span
+      className={cn("inline-flex items-center gap-2.5 min-w-0", className)}
+      aria-hidden="true"
+    >
       <Image
-        src={
-          type === "red"
-            ? "/assets/images/logo-red.png"
-            : "/assets/images/small-logo.png"
-        }
-        alt="Zionstand"
-        width={1000}
-        height={1000}
-        className={cn(size, "w-auto object-contain")}
-        priority
+        src="/assets/images/small-logo.png"
+        alt=""
+        width={iconSize}
+        height={iconSize}
+        className={cn("shrink-0 object-contain", iconClassName)}
+        style={{ width: iconSize, height: "auto" }}
+      />
+      <Image
+        src="/assets/images/staxis-logo-red.svg"
+        alt=""
+        width={wordmarkWidth}
+        height={wordmarkHeight}
+        className={cn("shrink-0 object-contain", wordmarkClassName)}
+        style={{ width: wordmarkWidth, height: "auto" }}
+      />
+    </span>
+  );
+}
+
+export function Logo({
+  href = "/",
+  compact = false,
+  className,
+  iconClassName,
+  wordmarkClassName,
+  label = "STAXIS by ZDT",
+}: BrandLockupProps & {
+  href?: string;
+  label?: string;
+}) {
+  return (
+    <Link href={href} className={cn("flex items-center", className)} aria-label={label}>
+      <BrandLockup
+        compact={compact}
+        iconClassName={iconClassName}
+        wordmarkClassName={wordmarkClassName}
       />
     </Link>
   );
-};
+}
+
+export function SmallLogo(props: BrandLockupProps & { href?: string; label?: string }) {
+  return <Logo {...props} compact />;
+}

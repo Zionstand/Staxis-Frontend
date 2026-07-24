@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useAuth } from "@/store/useAuth";
 import { useRouter, usePathname } from "next/navigation";
+import { getDashboardPath } from "./use-role-redirect";
 
 export function useAuthGuard() {
   const { user, _hasHydrated } = useAuth();
@@ -24,7 +25,7 @@ export function useAuthGuard() {
 
     // Client trying to access admin area
     if (isAdminArea && user.role !== "ADMIN") {
-      router.push("/dashboard");
+      router.push(getDashboardPath(user));
       return;
     }
 

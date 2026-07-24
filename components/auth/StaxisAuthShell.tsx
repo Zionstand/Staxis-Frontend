@@ -1,5 +1,6 @@
 import React from "react";
 import Link from "next/link";
+import { BrandLockup } from "@/components/Logo";
 
 /**
  * Shared split-screen shell for every auth flow, matching
@@ -30,9 +31,8 @@ export function StaxisAuthShell({
       {/* Form side */}
       <div className="login-form-side">
         <div className="login-top">
-          <Link href="/" className="login-logo">
-            <span className="brand-mark">S</span>
-            STAXIS <small style={{ color: "var(--text-2)" }}>by ZDT</small>
+          <Link href="/" className="login-logo" aria-label="STAXIS by ZDT">
+            <BrandLockup compact />
           </Link>
           <Link href="/auth" className="back">
             ← Back to sign in
@@ -62,9 +62,8 @@ export function StaxisAuthShell({
       {/* Marketing side */}
       <div className="login-side">
         <div className="login-side-inner">
-          <Link href="/" className="side-brand">
-            <span className="brand-mark">S</span>
-            STAXIS <small>by ZDT</small>
+          <Link href="/" className="side-brand" aria-label="STAXIS by ZDT">
+            <BrandLockup compact />
           </Link>
 
           <div className="login-quote">

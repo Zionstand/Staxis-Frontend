@@ -7,6 +7,7 @@ import { useAuth } from "@/store/useAuth";
 import { useSignout } from "@/hooks/use-signout";
 import { useUnreadCount } from "@/hooks/use-unread-count";
 import { NotificationSheet } from "@/components/notifications/notification-sheet";
+import { BrandLockup } from "@/components/Logo";
 
 /**
  * StaxisShell — the new dashboard shell in the STAXIS app style, matching
@@ -210,9 +211,8 @@ export function StaxisShell({
         {/* SIDEBAR */}
         <aside className={`sidebar${drawerOpen ? " open" : ""}`}>
           <div className="sidebar-brand">
-            <span className="brand-mark" />
+            <BrandLockup compact />
             <div className="brand-text">
-              <span className="name">STAXIS</span>
               <span className="role">{roleLabel}</span>
             </div>
           </div>

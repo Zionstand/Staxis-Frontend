@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/store/useAuth";
 import { useSignout } from "@/hooks/use-signout";
+import { getDashboardPath } from "@/hooks/use-role-redirect";
 
 function initialsOf(name: string) {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -43,7 +44,7 @@ export function NavProfile() {
   const fullName =
     [user.firstName, user.lastName].filter(Boolean).join(" ") || user.email || "User";
   const isAdmin = user.role === "ADMIN";
-  const dashboardHref = isAdmin ? "/a/dashboard" : "/dashboard";
+  const dashboardHref = getDashboardPath(user);
 
   return (
     <div className="nav-profile" ref={ref}>

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { StaxisLoginForm } from "./StaxisLoginForm";
 import { StaxisRegisterForm } from "./StaxisRegisterForm";
 import { env } from "@/lib/env";
+import { BrandLockup } from "@/components/Logo";
 
 const REDIRECT_URI = `${typeof window !== "undefined" ? window.location.origin : ""}/api/auth/callback/google`;
 
@@ -70,9 +71,8 @@ export function StaxisAuth() {
       {/* Form side */}
       <div className="login-form-side">
         <div className="login-top">
-          <Link href="/" className="login-logo">
-            <span className="brand-mark">S</span>
-            STAXIS <small style={{ color: "var(--text-2)" }}>by ZDT</small>
+          <Link href="/" className="login-logo" aria-label="STAXIS by ZDT">
+            <BrandLockup compact />
           </Link>
           <Link href="/" className="back">
             ← Back to staxis.com
@@ -147,9 +147,8 @@ export function StaxisAuth() {
       {/* Marketing side */}
       <div className="login-side">
         <div className="login-side-inner">
-          <Link href="/" className="side-brand">
-            <span className="brand-mark">S</span>
-            STAXIS <small>by ZDT</small>
+          <Link href="/" className="side-brand" aria-label="STAXIS by ZDT">
+            <BrandLockup compact />
           </Link>
 
           <div className="login-quote">

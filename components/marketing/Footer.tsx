@@ -1,5 +1,5 @@
-import Image from "next/image";
 import Link from "next/link";
+import { BrandLockup } from "@/components/Logo";
 
 const COLUMNS = [
   {
@@ -50,14 +50,7 @@ export function Footer() {
         <div className="footer-grid">
           <div className="footer-brand">
             <div className="brand" style={{ color: "var(--bone)" }}>
-              <Image
-                src="/assets/images/small-logo.png"
-                alt="STAXIS"
-                width={32}
-                height={32}
-                className="brand-mark"
-              />
-              STAXIS <small style={{ color: "var(--text-mute)" }}>by ZDT</small>
+              <BrandLockup compact />
             </div>
             <p>
               STAXIS is Zionstand Digital Technologies&apos; managed IT
@@ -101,7 +94,7 @@ export function Footer() {
         <div className="footer-bottom">
           <span>
             © {new Date().getFullYear()} Zionstand Digital Technologies. All
-            rights reserved. STAXIS is a subsidiary of Zion Stand.
+            rights reserved. STAXIS is a subsidiary of ZionStand.
           </span>
           <span>
             NOC status:{" "}

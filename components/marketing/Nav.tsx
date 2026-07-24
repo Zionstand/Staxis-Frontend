@@ -1,11 +1,12 @@
 "use client";
 
 import { Fragment, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/store/useAuth";
 import { NavProfile } from "./NavProfile";
+import { getDashboardPath } from "@/hooks/use-role-redirect";
+import { BrandLockup } from "@/components/Logo";
 
 // The four solution pages don't exist yet (they're part of this rebuild), so
 // these point at the routes agreed in the route map rather than the mockup's
@@ -55,16 +56,8 @@ export function Nav() {
   return (
     <nav className="nav">
       <div className="mk-container nav-inner">
-        <Link href="/" className="brand">
-          <Image
-            src="/assets/images/small-logo.png"
-            alt="STAXIS"
-            width={32}
-            height={32}
-            className="brand-mark"
-            priority
-          />
-          STAXIS <small>by ZDT</small>
+        <Link href="/" className="brand" aria-label="STAXIS by ZDT">
+          <BrandLockup />
         </Link>
 
         <div className="nav-links">
@@ -186,7 +179,7 @@ export function Nav() {
           {loggedIn ? (
             <>
               <Link
-                href={user?.role === "ADMIN" ? "/a/dashboard" : "/dashboard"}
+                href={getDashboardPath(user)}
                 className="btn btn-primary"
                 onClick={() => setOpen(false)}
                 prefetch={false}
