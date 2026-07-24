@@ -11,7 +11,7 @@ export const businessIt: SolutionData = {
     sub: "Managed Microsoft 365, Google Workspace, Zoho, or webmail. User lifecycle, email security, licence optimisation, and helpdesk. Delivered under SLA by senior engineers who learn your environment.",
     pills: [
       { pre: "From ", strong: "₦75,000", post: "/mo" },
-      { pre: "4 tiers · 5 to 35+ users" },
+      { pre: "4 tiers · 5 to 50+ users" },
       { strong: "8am to 6pm", post: " response" },
     ],
     mini: {
@@ -160,10 +160,10 @@ export const businessIt: SolutionData = {
         who: "Established organisations needing strategic governance and priority response.",
         price: "₦250,000",
         per: "/month",
-        setup: "Up to 35 users · 2-hour response SLA",
+        setup: "Up to 50 users · 2-hour response SLA",
         items: [
           "Everything in Professional",
-          "Priority helpdesk (15 incidents/mo, 2hr SLA)",
+          "Priority helpdesk (25 incidents/mo, 2hr SLA)",
           "Additional incidents at ₦8,000/incident",
           "Multi-tenant / multi-domain management",
           "Directory services and identity management",
@@ -177,10 +177,10 @@ export const businessIt: SolutionData = {
       {
         name: "Tier 04",
         title: "Enterprise",
-        who: "Government agencies, financial institutions, healthcare, and 35+ user enterprises.",
+        who: "Government agencies, financial institutions, healthcare, and 51+ user enterprises.",
         price: "Custom pricing",
         priceSmall: true,
-        setup: "35+ users · Custom SLA",
+        setup: "51+ users · Custom SLA",
         items: [
           "Everything in Executive, fully scaled",
           "Unlimited users with custom governance model",
@@ -262,8 +262,8 @@ export const businessIt: SolutionData = {
       {
         category: "Team scale",
         rows: [
-          ["Included users", "Up to 5", "Up to 20", "Up to 35", "35+ (unlimited)"],
-          ["Helpdesk incidents / month", "3", "8", "15", "Unlimited"],
+          ["Included users", "Up to 5", "Up to 20", "Up to 50", "51+ (unlimited)"],
+          ["Helpdesk incidents / month", "3", "8", "25", "Unlimited"],
           ["Incident response SLA", "8 hours", "4 hours", "2 hours", "Custom"],
           ["Additional incidents", "—", "—", "₦8k/incident", "Included"],
         ],
@@ -319,7 +319,7 @@ export const businessIt: SolutionData = {
     h2: "Add-ons for Business IT.",
     body: "Attach these to any tier. Billed monthly, cancellable anytime.",
     items: [
-      { code: "A01 · Capacity", title: "Extra helpdesk incident", blurb: "Beyond your plan's monthly quota. Same SLA as included incidents.", price: "₦10,000 / incident" },
+      { code: "A01 · Capacity", title: "Extra helpdesk incident", blurb: "Beyond your plan's monthly quota. Same SLA as included incidents.", price: "₦8,000 / incident" },
       { code: "A02 · Capacity", title: "Additional user seat", blurb: "Add users beyond your plan's included seat count. Full suite management included.", price: "₦5,000 / user / mo" },
       { code: "A03 · Presence", title: "Extra onsite visit (Lagos)", blurb: "Beyond your plan's included onsite quota. Half-day engineer presence at your office.", price: "₦25,000 / visit" },
       { code: "A04 · Response", title: "After-hours priority support", blurb: "Weekends and 6pm to 8am response coverage. On-call engineer with 2-hour SLA.", price: "₦40,000 / month" },
@@ -352,7 +352,7 @@ export const businessIt: SolutionData = {
     eyebrow: "Complete the picture",
     h2: "Business IT is one layer. Here's the other three.",
     cards: [
-      { num: "Track 02 · Infrastructure", title: "Digital Systems Management", blurb: "Security patching, WAF, backups, uptime monitoring, DR drills. Infrastructure guarded and governed.", priceLabel: "From ₦65,000/mo", href: "/solutions/digital-systems" },
+      { num: "Track 02 · Infrastructure", title: "Digital Systems Management", blurb: "Security patching, WAF, backups, uptime monitoring, DR drills. Infrastructure guarded and governed.", priceLabel: "From ₦60,000/mo", href: "/solutions/digital-systems" },
       { num: "Track 03 · Intelligence", title: "Data and Analytics", blurb: "Managed Power BI dashboards, monthly intelligence briefs, forecasting, cohort analysis.", priceLabel: "From ₦90,000/mo", href: "/solutions/data-analytics" },
       { num: "Track 04 · Intelligence", title: "AI Operations and Automations", blurb: "Production AI deployments: chatbots, CRM intelligence, workflow automation, under SLA.", priceLabel: "From ₦65,000/mo", href: "/solutions/ai-operations" },
     ],

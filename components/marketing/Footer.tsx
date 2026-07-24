@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 
 const COLUMNS = [
@@ -49,7 +50,13 @@ export function Footer() {
         <div className="footer-grid">
           <div className="footer-brand">
             <div className="brand" style={{ color: "var(--bone)" }}>
-              <span className="brand-mark">S</span>
+              <Image
+                src="/assets/images/small-logo.png"
+                alt="STAXIS"
+                width={32}
+                height={32}
+                className="brand-mark"
+              />
               STAXIS <small style={{ color: "var(--text-mute)" }}>by ZDT</small>
             </div>
             <p>
@@ -94,7 +101,7 @@ export function Footer() {
         <div className="footer-bottom">
           <span>
             © {new Date().getFullYear()} Zionstand Digital Technologies. All
-            rights reserved.
+            rights reserved. STAXIS is a subsidiary of Zion Stand.
           </span>
           <span>
             NOC status:{" "}

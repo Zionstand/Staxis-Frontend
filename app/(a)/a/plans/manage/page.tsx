@@ -1,52 +1,10 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import NextLink from "next/link";
 import { useAdminPositionGuard } from "@/hooks/use-admin-position-guard";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { Checkbox } from "@/components/ui/checkbox";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
-import {
-  IconPlus,
-  IconPencil,
-  IconTrash,
-  IconChevronDown,
-  IconChevronUp,
-  IconCheck,
-  IconGripVertical,
-  IconSelector,
-} from "@tabler/icons-react";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import { cn } from "@/lib/utils";
+import { IconGripVertical } from "@tabler/icons-react";
 import {
   DndContext,
   closestCenter,
@@ -68,6 +26,7 @@ import api from "@/lib/api";
 import { Loader } from "@/components/Loader";
 import { toast } from "sonner";
 import { NairaIcon } from "@/components/NairaIcon";
+import "../plans.css";
 
 interface ApiPlan {
   id: string;
@@ -107,6 +66,39 @@ interface ApiTrack {
   plans: ApiPlan[];
   features: TrackFeature[];
 }
+
+// ─── Small inline icons (STAXIS uses inline SVG, not an icon font) ────────────
+const PlusIcon = () => (
+  <svg viewBox="0 0 20 20" fill="none">
+    <path d="M10 4v12M4 10h12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+  </svg>
+);
+const ChevronIcon = ({ up }: { up: boolean }) => (
+  <svg width="14" height="14" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+    <path
+      d={up ? "M5 12.5L10 7.5L15 12.5" : "M5 7.5L10 12.5L15 7.5"}
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+);
+const CheckIcon = ({ size = 14 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 20 20" fill="none" aria-hidden="true">
+    <path d="M4 10.5l4 4 8-9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+const SelectorIcon = () => (
+  <svg width="14" height="14" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+    <path d="M6.5 8L10 4.5L13.5 8M6.5 12L10 15.5L13.5 12" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+const CloseIcon = ({ size = 18 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 20 20" fill="none" aria-hidden="true">
+    <path d="M5 5l10 10M15 5L5 15" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+  </svg>
+);
 
 // ─── Color palette ────────────────────────────────────────────────────────────
 const COLOR_PALETTE = [
@@ -276,56 +268,45 @@ function FeatureTable({
   const plans = track.plans;
 
   return (
-    <div className="mt-4 pt-4 border-t">
-      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
-        Feature Comparison Table
-      </p>
+    <div className="pmg-section">
+      <span className="section-label">Feature comparison table</span>
 
       {features.length === 0 && (
-        <p className="text-sm text-muted-foreground mb-3">
-          No feature rows yet. Add one below.
-        </p>
+        <p className="pmg-note">No feature rows yet. Add one below.</p>
       )}
 
       {features.length > 0 && (
-        <div className="overflow-x-auto rounded-lg border mb-3">
-          <table className="w-full text-xs" style={{ minWidth: 500 }}>
+        <div className="pmg-matrix-wrap">
+          <table className="pmg-matrix">
             <thead>
-              <tr className="bg-slate-50 border-b">
-                <th className="text-left px-3 py-2 font-medium text-slate-500 w-[36%]">
-                  Feature
-                </th>
+              <tr>
+                <th className="pmg-matrix-feature">Feature</th>
                 {plans.map((p) => (
-                  <th
-                    key={p.id}
-                    className="px-2 py-2 text-center font-medium text-slate-500"
-                  >
+                  <th key={p.id} className="pmg-matrix-plan">
                     {p.name}
                   </th>
                 ))}
-                <th className="w-8" />
+                <th className="pmg-matrix-gutter" />
               </tr>
             </thead>
             <tbody>
               {features.map((feature) => (
-                <tr key={feature.id} className="border-b last:border-0">
-                  <td className="px-3 py-2 text-slate-700 font-medium leading-snug">
-                    {feature.name}
-                  </td>
+                <tr key={feature.id}>
+                  <td className="pmg-matrix-feature">{feature.name}</td>
                   {plans.map((plan) => {
                     const fv = feature.values.find((v) => v.planId === plan.id);
                     const cellKey = `${feature.id}-${plan.id}`;
                     const isSaving = saving === cellKey;
                     return (
-                      <td key={plan.id} className="px-2 py-1.5 text-center">
-                        <div className="flex flex-col items-center gap-1">
+                      <td key={plan.id} className="pmg-matrix-cell">
+                        <div className="pmg-cell">
                           {/* Text value input */}
                           <input
                             type="text"
                             placeholder="text…"
                             defaultValue={fv?.value ?? ""}
                             disabled={isSaving}
-                            className="w-full text-center text-[11px] border rounded px-1 py-0.5 text-slate-700 placeholder:text-slate-300 focus:outline-none focus:ring-1 focus:ring-primary/40"
+                            className="pmg-cell-input"
                             onBlur={(e) => {
                               const val = e.target.value.trim();
                               const prev = fv?.value ?? "";
@@ -340,9 +321,10 @@ function FeatureTable({
                             }}
                           />
                           {/* Included toggle — only relevant when no text value */}
-                          <label className="flex items-center gap-1 cursor-pointer select-none">
+                          <label className="pmg-cell-check">
                             <input
                               type="checkbox"
+                              className="pmg-checkbox pmg-checkbox-sm"
                               disabled={isSaving}
                               checked={!!(fv?.value ? false : fv?.included)}
                               onChange={(e) =>
@@ -353,23 +335,22 @@ function FeatureTable({
                                   fv?.value ?? null,
                                 )
                               }
-                              className="accent-primary"
                             />
-                            <span className="text-[10px] text-slate-400">
-                              ✓
-                            </span>
+                            <span aria-hidden="true">✓</span>
                           </label>
                         </div>
                       </td>
                     );
                   })}
-                  <td className="px-2 py-2 text-center">
+                  <td className="pmg-matrix-gutter">
                     <button
+                      type="button"
                       onClick={() => deleteFeature(feature.id)}
-                      className="text-slate-300 hover:text-primary transition-colors"
+                      className="pmg-row-del"
                       title="Delete row"
+                      aria-label="Delete feature row"
                     >
-                      <IconTrash className="size-3.5" />
+                      <CloseIcon size={13} />
                     </button>
                   </td>
                 </tr>
@@ -380,23 +361,24 @@ function FeatureTable({
       )}
 
       {/* Add feature row */}
-      <div className="flex gap-2">
+      <div className="pmg-add-row">
         <input
           type="text"
+          className="form-input"
           value={newFeatureName}
           onChange={(e) => setNewFeatureName(e.target.value)}
           onKeyDown={(e) => e.key === "Enter" && addFeature()}
           placeholder="New feature row name…"
-          className="flex-1 text-sm border rounded-lg px-3 py-2 focus:outline-none focus:ring-1 focus:ring-primary/40"
         />
-        <Button
-          size="sm"
+        <button
+          type="button"
+          className="btn btn-primary btn-sm"
           onClick={addFeature}
           disabled={adding || !newFeatureName.trim()}
         >
-          <IconPlus className="size-4" />
-          Add Row
-        </Button>
+          <PlusIcon />
+          Add row
+        </button>
       </div>
     </div>
   );
@@ -440,75 +422,70 @@ function SortableTrackCard({
   };
 
   return (
-    <div ref={setNodeRef} style={style}>
-      <Card>
-        <CardHeader>
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex items-center gap-3 flex-1 min-w-0">
-              {/* Drag handle */}
-              <button
-                className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground touch-none shrink-0"
-                {...attributes}
-                {...listeners}
-                aria-label="Drag to reorder track"
-              >
-                <IconGripVertical className="size-5" />
-              </button>
-              <Button size="icon" variant={"ghost"} onClick={onToggle}>
-                {expanded ? (
-                  <IconChevronUp className="size-5" />
-                ) : (
-                  <IconChevronDown className="size-5" />
-                )}
-              </Button>
-              <div className="min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <CardTitle>{track.title}</CardTitle>
-                  <Badge className={track.color + " text-[10px] border-none"}>
-                    {track.label}
-                  </Badge>
-                </div>
-                <CardDescription className="mt-1.5 line-clamp-1">
-                  {track.subtitle}
-                </CardDescription>
-              </div>
+    <div ref={setNodeRef} style={style} className="card card-lg pmg-track">
+      <div className="pmg-track-head">
+        <div className="pmg-track-lead">
+          {/* Drag handle */}
+          <button
+            type="button"
+            className="pmg-grip"
+            style={{ touchAction: "none" }}
+            {...attributes}
+            {...listeners}
+            aria-label="Drag to reorder track"
+          >
+            <IconGripVertical className="size-5" />
+          </button>
+          <button
+            type="button"
+            className="pmg-disclosure"
+            onClick={onToggle}
+            aria-expanded={expanded}
+            aria-label={expanded ? "Collapse track" : "Expand track"}
+          >
+            <ChevronIcon up={expanded} />
+          </button>
+          <div className="pmg-track-meta">
+            <div className="pmg-track-titlerow">
+              <span className="pmg-track-title">{track.title}</span>
+              <span className={`tag ${track.color}`}>{track.label}</span>
             </div>
-            <div className="flex gap-2 shrink-0">
-              <Button size="icon" variant="ghost" onClick={onEdit}>
-                <IconPencil />
-              </Button>
-              <Button
-                size="icon"
-                variant="ghost"
-                className="text-primary"
-                onClick={onDelete}
-              >
-                <IconTrash />
-              </Button>
-            </div>
+            <div className="pmg-track-sub">{track.subtitle}</div>
           </div>
-        </CardHeader>
+        </div>
+        <div className="td-actions pmg-track-actions">
+          <button className="btn btn-ghost btn-sm" type="button" onClick={onEdit}>
+            Edit
+          </button>
+          <button
+            className="btn btn-ghost btn-sm"
+            type="button"
+            style={{ color: "var(--signal)" }}
+            onClick={onDelete}
+          >
+            Delete
+          </button>
+        </div>
+      </div>
 
-        {expanded && (
-          <CardContent className="pt-4 border-t space-y-2">
-            <SortablePlansList
-              plans={track.plans}
-              trackId={track.id}
-              onEditPlan={onEditPlan}
-              onDeletePlan={onDeletePlan}
-            />
-            <Button
-              variant="outline"
-              size="sm"
-              className="w-full mt-2"
-              onClick={onAddPlan}
-            >
-              <IconPlus className="size-4 mr-1" /> Add Plan
-            </Button>
-            <FeatureTable track={track} onRefresh={onRefresh} />
-          </CardContent>
-        )}
-      </Card>
+      {expanded && (
+        <div className="pmg-track-body">
+          <SortablePlansList
+            plans={track.plans}
+            trackId={track.id}
+            onEditPlan={onEditPlan}
+            onDeletePlan={onDeletePlan}
+          />
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm pmg-add-plan"
+            onClick={onAddPlan}
+          >
+            <PlusIcon /> Add plan
+          </button>
+          <FeatureTable track={track} onRefresh={onRefresh} />
+        </div>
+      )}
     </div>
   );
 }
@@ -558,11 +535,7 @@ function SortablePlansList({
   };
 
   if (localPlans.length === 0) {
-    return (
-      <p className="text-sm text-muted-foreground text-center py-4">
-        No plans yet.
-      </p>
-    );
+    return <p className="pmg-note pmg-note-center">No plans yet.</p>;
   }
 
   return (
@@ -575,7 +548,7 @@ function SortablePlansList({
         items={localPlans.map((p) => p.id)}
         strategy={verticalListSortingStrategy}
       >
-        <div className="space-y-2">
+        <div className="pmg-plan-list" data-track={trackId}>
           {localPlans.map((plan) => (
             <SortablePlanRow
               key={plan.id}
@@ -616,35 +589,25 @@ function SortablePlanRow({
   };
 
   return (
-    <div
-      ref={setNodeRef}
-      style={style}
-      className="flex items-center justify-between border rounded-lg px-4 py-3"
-    >
-      <div className="flex items-center gap-3">
+    <div ref={setNodeRef} style={style} className="pmg-plan-row">
+      <div className="pmg-plan-lead">
         <button
-          className="cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground touch-none"
+          type="button"
+          className="pmg-grip"
+          style={{ touchAction: "none" }}
           {...attributes}
           {...listeners}
           aria-label="Drag to reorder plan"
         >
           <IconGripVertical className="size-4" />
         </button>
-        <div>
-          <p className="font-semibold text-sm flex items-center gap-1.5 flex-wrap">
+        <div className="pmg-plan-meta">
+          <p className="pmg-plan-name">
             {plan.name}
-            {plan.highlight && (
-              <Badge className="bg-amber-100 text-amber-700 border-none text-[10px]">
-                Popular
-              </Badge>
-            )}
-            {plan.isCustom && (
-              <Badge className="bg-violet-100 text-violet-700 border-none text-[10px]">
-                Custom
-              </Badge>
-            )}
+            {plan.highlight && <span className="tag tag-warn">Popular</span>}
+            {plan.isCustom && <span className="tag tag-info">Custom</span>}
           </p>
-          <p className="text-xs text-muted-foreground">
+          <p className="pmg-plan-sub">
             {plan.isCustom ? (
               "Custom pricing, scoped per engagement"
             ) : (
@@ -658,18 +621,18 @@ function SortablePlanRow({
           </p>
         </div>
       </div>
-      <div className="flex gap-2">
-        <Button size="icon" variant="ghost" onClick={onEdit}>
-          <IconPencil />
-        </Button>
-        <Button
-          size="icon"
-          variant="ghost"
-          className="text-primary"
+      <div className="td-actions pmg-plan-actions">
+        <button className="btn btn-ghost btn-sm" type="button" onClick={onEdit}>
+          Edit
+        </button>
+        <button
+          className="btn btn-ghost btn-sm"
+          type="button"
+          style={{ color: "var(--signal)" }}
           onClick={onDelete}
         >
-          <IconTrash />
-        </Button>
+          Delete
+        </button>
       </div>
     </div>
   );
@@ -717,7 +680,9 @@ const blankBundle = () => ({
 
 // ─── Plan Combobox ────────────────────────────────────────────────────────────
 // Replaces native <select> — truncates long track+plan names in the trigger
-// while keeping full text readable inside the searchable dropdown.
+// while keeping full text readable inside the searchable dropdown. The panel is
+// portaled to <body> because the modal is both `overflow-y:auto` and
+// transformed, either of which would clip/anchor an in-flow popover.
 function PlanCombobox({
   value,
   onChange,
@@ -730,76 +695,117 @@ function PlanCombobox({
   placeholder?: string;
 }) {
   const [open, setOpen] = React.useState(false);
+  const [query, setQuery] = React.useState("");
+  const [rect, setRect] = React.useState<{ top: number; left: number; width: number } | null>(null);
+  const panelId = React.useId();
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const selected = plans.find((p) => p.id === value);
 
-  return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <button
-          type="button"
-          role="combobox"
-          aria-expanded={open}
-          className={cn(
-            "flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm transition-colors",
-            "hover:bg-slate-50 focus:outline-none focus:ring-1 focus:ring-primary/40",
-            !selected && "text-muted-foreground",
-          )}
-        >
-          {selected ? (
-            <span className="flex min-w-0 items-center gap-2">
-              <span className="truncate font-medium text-slate-800">
-                {selected.name}
-              </span>
-              <span className="shrink-0 text-[11px] text-slate-400">
-                {selected.trackTitle}
-              </span>
-            </span>
-          ) : (
-            <span className="truncate">{placeholder}</span>
-          )}
-          <IconSelector className="size-4 shrink-0 text-slate-400" />
-        </button>
-      </PopoverTrigger>
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (triggerRef.current?.contains(t) || panelRef.current?.contains(t)) return;
+      setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
 
-      <PopoverContent
-        className="w-[var(--radix-popover-trigger-width)] min-w-[320px] p-0"
-        align="start"
-        sideOffset={4}
+  const toggle = () => {
+    if (open) {
+      setOpen(false);
+      return;
+    }
+    const r = triggerRef.current?.getBoundingClientRect();
+    if (r) {
+      setRect({ top: r.bottom + 4, left: r.left, width: Math.max(r.width, 320) });
+    }
+    setQuery("");
+    setOpen(true);
+  };
+
+  const q = query.trim().toLowerCase();
+  const filtered = q
+    ? plans.filter((p) => p.searchLabel.toLowerCase().includes(q))
+    : plans;
+
+  return (
+    <>
+      <button
+        ref={triggerRef}
+        type="button"
+        role="combobox"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onClick={toggle}
+        className={`pmg-combo${selected ? "" : " is-empty"}`}
       >
-        <Command>
-          <CommandInput placeholder="Search plans…" className="h-9" />
-          <CommandList>
-            <CommandEmpty>No plan found.</CommandEmpty>
-            <CommandGroup>
-              {plans.map((plan) => (
-                <CommandItem
-                  key={plan.id}
-                  value={plan.searchLabel}
-                  onSelect={() => {
-                    onChange(plan.id);
-                    setOpen(false);
-                  }}
-                  className="flex items-center gap-2"
-                >
-                  <IconCheck
-                    className={cn(
-                      "size-4 shrink-0",
-                      value === plan.id ? "opacity-100" : "opacity-0",
-                    )}
-                  />
-                  <div className="flex min-w-0 flex-1 flex-col">
-                    <span className="font-medium">{plan.name}</span>
-                    <span className="text-[11px] text-muted-foreground">
-                      {plan.trackTitle} · ₦{plan.price.toLocaleString()}/mo
+        {selected ? (
+          <span className="pmg-combo-value">
+            <span className="pmg-combo-name">{selected.name}</span>
+            <span className="pmg-combo-track">{selected.trackTitle}</span>
+          </span>
+        ) : (
+          <span className="pmg-combo-name">{placeholder}</span>
+        )}
+        <SelectorIcon />
+      </button>
+
+      {open && rect && typeof document !== "undefined"
+        ? createPortal(
+            <div
+              ref={panelRef}
+              id={panelId}
+              className="pmg-combo-panel"
+              style={{ top: rect.top, left: rect.left, width: rect.width }}
+            >
+              <input
+                autoFocus
+                className="pmg-combo-search"
+                placeholder="Search plans…"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+              />
+              <div className="pmg-combo-list">
+                {filtered.length === 0 && (
+                  <div className="pmg-combo-empty">No plan found.</div>
+                )}
+                {filtered.map((plan) => (
+                  <button
+                    key={plan.id}
+                    type="button"
+                    className={`pmg-combo-item${value === plan.id ? " selected" : ""}`}
+                    onClick={() => {
+                      onChange(plan.id);
+                      setOpen(false);
+                    }}
+                  >
+                    <span className="pmg-combo-tick">
+                      {value === plan.id ? <CheckIcon size={13} /> : null}
                     </span>
-                  </div>
-                </CommandItem>
-              ))}
-            </CommandGroup>
-          </CommandList>
-        </Command>
-      </PopoverContent>
-    </Popover>
+                    <span className="pmg-combo-item-body">
+                      <span className="pmg-combo-item-name">{plan.name}</span>
+                      <span className="pmg-combo-item-sub">
+                        {plan.trackTitle} · ₦{plan.price.toLocaleString()}/mo
+                      </span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>,
+            document.body,
+          )
+        : null}
+    </>
   );
 }
 
@@ -829,7 +835,7 @@ export default function AdminPlansPage() {
         name: p.name,
         trackTitle: t.title,
         price: p.price,
-        // used by cmdk for filtering
+        // used for combobox filtering
         searchLabel: `${t.title} ${p.name}`,
       })),
   );
@@ -937,6 +943,7 @@ export default function AdminPlansPage() {
       }
       setBundleDialog({ open: false, mode: "create", data: null });
       fetchBundles();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (e: any) {
       toast.error(e?.response?.data?.message ?? "Failed to save bundle");
     } finally {
@@ -950,6 +957,7 @@ export default function AdminPlansPage() {
       await api.delete(`/admin/plans/bundles/${bundle.id}`);
       toast.success("Bundle deleted");
       fetchBundles();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (e: any) {
       toast.error(e?.response?.data?.message ?? "Failed to delete bundle");
     }
@@ -1007,6 +1015,7 @@ export default function AdminPlansPage() {
       }
       setTrackDialog({ open: false, mode: "create", data: null });
       fetchTracks();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (e: any) {
       toast.error(e?.response?.data?.message ?? "Failed to save track");
     } finally {
@@ -1023,6 +1032,7 @@ export default function AdminPlansPage() {
       await api.delete(`/admin/plans/tracks/${track.id}`);
       toast.success("Track deleted");
       fetchTracks();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (e: any) {
       toast.error(e?.response?.data?.message ?? "Failed to delete track");
     }
@@ -1084,6 +1094,7 @@ export default function AdminPlansPage() {
       }
       setPlanDialog({ open: false, mode: "create", trackId: "", data: null });
       fetchTracks();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (e: any) {
       toast.error(e?.response?.data?.message ?? "Failed to save plan");
     } finally {
@@ -1097,14 +1108,15 @@ export default function AdminPlansPage() {
       await api.delete(`/admin/plans/${plan.id}`);
       toast.success("Plan deactivated");
       fetchTracks();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (e: any) {
       toast.error(e?.response?.data?.message ?? "Failed to deactivate plan");
     }
   };
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col md:flex-row items-start md:items-center justify-start md:justify-between gap-2">
+    <>
+      <div className="page-header">
         <div>
           <NextLink href="/a/plans" className="card-link" style={{ fontSize: 13 }}>
             ← Back to plans
@@ -1114,13 +1126,13 @@ export default function AdminPlansPage() {
             Reorder tracks and plans, edit the feature matrix, and manage bundles
           </p>
         </div>
-        <Button className="w-full md:w-auto" onClick={openCreateTrack}>
-          <IconPlus /> Add Track
-        </Button>
+        <button className="btn btn-primary" type="button" onClick={openCreateTrack}>
+          <PlusIcon /> Add track
+        </button>
       </div>
 
       {loading ? (
-        <div className="flex items-center justify-center h-40">
+        <div style={{ display: "flex", justifyContent: "center", padding: "60px 0" }}>
           <Loader text="Loading plans..." />
         </div>
       ) : (
@@ -1133,7 +1145,7 @@ export default function AdminPlansPage() {
             items={tracks.map((t) => t.id)}
             strategy={verticalListSortingStrategy}
           >
-            <div className="space-y-4">
+            <div className="pmg-track-list">
               {tracks.map((track) => (
                 <SortableTrackCard
                   key={track.id}
@@ -1156,161 +1168,155 @@ export default function AdminPlansPage() {
       )}
 
       {/* ── Bundles Section ───────────────────────────────────────────────────── */}
-      <div className="pt-6 border-t">
-        <div className="flex items-center justify-between mb-4">
+      <div className="pmg-bundles">
+        <div className="card-header">
           <div>
-            <p className="font-semibold text-base">Bundle Offers</p>
-            <p className="text-xs text-muted-foreground mt-0.5">
+            <div className="card-title">Bundle offers</div>
+            <div className="card-sub">
               Paired plan bundles shown on the pricing page
-            </p>
+            </div>
           </div>
-          <Button size="sm" onClick={openCreateBundle}>
-            <IconPlus className="size-4" /> Add Bundle
-          </Button>
+          <button className="btn btn-ghost btn-sm" type="button" onClick={openCreateBundle}>
+            <PlusIcon /> Add bundle
+          </button>
         </div>
 
         {bundles.length === 0 ? (
-          <p className="text-sm text-muted-foreground py-4 text-center border rounded-lg">
-            No bundles yet. Click &quot;Add Bundle&quot; to create one.
-          </p>
+          <div className="card">
+            <div className="empty">
+              <div className="empty-title">No bundles yet.</div>
+              <div className="empty-sub">
+                Click &quot;Add bundle&quot; to create one.
+              </div>
+            </div>
+          </div>
         ) : (
-          <div className="rounded-lg border overflow-hidden">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="bg-slate-50 border-b">
-                  <th className="text-left px-4 py-2.5 font-medium text-slate-500 text-xs">
-                    Bundle
-                  </th>
-                  <th className="text-left px-4 py-2.5 font-medium text-slate-500 text-xs">
-                    Plans
-                  </th>
-                  <th className="text-left px-4 py-2.5 font-medium text-slate-500 text-xs">
-                    Regular Total
-                  </th>
-                  <th className="text-left px-4 py-2.5 font-medium text-slate-500 text-xs">
-                    Bundle Price
-                  </th>
-                  <th className="text-left px-4 py-2.5 font-medium text-slate-500 text-xs">
-                    Layout
-                  </th>
-                  <th className="w-20" />
-                </tr>
-              </thead>
-              <tbody>
-                {bundles.map((bundle) => {
-                  const regular = bundle.plans.reduce(
-                    (s, bp) => s + bp.plan.price,
-                    0,
-                  );
-                  const saving = Math.round(
-                    (regular - bundle.bundlePrice) * 12,
-                  );
-                  return (
-                    <tr key={bundle.id} className="border-t hover:bg-slate-50">
-                      <td className="px-4 py-3">
-                        <p className="font-semibold flex items-center gap-1.5">
-                          {bundle.name}
-                          {bundle.highlight && (
-                            <Badge className="bg-amber-100 text-amber-700 border-none text-[10px]">
-                              Popular
-                            </Badge>
+          <div className="table-wrap">
+            <div className="pmg-table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Bundle</th>
+                    <th>Plans</th>
+                    <th>Regular total</th>
+                    <th>Bundle price</th>
+                    <th>Layout</th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {bundles.map((bundle) => {
+                    const regular = bundle.plans.reduce(
+                      (s, bp) => s + bp.plan.price,
+                      0,
+                    );
+                    const saving = Math.round(
+                      (regular - bundle.bundlePrice) * 12,
+                    );
+                    return (
+                      <tr key={bundle.id}>
+                        <td>
+                          <div className="pmg-bundle-name">
+                            <span className="td-primary">{bundle.name}</span>
+                            {bundle.highlight && (
+                              <span className="tag tag-warn">Popular</span>
+                            )}
+                            {!bundle.isActive && (
+                              <span className="tag tag-neutral">Inactive</span>
+                            )}
+                          </div>
+                          {bundle.description && (
+                            <div className="td-sub">{bundle.description}</div>
                           )}
-                          {!bundle.isActive && (
-                            <Badge className="bg-slate-100 text-slate-400 border-none text-[10px]">
-                              Inactive
-                            </Badge>
-                          )}
-                        </p>
-                        {bundle.description && (
-                          <p className="text-xs text-muted-foreground">
-                            {bundle.description}
-                          </p>
-                        )}
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex flex-wrap gap-1">
-                          {bundle.plans.map((bp) => (
-                            <span
-                              key={bp.plan.id}
-                              className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-700"
-                            >
-                              {bp.plan.name}
-                              <span className="text-primary">
-                                ₦{(bp.plan.price / 1000).toFixed(0)}k
+                        </td>
+                        <td>
+                          <div className="pmg-chips">
+                            {bundle.plans.map((bp) => (
+                              <span key={bp.plan.id} className="pmg-chip">
+                                {bp.plan.name}
+                                <span className="pmg-chip-price">
+                                  ₦{(bp.plan.price / 1000).toFixed(0)}k
+                                </span>
                               </span>
-                            </span>
-                          ))}
-                        </div>
-                        <p className="text-[10px] text-slate-400 mt-1">
-                          {bundle.plans.length} plans
-                        </p>
-                      </td>
-                      <td className="px-4 py-3 text-sm text-slate-400 line-through">
-                        ₦{regular.toLocaleString()}/mo
-                      </td>
-                      <td className="px-4 py-3">
-                        <p className="font-bold">
-                          ₦{bundle.bundlePrice.toLocaleString()}/mo
-                        </p>
-                        <p className="text-xs text-green-600">
-                          Save ₦{saving.toLocaleString()}/yr
-                        </p>
-                      </td>
-                      <td className="px-4 py-3">
-                        <Badge
-                          className={
-                            bundle.layout === "card"
-                              ? "bg-violet-100 text-violet-700 border-none text-[10px]"
-                              : "bg-sky-100 text-sky-700 border-none text-[10px]"
-                          }
-                        >
-                          {bundle.layout ?? "table"}
-                        </Badge>
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex gap-1 justify-end">
-                          <Button
-                            size="icon"
-                            variant="ghost"
+                            ))}
+                          </div>
+                          <div className="td-sub">
+                            {bundle.plans.length} plans
+                          </div>
+                        </td>
+                        <td className="td-mono pmg-strike">
+                          ₦{regular.toLocaleString()}/mo
+                        </td>
+                        <td>
+                          <div className="td-mono pmg-bundle-price">
+                            ₦{bundle.bundlePrice.toLocaleString()}/mo
+                          </div>
+                          <div className="pmg-saving">
+                            Save ₦{saving.toLocaleString()}/yr
+                          </div>
+                        </td>
+                        <td>
+                          <span
+                            className={`tag ${
+                              bundle.layout === "card" ? "tag-info" : "tag-neutral"
+                            }`}
+                          >
+                            {bundle.layout ?? "table"}
+                          </span>
+                        </td>
+                        <td className="td-actions">
+                          <button
+                            className="btn btn-ghost btn-sm"
+                            type="button"
                             onClick={() => openEditBundle(bundle)}
                           >
-                            <IconPencil className="size-4" />
-                          </Button>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            className="text-primary"
+                            Edit
+                          </button>
+                          <button
+                            className="btn btn-ghost btn-sm"
+                            type="button"
+                            style={{ color: "var(--signal)" }}
                             onClick={() => deleteBundle(bundle)}
                           >
-                            <IconTrash className="size-4" />
-                          </Button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                            Delete
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           </div>
         )}
       </div>
 
       {/* ── Bundle Dialog ─────────────────────────────────────────────────────── */}
-      <Dialog
-        open={bundleDialog.open}
-        onOpenChange={(o) =>
-          !o && setBundleDialog((p) => ({ ...p, open: false }))
-        }
+      <div
+        className={`modal-backdrop${bundleDialog.open ? " open" : ""}`}
+        onClick={(e) => {
+          if (e.target === e.currentTarget && !bundleSaving)
+            setBundleDialog((p) => ({ ...p, open: false }));
+        }}
       >
-        <DialogContent className="max-w-xl max-h-[90vh] flex flex-col">
-          <DialogHeader>
-            <DialogTitle>
-              {bundleDialog.mode === "create" ? "Add Bundle" : "Edit Bundle"}
-            </DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 py-2 overflow-y-auto flex-1 pr-1">
-            <Field label="Bundle Name">
-              <Input
+        <div className="modal pmg-modal-lg" role="dialog" aria-modal="true">
+          <div className="modal-header">
+            <div className="modal-title">
+              {bundleDialog.mode === "create" ? "Add bundle" : "Edit bundle"}
+            </div>
+            <button
+              className="icon-btn modal-close"
+              type="button"
+              onClick={() => setBundleDialog((p) => ({ ...p, open: false }))}
+              aria-label="Close"
+            >
+              <CloseIcon />
+            </button>
+          </div>
+          <div className="modal-body">
+            <Field label="Bundle name">
+              <input
+                className="form-input"
                 value={bundleForm.name}
                 onChange={(e) =>
                   setBundleForm((p) => ({ ...p, name: e.target.value }))
@@ -1319,7 +1325,8 @@ export default function AdminPlansPage() {
               />
             </Field>
             <Field label="Description (optional)">
-              <Input
+              <input
+                className="form-input"
                 value={bundleForm.description}
                 onChange={(e) =>
                   setBundleForm((p) => ({ ...p, description: e.target.value }))
@@ -1327,9 +1334,10 @@ export default function AdminPlansPage() {
                 placeholder="e.g. Small teams, single web presence"
               />
             </Field>
-            <div className="grid grid-cols-2 gap-4">
-              <Field label="Group Badge Label">
-                <Input
+            <div className="form-row-2">
+              <Field label="Group badge label">
+                <input
+                  className="form-input"
                   value={bundleForm.groupLabel}
                   onChange={(e) =>
                     setBundleForm((p) => ({ ...p, groupLabel: e.target.value }))
@@ -1337,8 +1345,9 @@ export default function AdminPlansPage() {
                   placeholder="BUNDLE — INFRASTRUCTURE"
                 />
               </Field>
-              <Field label="Group Section Title">
-                <Input
+              <Field label="Group section title">
+                <input
+                  className="form-input"
                   value={bundleForm.groupTitle}
                   onChange={(e) =>
                     setBundleForm((p) => ({ ...p, groupTitle: e.target.value }))
@@ -1347,8 +1356,9 @@ export default function AdminPlansPage() {
                 />
               </Field>
             </div>
-            <Field label="Group Description (optional)">
-              <Textarea
+            <Field label="Group description (optional)">
+              <textarea
+                className="form-textarea pmg-textarea-sm"
                 rows={2}
                 value={bundleForm.groupDesc}
                 onChange={(e) =>
@@ -1358,35 +1368,33 @@ export default function AdminPlansPage() {
               />
             </Field>
             {/* Layout toggle */}
-            <div>
-              <Label className="text-sm mb-2 block">Layout Style</Label>
-              <div className="flex gap-2">
+            <div className="form-group">
+              <label className="form-label">Layout style</label>
+              <div className="pmg-segment">
                 {(["table", "card"] as const).map((l) => (
                   <button
                     key={l}
                     type="button"
                     onClick={() => setBundleForm((p) => ({ ...p, layout: l }))}
-                    className={`flex-1 rounded-lg border py-2 text-sm font-medium transition-all ${
-                      bundleForm.layout === l
-                        ? "border-primary bg-primary/5 text-primary"
-                        : "border-slate-200 text-slate-500 hover:border-slate-300"
-                    }`}
+                    className={`pmg-segment-opt${bundleForm.layout === l ? " active" : ""}`}
                   >
                     {l === "table" ? "Table (2-column)" : "Card (multi-plan)"}
                   </button>
                 ))}
               </div>
-              <p className="text-[11px] text-muted-foreground mt-1">
+              <div className="form-hint">
                 {bundleForm.layout === "table"
                   ? "Shows each plan in its own column — best for 2–3 plans."
                   : "Shows plans as chips inside cards — best for 3+ plans."}
-              </p>
+              </div>
             </div>
 
             {/* Dynamic plan list */}
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <Label className="text-sm">Plans (minimum 2)</Label>
+            <div className="form-group">
+              <div className="pmg-label-row">
+                <label className="form-label" style={{ marginBottom: 0 }}>
+                  Plans (minimum 2)
+                </label>
                 <button
                   type="button"
                   onClick={() =>
@@ -1395,18 +1403,16 @@ export default function AdminPlansPage() {
                       planIds: [...p.planIds, ""],
                     }))
                   }
-                  className="text-xs text-primary font-semibold hover:underline flex items-center gap-1"
+                  className="pmg-inline-add"
                 >
-                  <IconPlus className="size-3" /> Add plan
+                  <PlusIcon /> Add plan
                 </button>
               </div>
-              <div className="space-y-2">
+              <div className="pmg-slot-list">
                 {bundleForm.planIds.map((planId, i) => (
-                  <div key={i} className="flex gap-2 items-center">
-                    <span className="text-[11px] font-bold text-slate-400 w-4 shrink-0">
-                      {i + 1}
-                    </span>
-                    <div className="flex-1 min-w-0">
+                  <div key={i} className="pmg-slot">
+                    <span className="pmg-slot-index">{i + 1}</span>
+                    <div className="pmg-slot-field">
                       <PlanCombobox
                         value={planId}
                         onChange={(id) =>
@@ -1428,24 +1434,26 @@ export default function AdminPlansPage() {
                             planIds: p.planIds.filter((_, j) => j !== i),
                           }))
                         }
-                        className="text-slate-400 hover:text-primary transition-colors shrink-0"
+                        className="pmg-row-del"
+                        aria-label="Remove plan slot"
                       >
-                        <IconTrash className="size-4" />
+                        <CloseIcon size={14} />
                       </button>
                     )}
                   </div>
                 ))}
                 {bundleForm.planIds.length === 0 && (
-                  <p className="text-xs text-muted-foreground">
+                  <div className="form-hint">
                     Click &ldquo;Add plan&rdquo; above to add plans to this
                     bundle.
-                  </p>
+                  </div>
                 )}
               </div>
             </div>
 
-            <Field label="Bundle Price (₦/month)">
-              <Input
+            <Field label="Bundle price (₦/month)">
+              <input
+                className="form-input"
                 type="number"
                 value={bundleForm.bundlePrice}
                 onChange={(e) =>
@@ -1457,20 +1465,21 @@ export default function AdminPlansPage() {
                 placeholder="e.g. 110000"
               />
             </Field>
-            <div className="flex items-center gap-2">
-              <Checkbox
+            <label className="pmg-check" htmlFor="bundleHighlight">
+              <input
                 id="bundleHighlight"
+                type="checkbox"
+                className="pmg-checkbox"
                 checked={bundleForm.highlight}
-                onCheckedChange={(v) =>
-                  setBundleForm((p) => ({ ...p, highlight: !!v }))
+                onChange={(e) =>
+                  setBundleForm((p) => ({ ...p, highlight: e.target.checked }))
                 }
               />
-              <Label htmlFor="bundleHighlight" className="text-sm">
-                Mark as Most Popular
-              </Label>
-            </div>
+              Mark as most popular
+            </label>
             <Field label="Order">
-              <Input
+              <input
+                className="form-input"
                 type="number"
                 value={bundleForm.order}
                 onChange={(e) =>
@@ -1482,36 +1491,52 @@ export default function AdminPlansPage() {
               />
             </Field>
           </div>
-          <DialogFooter>
-            <Button
-              variant="outline"
+          <div className="modal-foot">
+            <button
+              className="btn btn-ghost"
+              type="button"
               onClick={() => setBundleDialog((p) => ({ ...p, open: false }))}
             >
               Cancel
-            </Button>
-            <Button onClick={saveBundle} disabled={bundleSaving}>
-              {bundleSaving ? <Loader text="Saving..." /> : "Save Bundle"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            </button>
+            <button
+              className="btn btn-primary"
+              type="button"
+              onClick={saveBundle}
+              disabled={bundleSaving}
+            >
+              {bundleSaving ? "Saving…" : "Save bundle"}
+            </button>
+          </div>
+        </div>
+      </div>
 
       {/* ── Track Dialog ──────────────────────────────────────────────────────── */}
-      <Dialog
-        open={trackDialog.open}
-        onOpenChange={(o) =>
-          !o && setTrackDialog((p) => ({ ...p, open: false }))
-        }
+      <div
+        className={`modal-backdrop${trackDialog.open ? " open" : ""}`}
+        onClick={(e) => {
+          if (e.target === e.currentTarget && !trackSaving)
+            setTrackDialog((p) => ({ ...p, open: false }));
+        }}
       >
-        <DialogContent className="max-w-lg max-h-[90vh] flex flex-col">
-          <DialogHeader>
-            <DialogTitle>
-              {trackDialog.mode === "create" ? "Add Track" : "Edit Track"}
-            </DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 py-2 overflow-y-auto flex-1 pr-1">
+        <div className="modal" role="dialog" aria-modal="true">
+          <div className="modal-header">
+            <div className="modal-title">
+              {trackDialog.mode === "create" ? "Add track" : "Edit track"}
+            </div>
+            <button
+              className="icon-btn modal-close"
+              type="button"
+              onClick={() => setTrackDialog((p) => ({ ...p, open: false }))}
+              aria-label="Close"
+            >
+              <CloseIcon />
+            </button>
+          </div>
+          <div className="modal-body">
             <Field label="Label (e.g. TRACK 1 — WEB & DIGITAL CARE PLANS)">
-              <Input
+              <input
+                className="form-input"
                 value={trackForm.label}
                 onChange={(e) =>
                   setTrackForm((p) => ({ ...p, label: e.target.value }))
@@ -1519,7 +1544,8 @@ export default function AdminPlansPage() {
               />
             </Field>
             <Field label="Title (e.g. Website Management & Security)">
-              <Input
+              <input
+                className="form-input"
                 value={trackForm.title}
                 onChange={(e) =>
                   setTrackForm((p) => ({ ...p, title: e.target.value }))
@@ -1527,7 +1553,8 @@ export default function AdminPlansPage() {
               />
             </Field>
             <Field label="Subtitle">
-              <Textarea
+              <textarea
+                className="form-textarea pmg-textarea-sm"
                 rows={3}
                 value={trackForm.subtitle}
                 onChange={(e) =>
@@ -1536,7 +1563,7 @@ export default function AdminPlansPage() {
               />
             </Field>
             <Field label="Color">
-              <div className="flex flex-wrap gap-4 py-1 px-2">
+              <div className="pmg-swatches">
                 {COLOR_PALETTE.map((c) => (
                   <button
                     key={c.value}
@@ -1545,23 +1572,21 @@ export default function AdminPlansPage() {
                     onClick={() =>
                       setTrackForm((p) => ({ ...p, color: c.value }))
                     }
-                    className={`relative size-7 rounded-full ${c.swatch} ring-offset-background transition-all hover:scale-110 focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2 ${trackForm.color === c.value ? "ring-2 ring-ring ring-offset-2" : ""}`}
+                    className={`pmg-swatch ${c.swatch}${trackForm.color === c.value ? " selected" : ""}`}
+                    aria-label={c.label}
                   >
-                    {trackForm.color === c.value && (
-                      <IconCheck className="absolute inset-0 m-auto size-4 text-white drop-shadow" />
-                    )}
+                    {trackForm.color === c.value && <CheckIcon size={14} />}
                   </button>
                 ))}
               </div>
               {/* Live preview */}
-              <div className="mt-2">
-                <Badge className={trackForm.color + " text-[11px]"}>
-                  Preview label
-                </Badge>
+              <div className="pmg-swatch-preview">
+                <span className={`tag ${trackForm.color}`}>Preview label</span>
               </div>
             </Field>
             <Field label="Order">
-              <Input
+              <input
+                className="form-input"
                 type="number"
                 value={trackForm.order}
                 onChange={(e) =>
@@ -1570,36 +1595,52 @@ export default function AdminPlansPage() {
               />
             </Field>
           </div>
-          <DialogFooter>
-            <Button
-              variant="outline"
+          <div className="modal-foot">
+            <button
+              className="btn btn-ghost"
+              type="button"
               onClick={() => setTrackDialog((p) => ({ ...p, open: false }))}
             >
               Cancel
-            </Button>
-            <Button onClick={saveTrack} disabled={trackSaving}>
-              {trackSaving ? <Loader text="Saving..." /> : "Save Track"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+            </button>
+            <button
+              className="btn btn-primary"
+              type="button"
+              onClick={saveTrack}
+              disabled={trackSaving}
+            >
+              {trackSaving ? "Saving…" : "Save track"}
+            </button>
+          </div>
+        </div>
+      </div>
 
       {/* ── Plan Dialog ───────────────────────────────────────────────────────── */}
-      <Dialog
-        open={planDialog.open}
-        onOpenChange={(o) =>
-          !o && setPlanDialog((p) => ({ ...p, open: false }))
-        }
+      <div
+        className={`modal-backdrop${planDialog.open ? " open" : ""}`}
+        onClick={(e) => {
+          if (e.target === e.currentTarget && !planSaving)
+            setPlanDialog((p) => ({ ...p, open: false }));
+        }}
       >
-        <DialogContent className="max-w-lg max-h-[90vh] flex flex-col">
-          <DialogHeader>
-            <DialogTitle>
-              {planDialog.mode === "create" ? "Add Plan" : "Edit Plan"}
-            </DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4 py-2 overflow-y-auto flex-1 pr-1">
-            <Field label="Plan Name">
-              <Input
+        <div className="modal" role="dialog" aria-modal="true">
+          <div className="modal-header">
+            <div className="modal-title">
+              {planDialog.mode === "create" ? "Add plan" : "Edit plan"}
+            </div>
+            <button
+              className="icon-btn modal-close"
+              type="button"
+              onClick={() => setPlanDialog((p) => ({ ...p, open: false }))}
+              aria-label="Close"
+            >
+              <CloseIcon />
+            </button>
+          </div>
+          <div className="modal-body">
+            <Field label="Plan name">
+              <input
+                className="form-input"
                 value={planForm.name}
                 onChange={(e) =>
                   setPlanForm((p) => ({ ...p, name: e.target.value }))
@@ -1608,31 +1649,29 @@ export default function AdminPlansPage() {
               />
             </Field>
             {/* Custom pricing toggle */}
-            <div className="flex items-center gap-2 p-3 rounded-lg border border-primary/20 bg-primary/10">
-              <Checkbox
+            <label className="pmg-custom-toggle" htmlFor="isCustom">
+              <input
                 id="isCustom"
+                type="checkbox"
+                className="pmg-checkbox"
                 checked={planForm.isCustom}
-                onCheckedChange={(v) =>
-                  setPlanForm((p) => ({ ...p, isCustom: !!v }))
+                onChange={(e) =>
+                  setPlanForm((p) => ({ ...p, isCustom: e.target.checked }))
                 }
               />
-              <Label
-                htmlFor="isCustom"
-                className="text-sm flex flex-col items-start gap-0 cursor-pointer"
-              >
-                <span className="font-semibold text-primary">
-                  Custom pricing
-                </span>
-                <span className="text-slate-500 dark:text-muted-foreground">
+              <span>
+                <span className="pmg-custom-title">Custom pricing</span>
+                <span className="pmg-custom-sub">
                   No fixed price, shows &quot;Request Custom Proposal&quot;
                   button
                 </span>
-              </Label>
-            </div>
+              </span>
+            </label>
 
-            <div className="grid grid-cols-2 gap-4">
-              <Field label="Monthly Price (₦)">
-                <Input
+            <div className="form-row-2">
+              <Field label="Monthly price (₦)">
+                <input
+                  className="form-input"
                   type="number"
                   disabled={planForm.isCustom}
                   value={planForm.isCustom ? "" : planForm.price}
@@ -1643,11 +1682,12 @@ export default function AdminPlansPage() {
                     }))
                   }
                   placeholder={planForm.isCustom ? "N/A — custom plan" : ""}
-                  className={planForm.isCustom ? "opacity-40" : ""}
+                  style={planForm.isCustom ? { opacity: 0.4 } : undefined}
                 />
               </Field>
-              <Field label="Setup Fee (₦) (optional)">
-                <Input
+              <Field label="Setup fee (₦) (optional)">
+                <input
+                  className="form-input"
                   type="number"
                   value={planForm.setupFee}
                   onChange={(e) =>
@@ -1657,8 +1697,9 @@ export default function AdminPlansPage() {
                 />
               </Field>
             </div>
-            <Field label="For Label (who is this plan for?)">
-              <Input
+            <Field label="For label (who is this plan for?)">
+              <input
+                className="form-input"
                 value={planForm.forLabel}
                 onChange={(e) =>
                   setPlanForm((p) => ({ ...p, forLabel: e.target.value }))
@@ -1666,8 +1707,9 @@ export default function AdminPlansPage() {
                 placeholder="For: Micro-businesses and startups"
               />
             </Field>
-            <Field label="Response Time">
-              <Input
+            <Field label="Response time">
+              <input
+                className="form-input"
                 value={planForm.responseTime}
                 onChange={(e) =>
                   setPlanForm((p) => ({ ...p, responseTime: e.target.value }))
@@ -1675,8 +1717,9 @@ export default function AdminPlansPage() {
                 placeholder="Critical issue response: < 8 hours"
               />
             </Field>
-            <Field label="Paystack Plan ID (monthly) — for recurring single-plan">
-              <Input
+            <Field label="Paystack plan ID (monthly) — for recurring single-plan">
+              <input
+                className="form-input"
                 value={planForm.paystackMonthlyId}
                 onChange={(e) =>
                   setPlanForm((p) => ({
@@ -1688,7 +1731,8 @@ export default function AdminPlansPage() {
               />
             </Field>
             <Field label="Features (one per line)">
-              <Textarea
+              <textarea
+                className="form-textarea"
                 rows={8}
                 value={planForm.features}
                 onChange={(e) =>
@@ -1699,20 +1743,21 @@ export default function AdminPlansPage() {
                 }
               />
             </Field>
-            <div className="flex items-center gap-2">
-              <Checkbox
+            <label className="pmg-check" htmlFor="highlight">
+              <input
                 id="highlight"
+                type="checkbox"
+                className="pmg-checkbox"
                 checked={planForm.highlight}
-                onCheckedChange={(v) =>
-                  setPlanForm((p) => ({ ...p, highlight: !!v }))
+                onChange={(e) =>
+                  setPlanForm((p) => ({ ...p, highlight: e.target.checked }))
                 }
               />
-              <Label htmlFor="highlight" className="text-sm">
-                Mark as Popular / Highlighted
-              </Label>
-            </div>
+              Mark as popular / highlighted
+            </label>
             <Field label="Order">
-              <Input
+              <input
+                className="form-input"
                 type="number"
                 value={planForm.order}
                 onChange={(e) =>
@@ -1721,20 +1766,26 @@ export default function AdminPlansPage() {
               />
             </Field>
           </div>
-          <DialogFooter>
-            <Button
-              variant="outline"
+          <div className="modal-foot">
+            <button
+              className="btn btn-ghost"
+              type="button"
               onClick={() => setPlanDialog((p) => ({ ...p, open: false }))}
             >
               Cancel
-            </Button>
-            <Button onClick={savePlan} disabled={planSaving}>
-              {planSaving ? <Loader text="Saving..." /> : "Save Plan"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
+            </button>
+            <button
+              className="btn btn-primary"
+              type="button"
+              onClick={savePlan}
+              disabled={planSaving}
+            >
+              {planSaving ? "Saving…" : "Save plan"}
+            </button>
+          </div>
+        </div>
+      </div>
+    </>
   );
 }
 
@@ -1745,10 +1796,8 @@ const Field = ({
   label: string;
   children: React.ReactNode;
 }) => (
-  <div className="space-y-1.5">
-    <Label className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-      {label}
-    </Label>
+  <div className="form-group">
+    <label className="form-label">{label}</label>
     {children}
   </div>
 );

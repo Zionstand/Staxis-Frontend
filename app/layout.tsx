@@ -4,6 +4,13 @@ import "./globals.css";
 import { Toaster } from "sonner";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { JotformAgent } from "@/components/JotformAgent";
+// STAXIS design-system fonts. These MUST be loaded from a Server Component —
+// `next/font` throws "Font loader calls must be assigned to a const" if it ends
+// up in a client bundle, and the (user)/(a) dashboard layouts are "use client"
+// (they run useAuthGuard). Loading them once here puts the CSS variables on
+// <body> so every scope — .staxis-marketing / .staxis-auth / .staxis-app /
+// .onboarding-page — can reference them.
+import { fraunces, inter, jetbrainsMono } from "./fonts";
 
 const outfits = Outfit({
   subsets: ["latin"],
@@ -103,7 +110,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${outfits.className} antialiased`}>
+      <body
+        className={`${outfits.className} ${fraunces.variable} ${inter.variable} ${jetbrainsMono.variable} antialiased`}
+      >
         <ThemeProvider
           attribute="class"
           defaultTheme="light"

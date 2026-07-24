@@ -6,6 +6,7 @@ import api from "@/lib/api";
 import { Loader } from "@/components/Loader";
 import { useAuth } from "@/store/useAuth";
 import { TicketModal } from "@/components/staxis-shell/TicketModal";
+import { OpenTicketButton } from "@/components/staxis-shell/OpenTicketButton";
 
 // ─── Types (unchanged data contract from GET /user/dashboard) ────────────────
 interface Transaction {
@@ -173,10 +174,10 @@ export default function DashboardPage() {
 
       {/* Quick actions */}
       <div className="quick-actions">
-        <button type="button" className="btn btn-primary" onClick={() => setTicketOpen(true)}>
+        <OpenTicketButton onOpen={() => setTicketOpen(true)} showBillingEscape>
           <svg viewBox="0 0 20 20" fill="none"><path d="M10 4v12M4 10h12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
           Open a Ticket
-        </button>
+        </OpenTicketButton>
         <Link href="/billing" className="btn btn-ghost">
           <svg viewBox="0 0 20 20" fill="none"><rect x="2" y="5" width="16" height="11" rx="2" stroke="currentColor" strokeWidth="1.6" /><path d="M2 9h16" stroke="currentColor" strokeWidth="1.6" /></svg>
           Billing

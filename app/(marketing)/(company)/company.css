@@ -438,6 +438,39 @@
   font-weight: 500;
   color: var(--ink);
 }
+/* Inline sub-heading inside a numbered section (used by /privacy, /terms). */
+.staxis-marketing .legal-body .subhead {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ink);
+  margin: 26px 0 8px;
+}
+/* Highlighted notice block. */
+.staxis-marketing .legal-body .callout {
+  padding: 18px 20px;
+  border: 1px solid var(--ember);
+  background: #fbf3dd;
+  border-radius: var(--r-md);
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ink);
+  margin-bottom: 32px;
+}
+/* Registered-office / contact panel at the end of the legal pages. */
+.staxis-marketing .legal-body .contact-box {
+  padding: 24px;
+  background: var(--bone-2);
+  border: 1px solid var(--line-dark);
+  border-radius: var(--r-lg);
+}
+.staxis-marketing .legal-body .contact-box p {
+  margin-bottom: 6px;
+  font-size: 14.5px;
+}
+.staxis-marketing .legal-body .contact-box p:first-child {
+  font-weight: 600;
+  color: var(--ink);
+}
 
 /* ── Careers ───────────────────────────────────────────────────────────── */
 .staxis-marketing .roles-list {

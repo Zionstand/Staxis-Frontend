@@ -1,9 +1,6 @@
 "use client";
 
 import { ShoppingCart, Tag, Zap } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
 import type { BundleInfo } from "./BundleSection";
 
 export type BillingCycle = "monthly" | "quarterly" | "annually";
@@ -71,16 +68,14 @@ export const PlanSummary = ({
   const periodTotal = baseMonthlyPrice * config.multiplier;
 
   return (
-    <div className="mt-10 space-y-4 mx-4">
-      <div className="flex items-center gap-3">
-        <div className="bg-amber-100 p-2 rounded-lg">
-          <ShoppingCart className="size-5 text-amber-600" />
-        </div>
+    <section className="ob-summary">
+      <div className="ob-section-head">
+        <span className="ob-section-icon">
+          <ShoppingCart />
+        </span>
         <div>
-          <h3 className="text-xl font-black text-slate-900 dark:text-white">
-            Your Selection
-          </h3>
-          <p className="text-sm text-slate-500">
+          <p className="ob-section-title">Your Selection</p>
+          <p className="ob-section-sub">
             {selectedRows.length === 0
               ? "No plans selected yet. Pick from the tracks above."
               : hasBillingDiscount
@@ -91,23 +86,14 @@ export const PlanSummary = ({
       </div>
 
       {selectedRows.length === 0 ? (
-        <Card className="border-dashed border-slate-200 bg-slate-50/50">
-          <CardContent className="py-8 text-center text-slate-400 text-sm">
-            Click any plan card above to add it to your selection.
-          </CardContent>
-        </Card>
+        <div className="ob-sum-empty">
+          Click any plan card above to add it to your selection.
+        </div>
       ) : (
-        <Card
-          className={cn(
-            "overflow-hidden transition-all",
-            hasAnyDiscount
-              ? "border-amber-300 ring-2 ring-amber-100"
-              : "border-slate-200",
-          )}
-        >
+        <div className={`ob-sum-card${hasAnyDiscount ? " discounted" : ""}`}>
           {hasAnyDiscount && (
-            <div className="bg-amber-500 text-white text-[10px] font-black uppercase tracking-widest text-center py-1 flex items-center justify-center gap-1.5">
-              {hasBundleDiscount && <Zap className="size-3 fill-white" />}
+            <div className="ob-sum-flag">
+              {hasBundleDiscount && <Zap />}
               {hasBundleDiscount && !hasBillingDiscount
                 ? `${activeBundle!.name} bundle pricing`
                 : hasBundleDiscount
@@ -116,65 +102,53 @@ export const PlanSummary = ({
             </div>
           )}
 
-          <CardContent className="p-5 space-y-3">
+          <div className="ob-sum-body">
             {selectedRows.map((row) => (
-              <div
-                key={row.planId}
-                className="flex items-center justify-between text-sm border-b border-slate-100 pb-3 last:border-0 last:pb-0"
-              >
+              <div key={row.planId} className="ob-sum-row">
                 <div>
-                  <p className="font-semibold text-slate-800">{row.planName}</p>
-                  <p className="text-[11px] text-slate-400">{row.trackTitle}</p>
+                  <p className="ob-sum-plan">{row.planName}</p>
+                  <p className="ob-sum-track">{row.trackTitle}</p>
                 </div>
                 <span
-                  className={cn(
-                    "font-bold",
-                    hasBundleDiscount
-                      ? "line-through text-slate-400"
-                      : "text-slate-900",
-                  )}
+                  className={`ob-sum-amount${hasBundleDiscount ? " struck" : ""}`}
                 >
                   ₦{row.price.toLocaleString()}/mo
                 </span>
               </div>
             ))}
 
-            <div className="pt-3 space-y-2 border-t border-slate-100">
+            <div className="ob-sum-lines">
               {/* Bundle discount line */}
               {hasBundleDiscount && (
                 <>
-                  <div className="flex justify-between text-sm text-slate-500">
+                  <div className="ob-sum-line struck">
                     <span>Plans subtotal</span>
-                    <span className="line-through">
-                      ₦{subtotal.toLocaleString()}/mo
-                    </span>
+                    <span>₦{subtotal.toLocaleString()}/mo</span>
                   </div>
-                  <div className="flex justify-between text-sm text-violet-600 font-semibold">
-                    <span className="flex items-center gap-1">
-                      <Zap className="size-3.5 fill-violet-600" />
+                  <div className="ob-sum-line bundle">
+                    <span className="with-icon">
+                      <Zap />
                       Bundle savings ({activeBundle!.name})
                     </span>
                     <span>− ₦{bundleDiscountAmount.toLocaleString()}/mo</span>
                   </div>
-                  <div className="flex justify-between text-sm text-slate-600">
+                  <div className="ob-sum-line">
                     <span>Bundle price</span>
-                    <span className="font-semibold">
-                      ₦{baseMonthlyPrice.toLocaleString()}/mo
-                    </span>
+                    <span>₦{baseMonthlyPrice.toLocaleString()}/mo</span>
                   </div>
                 </>
               )}
 
               {/* Non-bundle path: just show monthly base */}
               {!hasBundleDiscount && (
-                <div className="flex justify-between text-sm text-slate-500">
+                <div className="ob-sum-line">
                   <span>Monthly base</span>
                   <span>₦{subtotal.toLocaleString()}/mo</span>
                 </div>
               )}
 
               {config.multiplier > 1 && (
-                <div className="flex justify-between text-sm text-slate-500">
+                <div className="ob-sum-line">
                   <span>
                     {config.label} total (×{config.multiplier})
                   </span>
@@ -183,40 +157,38 @@ export const PlanSummary = ({
               )}
 
               {hasBillingDiscount && (
-                <div className="flex justify-between text-sm text-emerald-600 font-semibold">
-                  <span className="flex items-center gap-1">
-                    <Tag className="size-3.5" />
+                <div className="ob-sum-line saving">
+                  <span className="with-icon">
+                    <Tag />
                     {config.label} discount ({config.discountRate * 100}%)
                   </span>
                   <span>− ₦{billingDiscountAmount.toLocaleString()}</span>
                 </div>
               )}
 
-              <div className="flex justify-between text-base font-black text-slate-900 pt-1">
-                <span>Total charged</span>
-                <span>
+              <div className="ob-sum-total">
+                <span className="ob-sum-total-label">Total charged</span>
+                <span className="ob-sum-total-value">
                   ₦{finalAmount.toLocaleString()}
-                  <span className="text-sm font-normal text-slate-400">
-                    {config.periodSuffix}
-                  </span>
+                  <span className="unit">{config.periodSuffix}</span>
                 </span>
               </div>
 
               {hasAnyDiscount && (
-                <Badge
-                  variant="outline"
-                  className="border-emerald-200 bg-emerald-50 text-emerald-700 font-bold text-xs"
-                >
-                  You save ₦{(bundleDiscountAmount + billingDiscountAmount).toLocaleString()}{" "}
-                  {hasBillingDiscount
-                    ? `per ${config.label.toLowerCase()} period`
-                    : "per month"}
-                </Badge>
+                <div className="ob-sum-save">
+                  <span className="ob-tag ob-tag-success">
+                    You save ₦
+                    {(bundleDiscountAmount + billingDiscountAmount).toLocaleString()}{" "}
+                    {hasBillingDiscount
+                      ? `per ${config.label.toLowerCase()} period`
+                      : "per month"}
+                  </span>
+                </div>
               )}
             </div>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       )}
-    </div>
+    </section>
   );
 };

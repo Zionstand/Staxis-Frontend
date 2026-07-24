@@ -51,14 +51,32 @@ export default async function BlogPage({ searchParams }: PageProps) {
   });
 
   return (
-    <main className="container py-12 space-y-10">
-      <BlogList
+    <main className="about-page">
+      <section className="ab-hero">
+        <div className="mk-container">
+          <span className="eyebrow">The Vibe Report</span>
+          <h1 className="display-lg">
+            News, updates <br />
+            <span className="italic-hl accent">and hard-won lessons.</span>
+          </h1>
+          <p className="body-lg lede">
+            What we&apos;re seeing across Nigerian infrastructure — written by the
+            engineers who keep it running.
+          </p>
+        </div>
+      </section>
+
+      <section style={{ paddingTop: 0 }}>
+        <div className="mk-container">
+          <BlogList
         initialPosts={posts}
         initialTotal={total}
         initialPage={page}
-        initialSearch={searchQuery}
-        initialCategory={categoryQuery}
-      />
+            initialSearch={searchQuery}
+            initialCategory={categoryQuery}
+          />
+        </div>
+      </section>
     </main>
   );
 }

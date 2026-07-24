@@ -1,0 +1,419 @@
+/* STAXIS — Client On-Demand services (/services, /services/new, /services/[id]).
+   Every selector is namespaced `csvc-*` and scoped under `.staxis-app`,
+   mirroring app/(user)/support/support.css.
+   NOTE the prefix: `svc-*` already belongs to
+   app/(marketing)/on-demand/ondemand.css and `plan-*` to
+   app/(user)/billing/renew/renew.css — do not reuse either here. */
+
+/* ── Hero (same construction as .support-hero) ─────────────────────────── */
+.staxis-app .csvc-hero {
+  background: linear-gradient(135deg, var(--signal-tint) 0%, var(--bone-2) 100%);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: 32px;
+  margin-bottom: 24px;
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  gap: 32px;
+  align-items: center;
+}
+@media (max-width: 800px) {
+  .staxis-app .csvc-hero {
+    grid-template-columns: 1fr;
+  }
+}
+.staxis-app .csvc-hero h2 {
+  font-family: var(--f-display);
+  font-variation-settings: "opsz" 144;
+  font-size: 28px;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+  margin-bottom: 8px;
+}
+.staxis-app .csvc-hero h2 .csvc-accent {
+  font-style: italic;
+  color: var(--signal);
+  font-weight: 400;
+}
+.staxis-app .csvc-hero p {
+  color: var(--text-2);
+  font-size: 14px;
+  margin-bottom: 20px;
+  max-width: 440px;
+  line-height: 1.55;
+}
+.staxis-app .csvc-hero-aside {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.staxis-app .csvc-hero-note {
+  padding: 14px;
+  background: var(--bg-card);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  font-size: 13px;
+}
+.staxis-app .csvc-hero-note .csvc-note-title {
+  font-weight: 600;
+  font-size: 13px;
+}
+.staxis-app .csvc-hero-note .csvc-note-sub {
+  font-size: 12px;
+  color: var(--text-2);
+  margin-top: 3px;
+  line-height: 1.5;
+}
+
+/* ── Cart ──────────────────────────────────────────────────────────────── */
+.staxis-app .card.csvc-cart {
+  border-color: var(--signal);
+  box-shadow: 0 0 0 3px var(--signal-glow);
+  margin-bottom: 24px;
+}
+.staxis-app .csvc-cart-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13.5px;
+  flex-wrap: wrap;
+}
+.staxis-app .csvc-cart-row:last-of-type {
+  border-bottom: none;
+}
+.staxis-app .csvc-cart-name {
+  flex: 1;
+  min-width: 140px;
+}
+.staxis-app .csvc-qty {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  overflow: hidden;
+  background: var(--bg-card);
+}
+.staxis-app .csvc-qty button {
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-2);
+  transition: background 0.15s, color 0.15s;
+}
+.staxis-app .csvc-qty button:hover {
+  background: var(--bone-2);
+  color: var(--text);
+}
+.staxis-app .csvc-qty button svg {
+  width: 13px;
+  height: 13px;
+}
+.staxis-app .csvc-qty .csvc-qty-n {
+  min-width: 30px;
+  text-align: center;
+  font-family: var(--f-mono);
+  font-size: 12.5px;
+  border-left: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+  line-height: 28px;
+}
+.staxis-app .csvc-cart-amt {
+  min-width: 92px;
+  text-align: right;
+  font-family: var(--f-mono);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.staxis-app .csvc-remove {
+  width: 30px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--r-sm);
+  color: var(--text-3);
+  flex-shrink: 0;
+  transition: background 0.15s, color 0.15s;
+}
+.staxis-app .csvc-remove:hover {
+  background: var(--signal-tint);
+  color: var(--signal);
+}
+.staxis-app .csvc-remove svg {
+  width: 15px;
+  height: 15px;
+}
+
+/* ── Totals ────────────────────────────────────────────────────────────── */
+.staxis-app .csvc-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 14px;
+  margin-top: 4px;
+  border-top: 1px solid var(--line-strong);
+}
+.staxis-app .csvc-total .csvc-total-label {
+  font-size: 13px;
+  color: var(--text-2);
+}
+.staxis-app .csvc-total .csvc-total-value {
+  font-family: var(--f-display);
+  font-variation-settings: "opsz" 144;
+  font-size: 26px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+/* ── Catalogue ─────────────────────────────────────────────────────────── */
+.staxis-app .csvc-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.staxis-app .csvc-cat-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.staxis-app .csvc-cat-name h3 {
+  font-family: var(--f-display);
+  font-variation-settings: "opsz" 144;
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+}
+.staxis-app .csvc-cat-desc {
+  margin-top: 8px;
+  max-width: 60ch;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-2);
+}
+.staxis-app .csvc-rate {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: var(--r-pill);
+  background: var(--signal-tint);
+  color: var(--signal);
+  font-family: var(--f-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.staxis-app .csvc-rate svg {
+  width: 12px;
+  height: 12px;
+}
+.staxis-app .csvc-tasks {
+  list-style: none;
+  margin-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.staxis-app .csvc-task {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13.5px;
+  flex-wrap: wrap;
+}
+.staxis-app .csvc-task:last-child {
+  border-bottom: none;
+}
+.staxis-app .csvc-task-name {
+  flex: 1;
+  min-width: 160px;
+}
+.staxis-app .csvc-task-price {
+  font-family: var(--f-mono);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.staxis-app .csvc-task-price .csvc-unit {
+  color: var(--text-2);
+  margin-left: 4px;
+}
+
+/* ── Request form (/services/new) ──────────────────────────────────────── */
+.staxis-app .csvc-form {
+  max-width: 760px;
+}
+.staxis-app .csvc-pick {
+  list-style: none;
+}
+.staxis-app .csvc-pick li + li {
+  border-top: 1px solid var(--line);
+}
+.staxis-app .csvc-pick label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  cursor: pointer;
+  font-size: 13.5px;
+}
+.staxis-app .csvc-pick label:hover .csvc-pick-name {
+  color: var(--signal);
+}
+.staxis-app .csvc-pick input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  accent-color: var(--signal);
+  cursor: pointer;
+}
+.staxis-app .csvc-pick-name {
+  flex: 1;
+  min-width: 0;
+  transition: color 0.15s;
+}
+.staxis-app .csvc-pick-price {
+  font-family: var(--f-mono);
+  font-size: 12px;
+  color: var(--text-2);
+  white-space: nowrap;
+}
+.staxis-app .csvc-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px;
+  background: var(--bone-2);
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+}
+.staxis-app .csvc-toggle-row .csvc-toggle-title {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.staxis-app .csvc-toggle-row .csvc-toggle-sub {
+  display: block;
+  font-size: 12px;
+  color: var(--text-2);
+  margin-top: 2px;
+  line-height: 1.5;
+}
+.staxis-app .csvc-switch {
+  position: relative;
+  width: 40px;
+  height: 22px;
+  flex-shrink: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  background: var(--ash);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-pill);
+  cursor: pointer;
+  transition: background 0.18s, border-color 0.18s;
+}
+.staxis-app .csvc-switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 15px;
+  height: 15px;
+  border-radius: var(--r-pill);
+  background: var(--bg-card);
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.18s;
+}
+.staxis-app .csvc-switch:checked {
+  background: var(--signal);
+  border-color: var(--signal);
+}
+.staxis-app .csvc-switch:checked::after {
+  transform: translateX(18px);
+}
+
+/* ── Request detail (/services/[id]) ───────────────────────────────────── */
+.staxis-app .csvc-detail {
+  max-width: 760px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.staxis-app .csvc-summary {
+  font-family: var(--f-display);
+  font-variation-settings: "opsz" 144;
+  font-size: 20px;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+.staxis-app .csvc-body {
+  margin-top: 10px;
+  white-space: pre-wrap;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--text-2);
+}
+.staxis-app .csvc-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13.5px;
+}
+.staxis-app .csvc-line:last-of-type {
+  border-bottom: none;
+}
+.staxis-app .csvc-line .csvc-qty-x {
+  color: var(--text-2);
+}
+.staxis-app .csvc-line .csvc-amt {
+  font-family: var(--f-mono);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.staxis-app .csvc-timeline {
+  list-style: none;
+  padding-left: 18px;
+  border-left: 1px solid var(--line-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.staxis-app .csvc-timeline li {
+  position: relative;
+}
+.staxis-app .csvc-timeline li::before {
+  content: "";
+  position: absolute;
+  left: -23px;
+  top: 5px;
+  width: 9px;
+  height: 9px;
+  border-radius: var(--r-pill);
+  background: var(--signal);
+  box-shadow: 0 0 0 3px var(--bg-card);
+}
+.staxis-app .csvc-timeline .csvc-t-label {
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.staxis-app .csvc-timeline .csvc-t-meta {
+  font-family: var(--f-mono);
+  font-size: 11.5px;
+  color: var(--text-3);
+  margin-top: 3px;
+}

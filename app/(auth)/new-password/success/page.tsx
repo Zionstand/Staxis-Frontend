@@ -1,92 +1,97 @@
 import type { Metadata } from "next";
-import React from "react";
+import Link from "next/link";
+import "../../auth.css";
+import { fraunces, inter, jetbrainsMono } from "../../../fonts";
+import { StaxisAuthShell } from "@/components/auth/StaxisAuthShell";
+import { maskEmail } from "@/lib/utils";
 
 export const metadata: Metadata = {
+  title: "Password updated · Staxis by ZDT",
+  description: "Your STAXIS password has been changed successfully.",
   robots: { index: false, follow: false },
 };
-import { Card, CardContent } from "@/components/ui/card";
-import {
-  IconArrowRight,
-  IconCheck,
-  IconRosetteDiscountCheckFilled,
-  IconShield,
-} from "@tabler/icons-react";
-import { Button } from "@/components/ui/button";
-import Link from "next/link";
-import { Separator } from "@/components/ui/separator";
-import { FullLogo } from "../../_components/Logo";
-import { maskEmail } from "@/lib/utils";
-import { Logo, SmallLogo } from "@/components/Logo";
 
-type SearchParams = Promise<{
-  email: string;
-}>;
+type SearchParams = Promise<{ email: string }>;
 
-const page = async ({ searchParams }: { searchParams: SearchParams }) => {
+export default async function NewPasswordSuccessPage({
+  searchParams,
+}: {
+  searchParams: SearchParams;
+}) {
   const { email } = await searchParams;
-  return (
-    <div className="space-y-4 max-w-xl w-full">
-      <Card className="border-none shadow-2xl overflow-hidden bg-white dark:bg-card max-w-xl">
-        <CardContent className="space-y-10 py-6">
-          <div className="space-y-3 text-center">
-            <Link
-              href="/"
-              className="flex items-center flex-col gap-4 justify-center hover:text-primary text-slate-900 dark:text-white mb-4"
-            >
-              <Logo type="red" size="h-12" />
-              <span className="text-2xl font-bold">
-                Reset Password Complete
-              </span>
-            </Link>
-            <div className="space-y-1">
-              <p className="text-sm text-muted-foreground">
-                Your password has been successfully updated for{" "}
-                <span className="font-medium">{maskEmail(email)}</span>
-              </p>
-            </div>
-          </div>
-          <div className="space-y-4">
-            <div className="rounded-md bg-green-500/5 text-green-800 p-4 border border-green-300">
-              <h3 className="font-medium text-sm flex items-center justify-start">
-                <IconShield className="inline-block mr-1 size-4" />
-                <span>Security Features Applied</span>
-              </h3>
-              <div className="mt-1.5 space-y-1 text-xs">
-                <p>✓ Password encrypted and securely stored</p>
-                <p>✓ All active sessions have been terminated</p>
-                <p>✓ Login activity will be monitored</p>
-              </div>
-            </div>
-            <div className="rounded-md bg-primary/10 text-primary p-4 border border-primary">
-              <h3 className="font-medium text-sm flex items-center justify-start">
-                <IconShield className="inline-block mr-1 size-4" />
-                <span>What's Next?</span>
-              </h3>
-              <div className="mt-1.5 space-y-1 text-xs">
-                <p>• Sign in with your new password</p>
-                <p>• Update your password manager if you use one</p>
-                <p>• Consider enabling two-factor authentication</p>
-              </div>
-            </div>
 
-            <Button className="w-full" asChild>
-              <Link href="/auth">Sign in Now</Link>
-            </Button>
-            <Separator />
-            <p className="text-center hidden text-sm text-muted-foreground">
-              Having trouble signing in?{" "}
-              <Link
-                href="/contact"
-                className="hover:underline text-primary font-medium"
-              >
-                Contact Support
-              </Link>
+  return (
+    <div className={`staxis-auth ${fraunces.variable} ${inter.variable} ${jetbrainsMono.variable}`}>
+      <StaxisAuthShell
+        title="Password"
+        accent="updated."
+        sub={
+          email ? (
+            <>
+              The password for <b>{maskEmail(email)}</b> has been changed. You can
+              sign in with it now.
+            </>
+          ) : (
+            "Your password has been changed. You can sign in with it now."
+          )
+        }
+      >
+        {/* Confirmation panel */}
+        <div
+          style={{
+            display: "flex",
+            gap: 14,
+            padding: "18px 20px",
+            border: "1px solid var(--line-strong)",
+            borderRadius: "var(--r-md)",
+            background: "var(--bg-card)",
+            marginBottom: 24,
+          }}
+        >
+          <span
+            aria-hidden="true"
+            style={{
+              width: 34,
+              height: 34,
+              borderRadius: "50%",
+              background: "#E4F3EA",
+              color: "#1F7A4A",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              flexShrink: 0,
+              fontSize: 16,
+            }}
+          >
+            ✓
+          </span>
+          <div>
+            <div style={{ fontWeight: 600, fontSize: 14 }}>All set</div>
+            <p style={{ fontSize: 13, color: "var(--text-2)", marginTop: 2, lineHeight: 1.5 }}>
+              For your security, you&apos;ve been signed out everywhere else. If you
+              didn&apos;t make this change, contact us immediately.
             </p>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+
+        <Link href="/auth" className="submit-btn" style={{ textDecoration: "none" }}>
+          Continue to sign in
+        </Link>
+
+        <p
+          style={{
+            marginTop: 16,
+            fontSize: 12.5,
+            color: "var(--text-3)",
+            textAlign: "center",
+          }}
+        >
+          Didn&apos;t request this?{" "}
+          <Link href="/contact" style={{ color: "var(--signal)", fontWeight: 500 }}>
+            Tell us right away
+          </Link>
+        </p>
+      </StaxisAuthShell>
     </div>
   );
-};
-
-export default page;
+}

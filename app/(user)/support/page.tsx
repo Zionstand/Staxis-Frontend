@@ -8,6 +8,7 @@ import api from "@/lib/api";
 import { env } from "@/lib/env";
 import { Loader } from "@/components/Loader";
 import { TicketModal } from "@/components/staxis-shell/TicketModal";
+import { OpenTicketButton } from "@/components/staxis-shell/OpenTicketButton";
 import "./support.css";
 
 type TicketStatus = "OPEN" | "IN_PROGRESS" | "ON_HOLD" | "RESOLVED" | "CLOSED";
@@ -72,10 +73,10 @@ export default function SupportPage() {
             Get help from our engineering team, review your tickets, and check your SLA
           </p>
         </div>
-        <button className="btn btn-primary" type="button" onClick={() => setModalOpen(true)}>
+        <OpenTicketButton onOpen={() => setModalOpen(true)}>
           <svg viewBox="0 0 20 20" fill="none"><path d="M10 4v12M4 10h12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
           Open a ticket
-        </button>
+        </OpenTicketButton>
       </div>
 
       {/* Hero */}
@@ -87,9 +88,11 @@ export default function SupportPage() {
             hours, everything else within a business day. Open a ticket below, or
             reach us directly through the channels on the right.
           </p>
-          <button className="btn btn-primary" type="button" onClick={() => setModalOpen(true)}>
-            Open a ticket now →
-          </button>
+          <OpenTicketButton
+            onOpen={() => setModalOpen(true)}
+            label="Open a ticket now →"
+            showBillingEscape
+          />
         </div>
         <div className="contact-options">
           <a className="contact-opt" href={`mailto:${email}`}>
@@ -158,9 +161,10 @@ export default function SupportPage() {
             <svg className="empty-icon" viewBox="0 0 48 48" fill="none"><path d="M8 16a2 2 0 012-2h28a2 2 0 012 2v4a4 4 0 100 8v4a2 2 0 01-2 2H10a2 2 0 01-2-2v-4a4 4 0 100-8v-4z" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" /></svg>
             <div className="empty-title">No tickets in this view.</div>
             <div className="empty-sub">Try changing the filter, or open a new ticket if you need help.</div>
-            <button className="btn btn-primary" type="button" onClick={() => setModalOpen(true)} style={{ marginTop: 12 }}>
-              Open a ticket
-            </button>
+            <OpenTicketButton
+              onOpen={() => setModalOpen(true)}
+              style={{ marginTop: 12 }}
+            />
           </div>
         ) : (
           <table>

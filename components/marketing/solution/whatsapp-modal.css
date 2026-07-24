@@ -1,0 +1,201 @@
+/* =========================================================
+   STAXIS — WhatsApp "chat with us first" modal.
+   Scoped under `.staxis-marketing` (rendered inline, not portaled, so the
+   design-token custom properties defined on that ancestor still cascade).
+   ========================================================= */
+
+.staxis-marketing .wam-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: rgba(10, 10, 15, 0.6);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.staxis-marketing .wam-card {
+  width: 100%;
+  max-width: 480px;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bone);
+  color: var(--ink);
+  border-radius: var(--r-lg);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+
+.staxis-marketing .wam-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 22px 22px 18px;
+  border-bottom: 1px solid var(--line-dark);
+}
+
+.staxis-marketing .wam-icon {
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 999px;
+  background: #25d366;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.staxis-marketing .wam-icon svg {
+  width: 20px;
+  height: 20px;
+  color: #fff;
+}
+
+.staxis-marketing .wam-head-text {
+  flex: 1;
+  min-width: 0;
+}
+.staxis-marketing .wam-head-text h3 {
+  font-family: var(--f-display);
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.25;
+}
+.staxis-marketing .wam-head-text p {
+  margin-top: 3px;
+  font-size: 12.5px;
+  color: var(--text-mute-dark);
+}
+
+.staxis-marketing .wam-close {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-mute-dark);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.staxis-marketing .wam-close:hover {
+  background: var(--ash);
+  color: var(--ink);
+}
+.staxis-marketing .wam-close svg {
+  width: 14px;
+  height: 14px;
+}
+
+.staxis-marketing .wam-body {
+  padding: 18px 22px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+.staxis-marketing .wam-section-label {
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-mute-dark);
+  margin-bottom: 10px;
+}
+.staxis-marketing .wam-body .wam-section-label:not(:first-child) {
+  margin-top: 18px;
+}
+
+.staxis-marketing .wam-templates {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.staxis-marketing .wam-template {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  text-align: left;
+  padding: 12px 14px;
+  border-radius: var(--r-md);
+  border: 1.5px solid var(--line-dark);
+  background: var(--bone);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.staxis-marketing .wam-template:hover {
+  border-color: var(--signal);
+  background: var(--signal-glow);
+}
+.staxis-marketing .wam-template.active {
+  border-color: var(--signal);
+  background: var(--signal-glow);
+}
+
+.staxis-marketing .wam-template-icon {
+  font-size: 17px;
+  line-height: 1;
+  margin-top: 1px;
+  flex-shrink: 0;
+}
+
+.staxis-marketing .wam-template-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.staxis-marketing .wam-template-title {
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.staxis-marketing .wam-template-sub {
+  font-size: 11.5px;
+  color: var(--text-mute-dark);
+}
+
+.staxis-marketing .wam-template-check {
+  margin-left: auto;
+  width: 16px;
+  height: 16px;
+  color: var(--signal);
+  flex-shrink: 0;
+}
+
+.staxis-marketing .wam-textarea {
+  width: 100%;
+  resize: none;
+  font-family: var(--f-body);
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--ink);
+  background: #fff;
+  border: 1.5px solid var(--line-dark);
+  border-radius: var(--r-md);
+  padding: 12px 14px;
+}
+.staxis-marketing .wam-textarea:focus {
+  outline: none;
+  border-color: var(--signal);
+}
+
+.staxis-marketing .wam-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 16px 22px;
+  border-top: 1px solid var(--line-dark);
+}
+.staxis-marketing .wam-foot .btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+@media (max-width: 560px) {
+  .staxis-marketing .wam-card {
+    max-height: 90vh;
+  }
+}

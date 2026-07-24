@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -57,6 +57,9 @@ export default function RenewPage() {
 
   const [tracks, setTracks] = useState<ApiTrack[]>([]);
   const [loadingTracks, setLoadingTracks] = useState(true);
+  // Distinguishes "the request failed" from "the catalogue is genuinely empty".
+  // Without this the page renders its header over a void when the API is down.
+  const [loadError, setLoadError] = useState(false);
   const [activeTrackIndex, setActiveTrackIndex] = useState(0);
   const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
   const [selectedPlans, setSelectedPlans] = useState<Record<string, string>>({});
@@ -64,7 +67,9 @@ export default function RenewPage() {
   const [paystackRef, setPaystackRef] = useState(generateRef);
   const [currentPlanIds, setCurrentPlanIds] = useState<string[]>([]);
 
-  useEffect(() => {
+  const load = useCallback(() => {
+    setLoadingTracks(true);
+    setLoadError(false);
     Promise.all([api.get("/plans"), api.get("/user/dashboard")])
       .then(([plansRes, dashRes]) => {
         const tracksData: ApiTrack[] = plansRes.data;
@@ -83,9 +88,16 @@ export default function RenewPage() {
           else if (company.subscriptionType === "quarterly") setBillingCycle("quarterly");
         }
       })
-      .catch(() => toast.error("Failed to load plans"))
+      .catch(() => {
+        setLoadError(true);
+        toast.error("Failed to load plans");
+      })
       .finally(() => setLoadingTracks(false));
   }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
 
   const activeTrack = tracks[activeTrackIndex];
 
@@ -168,23 +180,76 @@ export default function RenewPage() {
     setPending(false);
   };
 
+  // Shared header so the loading / error / empty states don't look like a
+  // different page — the user keeps their bearings and the back link.
+  const header = (
+    <div className="page-header">
+      <div>
+        <Link href="/billing" className="card-link" style={{ fontSize: 13 }}>← Back to billing</Link>
+        <h1 className="page-title" style={{ marginTop: 6 }}>Renew or change plan</h1>
+        <p className="page-sub">Your current plans are pre-selected. Adjust before paying.</p>
+      </div>
+    </div>
+  );
+
   if (loadingTracks) {
     return (
-      <div style={{ display: "flex", justifyContent: "center", padding: "60px 0" }}>
-        <Loader text="Loading your plans..." />
-      </div>
+      <>
+        {header}
+        <div className="renew-state">
+          <Loader text="Loading your plans..." />
+        </div>
+      </>
+    );
+  }
+
+  // The API call failed — say so plainly and offer a retry. Previously this fell
+  // through to the normal render, which drew the header and billing chips above
+  // an empty void and read as "there are no plans".
+  if (loadError) {
+    return (
+      <>
+        {header}
+        <div className="renew-state">
+          <div className="renew-state-title">We couldn&apos;t load the plans</div>
+          <p className="renew-state-sub">
+            This is usually a connection problem, not a change to your
+            subscription. Your current plan is unaffected.
+          </p>
+          <div className="renew-state-actions">
+            <button type="button" className="btn btn-primary" onClick={load}>
+              Try again
+            </button>
+            <Link href="/billing" className="btn btn-ghost">Back to billing</Link>
+          </div>
+        </div>
+      </>
+    );
+  }
+
+  // Loaded fine, but the catalogue is genuinely empty.
+  if (tracks.length === 0) {
+    return (
+      <>
+        {header}
+        <div className="renew-state">
+          <div className="renew-state-title">No plans are available yet</div>
+          <p className="renew-state-sub">
+            There are no subscription plans published at the moment. Please check
+            back shortly, or contact us and we&apos;ll sort it out.
+          </p>
+          <div className="renew-state-actions">
+            <Link href="/support" className="btn btn-primary">Contact support</Link>
+            <Link href="/billing" className="btn btn-ghost">Back to billing</Link>
+          </div>
+        </div>
+      </>
     );
   }
 
   return (
     <>
-      <div className="page-header">
-        <div>
-          <Link href="/billing" className="card-link" style={{ fontSize: 13 }}>← Back to billing</Link>
-          <h1 className="page-title" style={{ marginTop: 6 }}>Renew or change plan</h1>
-          <p className="page-sub">Your current plans are pre-selected. Adjust before paying.</p>
-        </div>
-      </div>
+      {header}
 
       {/* Billing cycle */}
       <div className="seg">

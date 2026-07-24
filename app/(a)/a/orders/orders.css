@@ -1,0 +1,104 @@
+/* STAXIS — Admin On-Demand Orders (/a/orders, /a/orders/[id]).
+   Every selector is namespaced `ord-*` and scoped under `.staxis-app`,
+   exactly like app/(user)/support/support.css. Nothing here may be
+   referenced from another route. */
+
+/* Long "Services" cell in the orders table */
+.staxis-app .ord-clamp {
+  max-width: 280px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ── Line items (order detail) ─────────────────────────────────────────── */
+.staxis-app .ord-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13.5px;
+}
+.staxis-app .ord-line:last-of-type {
+  border-bottom: none;
+}
+.staxis-app .ord-line .ord-qty {
+  color: var(--text-2);
+}
+.staxis-app .ord-line .ord-amt {
+  font-family: var(--f-mono);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+
+.staxis-app .ord-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding-top: 14px;
+  margin-top: 4px;
+  border-top: 1px solid var(--line-strong);
+}
+.staxis-app .ord-total .ord-total-label {
+  font-size: 13px;
+  color: var(--text-2);
+}
+.staxis-app .ord-total .ord-total-value {
+  font-family: var(--f-display);
+  font-variation-settings: "opsz" 144;
+  font-size: 26px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+/* ── Lifecycle action stack (sidebar) ──────────────────────────────────── */
+.staxis-app .ord-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ── History timeline ──────────────────────────────────────────────────── */
+.staxis-app .ord-timeline {
+  list-style: none;
+  padding-left: 18px;
+  border-left: 1px solid var(--line-strong);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.staxis-app .ord-timeline li {
+  position: relative;
+}
+.staxis-app .ord-timeline li::before {
+  content: "";
+  position: absolute;
+  left: -23px;
+  top: 5px;
+  width: 9px;
+  height: 9px;
+  border-radius: var(--r-pill);
+  background: var(--signal);
+  box-shadow: 0 0 0 3px var(--bg-card);
+}
+.staxis-app .ord-timeline .ord-t-label {
+  font-size: 13.5px;
+  font-weight: 500;
+}
+.staxis-app .ord-timeline .ord-t-meta {
+  font-family: var(--f-mono);
+  font-size: 11.5px;
+  color: var(--text-3);
+  margin-top: 3px;
+}
+
+/* Column stack used by both columns of the detail grid */
+.staxis-app .ord-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}

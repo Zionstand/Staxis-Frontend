@@ -1,27 +1,19 @@
 "use client";
 
 import React from "react";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-} from "@/components/ui/card";
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  LineChart,
-  Line,
-} from "recharts";
-import { PageHeader } from "@/components/PageHeader";
+import "./analytics.css";
 
-// Data matching the "Website Visits" chart
+/**
+ * Analytics is not wired to a data source yet — the nav marks it "Soon". The two
+ * charts below are ILLUSTRATIVE placeholders kept from the original page, and
+ * the header says so on the page itself so the numbers can't be mistaken for
+ * real traffic.
+ *
+ * Charts are hand-built (CSS bars + an SVG polyline) to match `/a/dashboard`,
+ * which is the established idiom in this app — recharts is not used anywhere
+ * else on the STAXIS surface.
+ */
+
 const visitData = [
   { day: "Mon", visits: 4100 },
   { day: "Tue", visits: 3000 },
@@ -32,7 +24,6 @@ const visitData = [
   { day: "Sun", visits: 3600 },
 ];
 
-// Data matching the "Page Load Speed" chart
 const speedData = [
   { day: "Mon", speed: 2.4 },
   { day: "Tue", speed: 1.2 },
@@ -43,120 +34,124 @@ const speedData = [
   { day: "Sun", speed: 4.2 },
 ];
 
-const page = () => {
+const SPEED_MAX = 8; // matches the original 0–8 y-scale
+
+export default function AnalyticsPage() {
+  const maxVisits = Math.max(...visitData.map((d) => d.visits));
+
+  // Polyline in a 0–100 viewBox; the SVG stretches with `preserveAspectRatio="none"`
+  // and the stroke is kept uniform via `vector-effect`. Dots are HTML so they
+  // stay circular at any container width.
+  const points = speedData
+    .map((d, i) => {
+      const x = (i / (speedData.length - 1)) * 100;
+      const y = 100 - (d.speed / SPEED_MAX) * 100;
+      return `${x},${y}`;
+    })
+    .join(" ");
+
   return (
-    <div>
-      <PageHeader back title="Analytics" />
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-2">
+    <>
+      <div className="page-header">
         <div>
-          <Card>
-            <CardHeader className="border-b">
-              <CardTitle>Website Visits</CardTitle>
-              <CardDescription>Daily unique visitors</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="h-[300px] w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={visitData}
-                    margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
-                  >
-                    <CartesianGrid
-                      strokeDasharray="3 3"
-                      vertical={false}
-                      stroke="#f1f5f9"
-                    />
-                    <XAxis
-                      dataKey="day"
-                      axisLine={false}
-                      tickLine={false}
-                      tick={{ fill: "#64748b", fontSize: 12 }}
-                    />
-                    <YAxis
-                      axisLine={false}
-                      tickLine={false}
-                      tick={{ fill: "#64748b", fontSize: 12 }}
-                    />
-                    <Tooltip
-                      cursor={{ fill: "#f8fafc" }}
-                      contentStyle={{
-                        borderRadius: "12px",
-                        border: "none",
-                        boxShadow: "0 10px 15px -3px rgb(0 0 0 / 0.1)",
-                      }}
-                    />
-                    <Bar
-                      dataKey="visits"
-                      fill="#880808" // Brand Wine Red
-                      radius={[6, 6, 0, 0]}
-                      barSize={45}
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
-            </CardContent>
-          </Card>
+          <h1 className="page-title">Analytics</h1>
+          <p className="page-sub">
+            Traffic and performance for your web properties
+          </p>
         </div>
-        {/* Page Load Speed Line Chart */}
-        <div>
-          <Card>
-            <CardHeader className="border-b">
-              <CardTitle>Page Load Speed</CardTitle>
-              <CardDescription>Average load time (seconds)</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="h-[300px] w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart
-                    data={speedData}
-                    margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
-                  >
-                    <CartesianGrid
-                      strokeDasharray="3 3"
-                      vertical={false}
-                      stroke="#f1f5f9"
-                    />
-                    <XAxis
-                      dataKey="day"
-                      axisLine={false}
-                      tickLine={false}
-                      tick={{ fill: "#64748b", fontSize: 12 }}
-                    />
-                    <YAxis
-                      domain={[0, 8]} // Matching the 0-8 scale in your image
-                      axisLine={false}
-                      tickLine={false}
-                      tick={{ fill: "#64748b", fontSize: 12 }}
-                    />
-                    <Tooltip
-                      contentStyle={{
-                        borderRadius: "12px",
-                        border: "none",
-                        boxShadow: "0 10px 15px -3px rgb(0 0 0 / 0.1)",
-                      }}
-                    />
-                    <Line
-                      type="monotone"
-                      dataKey="speed"
-                      stroke="#000000" // Black line as per image
-                      strokeWidth={2}
-                      dot={{
-                        fill: "#ffffff",
-                        stroke: "#000000",
-                        strokeWidth: 2,
-                        r: 4,
-                      }}
-                      activeDot={{ r: 6, strokeWidth: 0 }}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
+        <span className="tag tag-warn">Sample data</span>
+      </div>
+
+      <div className="grid-2">
+        {/* Website visits */}
+        <div className="card card-lg">
+          <div className="card-header">
+            <div>
+              <div className="card-title">Website Visits</div>
+              <div className="card-sub">Daily unique visitors</div>
+            </div>
+          </div>
+          <div className="bar-chart">
+            <div className="bar-chart-wrap">
+              {visitData.map((d) => (
+                <div className="bar-col" key={d.day}>
+                  <div className="bar-tip">
+                    {d.visits.toLocaleString()} visits
+                  </div>
+                  <div
+                    className="bar"
+                    style={{
+                      height: `${Math.max((d.visits / maxVisits) * 100, 0.4)}%`,
+                    }}
+                  />
+                  <span className="bar-label">{d.day}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        {/* Page load speed */}
+        <div className="card card-lg">
+          <div className="card-header">
+            <div>
+              <div className="card-title">Page Load Speed</div>
+              <div className="card-sub">Average load time (seconds)</div>
+            </div>
+          </div>
+          <div className="an-line">
+            <div className="an-line-wrap">
+              <div className="an-y-labels">
+                <span>{SPEED_MAX}s</span>
+                <span>{SPEED_MAX / 2}s</span>
+                <span>0s</span>
               </div>
-            </CardContent>
-          </Card>
+
+              <div className="an-plot">
+                <svg
+                  className="an-svg"
+                  viewBox="0 0 100 100"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <line
+                    x1="0"
+                    y1="50"
+                    x2="100"
+                    y2="50"
+                    className="an-grid"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                  <polyline
+                    points={points}
+                    className="an-path"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                </svg>
+
+                {speedData.map((d, i) => (
+                  <div
+                    key={d.day}
+                    className="an-dot"
+                    style={{
+                      left: `${(i / (speedData.length - 1)) * 100}%`,
+                      bottom: `${(d.speed / SPEED_MAX) * 100}%`,
+                    }}
+                  >
+                    <span className="an-tip">{d.speed}s</span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="an-x-labels">
+                {speedData.map((d) => (
+                  <span key={d.day}>{d.day}</span>
+                ))}
+              </div>
+            </div>
+          </div>
         </div>
       </div>
-    </div>
+    </>
   );
-};
-
-export default page;
+}

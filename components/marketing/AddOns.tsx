@@ -3,12 +3,12 @@ import Link from "next/link";
 type AddOn = { num: string; name: string; desc: string; price: string };
 
 const ADDONS: AddOn[] = [
-  { num: "A01", name: "Extra helpdesk incident", desc: "Beyond your plan's monthly quota. Same SLA as included incidents.", price: "₦10,000 / incident" },
+  { num: "A01", name: "Extra helpdesk incident", desc: "Beyond your plan's monthly quota. Same SLA as included incidents.", price: "₦8,000 / incident" },
   { num: "A02", name: "Additional user seat", desc: "Add users beyond your plan's included seat count.", price: "₦5,000 / user / month" },
   { num: "A03", name: "Extra onsite visit (Lagos)", desc: "Beyond your plan's quarterly or monthly onsite quota.", price: "₦25,000 / visit" },
   { num: "A04", name: "After-hours priority support", desc: "Weekends and 6pm to 8am response coverage.", price: "₦40,000 / month" },
   { num: "A05", name: "Extra analytics report page", desc: "Add pages beyond your Data plan's included report pages.", price: "₦25,000 / page / month" },
-  { num: "A06", name: "Additional managed AI workflow", desc: "Beyond your AI Ops plan's included workflow count.", price: "₦55,000 / workflow / month" },
+  { num: "A06", name: "Additional managed AI workflow", desc: "Beyond your AI Ops plan's included workflow count.", price: "₦15,000 / workflow / month" },
   { num: "A07", name: "Named dedicated engineer", desc: "A senior engineer assigned to your account with priority queue.", price: "₦120,000 / month" },
   { num: "A08", name: "NDPR / PCI compliance reporting", desc: "Formal monthly compliance reports for audit and regulator.", price: "₦45,000 / month" },
   { num: "A09", name: "Dedicated Slack / WhatsApp channel", desc: "Private escalation channel with our engineers.", price: "₦25,000 / month" },

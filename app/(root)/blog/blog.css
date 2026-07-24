@@ -1,0 +1,319 @@
+/* =========================================================
+   STAXIS — Blog (list + post). No mockup, so it follows the
+   marketing design system. Scoped under `.staxis-marketing`.
+   ========================================================= */
+.staxis-marketing .blog-filters {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 36px 0 12px;
+}
+.staxis-marketing .blog-search {
+  flex: 1;
+  min-width: 220px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-dark);
+  border-radius: var(--r-sm);
+  background: #fff;
+  font-family: var(--f-body);
+  font-size: 14.5px;
+  color: var(--ink);
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.staxis-marketing .blog-search:focus {
+  outline: none;
+  border-color: var(--signal);
+  box-shadow: 0 0 0 3px var(--signal-glow);
+}
+.staxis-marketing .blog-chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 40px;
+}
+.staxis-marketing .blog-chip {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line-dark);
+  background: #fff;
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-mute-dark);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.staxis-marketing .blog-chip:hover {
+  border-color: var(--signal);
+}
+.staxis-marketing .blog-chip.active {
+  background: var(--signal);
+  border-color: var(--signal);
+  color: var(--bone);
+}
+
+/* Post grid */
+.staxis-marketing .blog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 24px;
+}
+.staxis-marketing .blog-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line-dark);
+  border-radius: var(--r-lg);
+  background: #fff;
+  overflow: hidden;
+  transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+}
+.staxis-marketing a.blog-card:hover {
+  border-color: var(--signal);
+  transform: translateY(-3px);
+  box-shadow: 0 24px 60px rgba(10, 10, 15, 0.08);
+}
+.staxis-marketing .blog-card-media {
+  aspect-ratio: 16 / 9;
+  background: var(--bone-2);
+  overflow: hidden;
+}
+.staxis-marketing .blog-card-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.staxis-marketing .blog-card-body {
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+.staxis-marketing .blog-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--signal);
+}
+.staxis-marketing .blog-card-meta .date {
+  color: var(--text-mute-dark);
+}
+.staxis-marketing .blog-card h3 {
+  font-family: var(--f-display);
+  font-weight: 500;
+  font-size: 20px;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  font-variation-settings: "opsz" 144;
+}
+.staxis-marketing .blog-card p {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--text-mute-dark);
+}
+.staxis-marketing .blog-card .go {
+  margin-top: auto;
+  padding-top: 8px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--signal);
+}
+
+/* Pagination */
+.staxis-marketing .blog-pager {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 48px;
+}
+.staxis-marketing .blog-pager .count {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-mute-dark);
+}
+
+/* Post page */
+.staxis-marketing .post-hero {
+  max-width: 760px;
+}
+.staxis-marketing .post-meta {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-mute-dark);
+  margin-top: 20px;
+}
+.staxis-marketing .post-cover {
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  border: 1px solid var(--line-dark);
+  margin: 40px 0;
+}
+.staxis-marketing .post-cover img {
+  width: 100%;
+  display: block;
+}
+.staxis-marketing .post-body {
+  max-width: 720px;
+}
+
+/* ---------------------------------------------------------------
+   Article body. `RenderDescription` emits `.rich-content`, whose base
+   typography lives in `styles/tiptap.css` — shared with the ADMIN editor,
+   so it must not be edited here. These rules restyle that output to the
+   design system only inside `.post-body`.
+   --------------------------------------------------------------- */
+.staxis-marketing .post-body .rich-content {
+  color: var(--text-mute-dark);
+  font-size: 16.5px;
+  line-height: 1.75;
+}
+.staxis-marketing .post-body .rich-content h1,
+.staxis-marketing .post-body .rich-content h2,
+.staxis-marketing .post-body .rich-content h3 {
+  font-family: var(--f-display);
+  font-variation-settings: "opsz" 144;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+.staxis-marketing .post-body .rich-content h1 {
+  font-size: clamp(26px, 3vw, 34px);
+  margin: 52px 0 16px;
+}
+.staxis-marketing .post-body .rich-content h2 {
+  font-size: clamp(22px, 2.4vw, 28px);
+  margin: 44px 0 14px;
+}
+.staxis-marketing .post-body .rich-content h3 {
+  font-family: var(--f-body);
+  font-weight: 600;
+  font-size: 17px;
+  letter-spacing: 0;
+  margin: 30px 0 8px;
+}
+.staxis-marketing .post-body .rich-content p {
+  margin-bottom: 18px;
+}
+.staxis-marketing .post-body .rich-content strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.staxis-marketing .post-body .rich-content a {
+  color: var(--signal);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* Red dot markers, matching `.legal-body` on the legal pages. */
+.staxis-marketing .post-body .rich-content ul {
+  list-style: none;
+  padding-left: 0;
+  margin: 0 0 20px;
+}
+.staxis-marketing .post-body .rich-content ul li {
+  position: relative;
+  padding-left: 22px;
+  margin-bottom: 10px;
+}
+.staxis-marketing .post-body .rich-content ul li::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 11px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--signal);
+}
+.staxis-marketing .post-body .rich-content ol {
+  padding-left: 20px;
+  margin: 0 0 20px;
+}
+.staxis-marketing .post-body .rich-content ol li {
+  margin-bottom: 10px;
+  padding-left: 4px;
+}
+.staxis-marketing .post-body .rich-content ol li::marker {
+  font-family: var(--f-mono);
+  font-size: 13px;
+  color: var(--signal);
+}
+.staxis-marketing .post-body .rich-content blockquote {
+  border-left: 2px solid var(--signal);
+  padding: 4px 0 4px 22px;
+  margin: 28px 0;
+  font-family: var(--f-display);
+  font-style: italic;
+  font-variation-settings: "opsz" 144;
+  font-size: 20px;
+  line-height: 1.55;
+  color: var(--ink);
+}
+.staxis-marketing .post-body .rich-content img {
+  width: 100%;
+  border-radius: var(--r-md);
+  border: 1px solid var(--line-dark);
+  margin: 32px 0;
+}
+.staxis-marketing .post-body .rich-content code {
+  font-family: var(--f-mono);
+  font-size: 13px;
+  background: var(--bone-2);
+  border: 1px solid var(--line-dark);
+  border-radius: 4px;
+  padding: 2px 5px;
+}
+.staxis-marketing .post-body .rich-content pre {
+  background: var(--ink);
+  color: var(--bone);
+  font-family: var(--f-mono);
+  font-size: 13px;
+  line-height: 1.6;
+  padding: 20px;
+  border-radius: var(--r-md);
+  overflow-x: auto;
+  margin: 28px 0;
+}
+.staxis-marketing .post-body .rich-content pre code {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+}
+
+/* Tags + back link under the article. */
+.staxis-marketing .post-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 48px;
+}
+.staxis-marketing .post-tag {
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-mute-dark);
+  border: 1px solid var(--line-dark);
+  border-radius: 999px;
+  padding: 6px 12px;
+}
+.staxis-marketing .post-foot {
+  margin-top: 40px;
+  padding-top: 28px;
+  border-top: 1px solid var(--line-dark);
+}

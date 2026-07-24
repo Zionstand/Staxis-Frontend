@@ -1,0 +1,305 @@
+/* =========================================================
+   STAXIS — Public infrastructure audit (the lead funnel every
+   "Book free audit" CTA points at). No mockup exists, so it
+   follows the marketing design system: cream surface, Fraunces
+   display with the italic signal accent, mono eyebrows/labels,
+   hairline rules. Scoped under `.staxis-marketing .audit-page`.
+   ========================================================= */
+.staxis-marketing .audit-page {
+  padding-block: clamp(48px, 8vw, 96px);
+  min-height: 70vh;
+}
+.staxis-marketing .audit-page .au-wrap {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+/* ── Intro ─────────────────────────────────────────────────────────────── */
+.staxis-marketing .audit-page .au-lede {
+  color: var(--text-mute-dark);
+  font-size: clamp(16px, 1.2vw, 19px);
+  line-height: 1.65;
+  margin-top: 20px;
+  max-width: 60ch;
+}
+.staxis-marketing .audit-page .au-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 28px;
+}
+.staxis-marketing .audit-page .au-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--line-dark);
+  border-radius: 999px;
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-mute-dark);
+  background: #fff;
+}
+.staxis-marketing .audit-page .au-pill .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--signal);
+}
+
+/* ── Progress ──────────────────────────────────────────────────────────── */
+.staxis-marketing .audit-page .au-progress-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-mute-dark);
+}
+.staxis-marketing .audit-page .au-progress {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--ash);
+  overflow: hidden;
+  margin-bottom: 44px;
+}
+.staxis-marketing .audit-page .au-progress-fill {
+  height: 100%;
+  background: var(--signal);
+  border-radius: 999px;
+  transition: width 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ── Question ──────────────────────────────────────────────────────────── */
+.staxis-marketing .audit-page .au-track {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--signal);
+}
+.staxis-marketing .audit-page .au-question {
+  font-family: var(--f-display);
+  font-weight: 500;
+  font-size: clamp(24px, 3.2vw, 34px);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-variation-settings: "opsz" 144;
+  margin: 14px 0 32px;
+}
+.staxis-marketing .audit-page .au-options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.staxis-marketing .audit-page .au-option {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  text-align: left;
+  padding: 18px 20px;
+  border: 1px solid var(--line-dark);
+  border-radius: var(--r-md);
+  background: #fff;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, transform 0.15s;
+}
+.staxis-marketing .audit-page .au-option:hover {
+  border-color: var(--signal);
+  transform: translateY(-1px);
+}
+.staxis-marketing .audit-page .au-option.selected {
+  border-color: var(--signal);
+  background: rgba(176, 30, 40, 0.05);
+}
+.staxis-marketing .audit-page .au-marker {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid var(--line-strong);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.15s, background 0.15s;
+}
+.staxis-marketing .audit-page .au-option.selected .au-marker {
+  border-color: var(--signal);
+  background: var(--signal);
+  color: #fff;
+  font-size: 12px;
+}
+.staxis-marketing .audit-page .au-back {
+  margin-top: 32px;
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 13.5px;
+  color: var(--text-mute-dark);
+  cursor: pointer;
+}
+.staxis-marketing .audit-page .au-back:hover {
+  color: var(--signal);
+}
+
+/* ── Lead capture ──────────────────────────────────────────────────────── */
+.staxis-marketing .audit-page .au-card {
+  background: #fff;
+  border: 1px solid var(--line-dark);
+  border-radius: var(--r-lg);
+  padding: clamp(24px, 4vw, 40px);
+}
+.staxis-marketing .audit-page .au-field {
+  margin-bottom: 18px;
+}
+.staxis-marketing .audit-page .au-label {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 500;
+  margin-bottom: 6px;
+}
+.staxis-marketing .audit-page .au-input {
+  width: 100%;
+  padding: 13px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-sm);
+  background: var(--bone);
+  font-family: var(--f-body);
+  font-size: 15px;
+  color: var(--ink);
+  transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+}
+.staxis-marketing .audit-page .au-input:focus {
+  outline: none;
+  border-color: var(--signal);
+  box-shadow: 0 0 0 3px var(--signal-glow);
+  background: #fff;
+}
+.staxis-marketing .audit-page .au-note {
+  font-size: 12.5px;
+  color: var(--text-mute-dark);
+  margin-top: 14px;
+  line-height: 1.55;
+}
+.staxis-marketing .audit-page .au-note a {
+  color: var(--signal);
+  font-weight: 500;
+}
+
+/* ── Results ───────────────────────────────────────────────────────────── */
+.staxis-marketing .audit-page .au-score {
+  text-align: center;
+  padding: clamp(28px, 5vw, 48px) 24px;
+  border: 1px solid var(--line-dark);
+  border-radius: var(--r-lg);
+  background: #fff;
+}
+.staxis-marketing .audit-page .au-score-num {
+  font-family: var(--f-display);
+  font-weight: 500;
+  font-size: clamp(64px, 12vw, 104px);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variation-settings: "opsz" 144;
+}
+.staxis-marketing .audit-page .au-score-num .pct {
+  font-size: 0.4em;
+  color: var(--signal);
+  font-style: italic;
+  font-weight: 400;
+}
+.staxis-marketing .audit-page .au-band {
+  display: inline-block;
+  margin-top: 18px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.staxis-marketing .audit-page .au-band-desc {
+  color: var(--text-mute-dark);
+  font-size: 15px;
+  line-height: 1.65;
+  margin: 18px auto 0;
+  max-width: 52ch;
+}
+
+/* Per-track breakdown */
+.staxis-marketing .audit-page .au-track-row {
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line-dark);
+}
+.staxis-marketing .audit-page .au-track-row:last-child {
+  border-bottom: none;
+}
+.staxis-marketing .audit-page .au-track-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 10px;
+}
+.staxis-marketing .audit-page .au-track-name {
+  font-weight: 500;
+  font-size: 15px;
+}
+.staxis-marketing .audit-page .au-track-pct {
+  font-family: var(--f-mono);
+  font-size: 13px;
+  color: var(--text-mute-dark);
+}
+.staxis-marketing .audit-page .au-track-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--bone-2);
+  overflow: hidden;
+}
+.staxis-marketing .audit-page .au-track-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Recommendations */
+.staxis-marketing .audit-page .au-rec {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--line-dark);
+  flex-wrap: wrap;
+}
+.staxis-marketing .audit-page .au-rec:last-child {
+  border-bottom: none;
+}
+.staxis-marketing .audit-page .au-rec-title {
+  font-family: var(--f-display);
+  font-weight: 500;
+  font-size: 19px;
+  letter-spacing: -0.01em;
+  font-variation-settings: "opsz" 144;
+}
+.staxis-marketing .audit-page .au-rec-sub {
+  font-size: 13px;
+  color: var(--text-mute-dark);
+  margin-top: 4px;
+}
+.staxis-marketing .audit-page .au-rec-price {
+  font-family: var(--f-mono);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}

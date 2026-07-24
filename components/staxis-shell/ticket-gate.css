@@ -1,0 +1,11 @@
+/* =========================================================
+   STAXIS — subscription-gated ticket control.
+   Scoped under `.staxis-app`. Paired with OpenTicketButton.tsx.
+   ========================================================= */
+
+.staxis-app .ticket-gate {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}

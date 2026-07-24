@@ -1,8 +1,11 @@
 "use client";
 
 import { Fragment, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useAuth } from "@/store/useAuth";
+import { NavProfile } from "./NavProfile";
 
 // The four solution pages don't exist yet (they're part of this rebuild), so
 // these point at the routes agreed in the route map rather than the mockup's
@@ -43,6 +46,8 @@ const SOLUTIONS = [
 export function Nav() {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
+  const { user, _hasHydrated } = useAuth();
+  const loggedIn = _hasHydrated && !!user;
   // The reference marks the current section's nav-item active per page.
   const solutionsActive = pathname?.startsWith("/solutions");
   const ondemandActive = pathname?.startsWith("/on-demand");
@@ -51,7 +56,14 @@ export function Nav() {
     <nav className="nav">
       <div className="mk-container nav-inner">
         <Link href="/" className="brand">
-          <span className="brand-mark">S</span>
+          <Image
+            src="/assets/images/small-logo.png"
+            alt="STAXIS"
+            width={32}
+            height={32}
+            className="brand-mark"
+            priority
+          />
           STAXIS <small>by ZDT</small>
         </Link>
 
@@ -109,12 +121,18 @@ export function Nav() {
         </div>
 
         <div className="nav-cta">
-          <Link href="/auth" className="btn btn-ghost">
-            Client login
-          </Link>
-          <Link href="/audit" className="btn btn-primary nav-primary">
-            Book free audit
-          </Link>
+          {loggedIn ? (
+            <NavProfile />
+          ) : (
+            <>
+              <Link href="/auth" className="btn btn-ghost">
+                Client login
+              </Link>
+              <Link href="/audit" className="btn btn-primary nav-primary">
+                Book free audit
+              </Link>
+            </>
+          )}
           <button
             className="nav-toggle"
             aria-label={open ? "Close menu" : "Open menu"}
@@ -165,16 +183,31 @@ export function Nav() {
           Resources
         </a>
         <div className="drawer-cta">
-          <Link href="/auth" className="btn btn-ghost" onClick={() => setOpen(false)}>
-            Client login
-          </Link>
-          <Link
-            href="/audit"
-            className="btn btn-primary"
-            onClick={() => setOpen(false)}
-          >
-            Book free audit
-          </Link>
+          {loggedIn ? (
+            <>
+              <Link
+                href={user?.role === "ADMIN" ? "/a/dashboard" : "/dashboard"}
+                className="btn btn-primary"
+                onClick={() => setOpen(false)}
+                prefetch={false}
+              >
+                Go to dashboard
+              </Link>
+            </>
+          ) : (
+            <>
+              <Link href="/auth" className="btn btn-ghost" onClick={() => setOpen(false)}>
+                Client login
+              </Link>
+              <Link
+                href="/audit"
+                className="btn btn-primary"
+                onClick={() => setOpen(false)}
+              >
+                Book free audit
+              </Link>
+            </>
+          )}
         </div>
       </div>
     </nav>

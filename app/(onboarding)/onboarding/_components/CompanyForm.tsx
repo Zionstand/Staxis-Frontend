@@ -1,38 +1,8 @@
 "use client";
 
 import { useTransition } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-  InputGroupText,
-} from "@/components/ui/input-group";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { CompanySchema, CompanySchemaType } from "@/lib/zodSchema";
 import { countries, states, industries, companySizes } from "@/constants";
 import { Loader } from "@/components/Loader";
@@ -71,6 +41,13 @@ export const CompanyForm = ({
     },
   });
 
+  const {
+    register,
+    control,
+    handleSubmit,
+    formState: { errors },
+  } = form;
+
   function onSubmit(data: CompanySchemaType) {
     startTransition(async () => {
       try {
@@ -96,241 +73,221 @@ export const CompanyForm = ({
   }
 
   return (
-    <Card>
-      <CardHeader className="text-center">
-        <CardTitle>Business Info</CardTitle>
-        <CardDescription>Tell us about your organization.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-            {/* Company Name */}
-            <FormField
-              control={form.control}
-              name="companyName"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Company Name *</FormLabel>
-                  <FormControl>
-                    <Input placeholder="ZDT Solutions" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
+    <div>
+      <div className="ob-form-head">
+        <h2 className="ob-form-title">Business Info</h2>
+        <p className="ob-form-sub">Tell us about your organization.</p>
+      </div>
+
+      <form onSubmit={handleSubmit(onSubmit)}>
+        {/* Company Name */}
+        <div className="form-group">
+          <label className="form-label" htmlFor="ob-companyName">
+            Company Name <span className="req">*</span>
+          </label>
+          <input
+            id="ob-companyName"
+            className="form-input"
+            placeholder="ZDT Solutions"
+            {...register("companyName")}
+          />
+          {errors.companyName && (
+            <p className="form-error">{errors.companyName.message}</p>
+          )}
+        </div>
+
+        {/* Website */}
+        <div className="form-group">
+          <label className="form-label" htmlFor="ob-website">
+            Website URL
+          </label>
+          <div className="ob-input-group">
+            <span className="ob-input-prefix">https://</span>
+            <input
+              id="ob-website"
+              className="form-input"
+              placeholder="example.com"
+              {...register("website")}
             />
+          </div>
+          {errors.website && (
+            <p className="form-error">{errors.website.message}</p>
+          )}
+        </div>
 
-            {/* Website */}
-            <FormField
-              control={form.control}
-              name="website"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Website URL</FormLabel>
-                  <FormControl>
-                    <InputGroup>
-                      <InputGroupAddon>
-                        <InputGroupText>https://</InputGroupText>
-                      </InputGroupAddon>
-                      <InputGroupInput
-                        placeholder="example.com"
-                        className="pl-0.5!"
-                        {...field}
-                      />
-                    </InputGroup>
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
+        <div className="form-row-2">
+          {/* Industry */}
+          <div className="form-group">
+            <label className="form-label" htmlFor="ob-industry">
+              Industry <span className="req">*</span>
+            </label>
+            <select
+              id="ob-industry"
+              className="form-select"
+              {...register("industry")}
+            >
+              <option value="">Select industry</option>
+              {industries.map((ind) => (
+                <option key={ind} value={ind}>
+                  {ind}
+                </option>
+              ))}
+            </select>
+            {errors.industry && (
+              <p className="form-error">{errors.industry.message}</p>
+            )}
+          </div>
+
+          {/* Company Size */}
+          <div className="form-group">
+            <label className="form-label" htmlFor="ob-companySize">
+              Company Size <span className="req">*</span>
+            </label>
+            <select
+              id="ob-companySize"
+              className="form-select"
+              {...register("companySize")}
+            >
+              <option value="">Select size</option>
+              {companySizes.map((size) => (
+                <option key={size} value={size}>
+                  {size}
+                </option>
+              ))}
+            </select>
+            {errors.companySize && (
+              <p className="form-error">{errors.companySize.message}</p>
+            )}
+          </div>
+        </div>
+
+        {/* Company Phone */}
+        <div className="form-group">
+          <label className="form-label">Company Phone Number</label>
+          <Controller
+            control={control}
+            name="companyPhone"
+            render={({ field }) => (
+              <RPNInput.default
+                className="ob-phone"
+                international
+                flagComponent={FlagComponent}
+                countrySelectComponent={CountrySelect}
+                inputComponent={PhoneInput}
+                placeholder="+2348012345679"
+                value={field.value}
+                onChange={(value) => field.onChange(value)}
+              />
+            )}
+          />
+          {errors.companyPhone && (
+            <p className="form-error">{errors.companyPhone.message}</p>
+          )}
+        </div>
+
+        {/* Address */}
+        <div className="form-group">
+          <label className="form-label" htmlFor="ob-companyAddress">
+            Office Address <span className="req">*</span>
+          </label>
+          <input
+            id="ob-companyAddress"
+            className="form-input"
+            placeholder="123 Example Street"
+            {...register("address")}
+          />
+          {errors.address && (
+            <p className="form-error">{errors.address.message}</p>
+          )}
+        </div>
+
+        <div className="form-row-2">
+          {/* City */}
+          <div className="form-group">
+            <label className="form-label" htmlFor="ob-companyCity">
+              City <span className="req">*</span>
+            </label>
+            <input
+              id="ob-companyCity"
+              className="form-input"
+              placeholder="Lagos"
+              {...register("city")}
             />
+            {errors.city && <p className="form-error">{errors.city.message}</p>}
+          </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* Industry */}
-              <FormField
-                control={form.control}
-                name="industry"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Industry *</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select industry" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {industries.map((ind) => (
-                          <SelectItem key={ind} value={ind}>
-                            {ind}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+          {/* State */}
+          <div className="form-group">
+            <label className="form-label" htmlFor="ob-companyState">
+              State
+            </label>
+            <select
+              id="ob-companyState"
+              className="form-select"
+              {...register("state")}
+            >
+              <option value="">Select state</option>
+              {states.map((state) => (
+                <option key={state} value={state}>
+                  {state}
+                </option>
+              ))}
+            </select>
+            {errors.state && (
+              <p className="form-error">{errors.state.message}</p>
+            )}
+          </div>
+        </div>
 
-              {/* Company Size */}
-              <FormField
-                control={form.control}
-                name="companySize"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Company Size *</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select size" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {companySizes.map((size) => (
-                          <SelectItem key={size} value={size}>
-                            {size}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
+        <div className="form-row-2">
+          {/* Country */}
+          <div className="form-group">
+            <label className="form-label" htmlFor="ob-companyCountry">
+              Country <span className="req">*</span>
+            </label>
+            <select
+              id="ob-companyCountry"
+              className="form-select"
+              {...register("country")}
+            >
+              <option value="">Select country</option>
+              {countries.map((country) => (
+                <option key={country} value={country}>
+                  {country}
+                </option>
+              ))}
+            </select>
+            {errors.country && (
+              <p className="form-error">{errors.country.message}</p>
+            )}
+          </div>
 
-            {/* Company Phone */}
-            <FormField
-              control={form.control}
-              name="companyPhone"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Company Phone Number</FormLabel>
-                  <FormControl>
-                    <RPNInput.default
-                      className="flex rounded-md shadow-xs"
-                      international
-                      flagComponent={FlagComponent}
-                      countrySelectComponent={CountrySelect}
-                      inputComponent={PhoneInput}
-                      placeholder="+2348012345679"
-                      value={field.value}
-                      onChange={(value) => field.onChange(value)}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
+          {/* RC Number */}
+          <div className="form-group">
+            <label className="form-label" htmlFor="ob-rcNumber">
+              RC Number
+            </label>
+            <input
+              id="ob-rcNumber"
+              className="form-input"
+              placeholder="RC123456 (optional)"
+              {...register("rcNumber")}
             />
+            {errors.rcNumber && (
+              <p className="form-error">{errors.rcNumber.message}</p>
+            )}
+          </div>
+        </div>
 
-            {/* Address */}
-            <FormField
-              control={form.control}
-              name="address"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Office Address *</FormLabel>
-                  <FormControl>
-                    <Input placeholder="123 Example Street" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {/* City */}
-              <FormField
-                control={form.control}
-                name="city"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>City *</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Lagos" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              {/* State */}
-              <FormField
-                control={form.control}
-                name="state"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>State</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select state" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {states.map((state) => (
-                          <SelectItem key={state} value={state}>
-                            {state}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              {/* Country */}
-              <FormField
-                control={form.control}
-                name="country"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Country *</FormLabel>
-                    <Select onValueChange={field.onChange} defaultValue={field.value}>
-                      <FormControl>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Select country" />
-                        </SelectTrigger>
-                      </FormControl>
-                      <SelectContent>
-                        {countries.map((country) => (
-                          <SelectItem key={country} value={country}>
-                            {country}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-
-              {/* RC Number */}
-              <FormField
-                control={form.control}
-                name="rcNumber"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>RC Number</FormLabel>
-                    <FormControl>
-                      <Input placeholder="RC123456 (optional)" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-
-            <div className="flex gap-4 pt-2">
-              <Button type="button" variant="ghost" onClick={onBack}>
-                Back
-              </Button>
-              <Button type="submit" disabled={pending}>
-                {pending ? <Loader text="Saving..." /> : "Next"}
-              </Button>
-            </div>
-          </form>
-        </Form>
-      </CardContent>
-    </Card>
+        <div className="ob-actions">
+          <button type="button" className="btn btn-ghost" onClick={onBack}>
+            Back
+          </button>
+          <button type="submit" className="btn btn-primary" disabled={pending}>
+            {pending ? <Loader text="Saving..." /> : "Next"}
+          </button>
+        </div>
+      </form>
+    </div>
   );
 };

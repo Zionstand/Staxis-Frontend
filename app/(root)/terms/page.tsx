@@ -38,65 +38,60 @@ const Section = ({
   title: string;
   children: React.ReactNode;
 }) => (
-  <section className="mb-10">
-    <h2 className="text-xl font-bold text-slate-900 mb-4">
+  <section>
+    <h2>
       {number}. {title}
     </h2>
-    <div className="space-y-3 text-slate-600 leading-relaxed">{children}</div>
+    {children}
   </section>
 );
 
 const TableWrapper = ({ children }: { children: React.ReactNode }) => (
-  <div className="overflow-x-auto rounded-lg border border-slate-200 my-4">
-    <table className="w-full text-sm text-left">{children}</table>
+  <div style={{ overflowX: "auto" }}>
+    <table className="sla-table">{children}</table>
   </div>
 );
 
-const Th = ({ children }: { children: React.ReactNode }) => (
-  <th className="px-4 py-3 bg-slate-50 font-semibold text-slate-700 border-b border-slate-200 whitespace-nowrap">
-    {children}
-  </th>
-);
+const Th = ({ children }: { children: React.ReactNode }) => <th>{children}</th>;
 
-const Td = ({ children }: { children: React.ReactNode }) => (
-  <td className="px-4 py-3 text-slate-600 border-b border-slate-100 align-top">
-    {children}
-  </td>
-);
+const Td = ({ children }: { children: React.ReactNode }) => <td>{children}</td>;
 
 export default function TermsPage() {
   return (
-    <main className="bg-white">
+    <main className="about-page legal-page">
       {/* Hero */}
-      <div className="bg-slate-900 text-white py-16 px-4">
-        <div className="container">
-          <p className="text-sm font-semibold uppercase tracking-widest text-amber-400 mb-3">
-            Legal
-          </p>
-          <h1 className="text-4xl md:text-5xl font-black mb-4">
-            Terms of Service
+      <section className="ab-hero">
+        <div className="mk-container">
+          <span className="eyebrow">Legal</span>
+          <h1 className="display-lg">
+            Terms of <span className="italic-hl accent">service.</span>
           </h1>
-          <p className="text-slate-400 text-lg">
-            Zionstand Digital Technologies | Staxis
-          </p>
-          <div className="mt-6 flex flex-wrap gap-4 text-sm text-slate-400">
-            <span>
-              <span className="font-semibold text-white">Effective Date:</span>{" "}
-              1 February 2025
-            </span>
+          <p className="body-lg lede">Zionstand Digital Technologies · Staxis</p>
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: 16,
+              marginTop: 20,
+              fontFamily: "var(--f-mono)",
+              fontSize: 11,
+              letterSpacing: "0.1em",
+              textTransform: "uppercase",
+              color: "var(--text-mute-dark)",
+            }}
+          >
+            <span>Effective 1 February 2025</span>
             <span>·</span>
-            <span>
-              <span className="font-semibold text-white">Last Reviewed:</span>{" "}
-              February 2026
-            </span>
+            <span>Last reviewed February 2026</span>
           </div>
         </div>
-      </div>
+      </section>
 
       {/* Body */}
-      <div className="container py-14">
-        {/* Intro */}
-        <p className="text-slate-600 leading-relaxed mb-10">
+      <section style={{ paddingTop: 0 }}>
+        <div className="mk-container legal-body">
+          {/* Intro */}
+          <p>
           These Terms of Service (&quot;Terms&quot;) constitute a legally
           binding agreement between you (&quot;Client&quot; or &quot;you&quot;)
           and Zionstand Digital Technologies Limited (&quot;ZDT&quot;,
@@ -114,7 +109,7 @@ export default function TermsPage() {
           </a>
           .
         </p>
-        <div className="bg-amber-50 border border-amber-200 rounded-xl p-5 mb-10 text-sm text-amber-800">
+        <div className="callout">
           <strong>Important:</strong> If you are accepting these Terms on behalf
           of an organisation, you represent that you have authority to bind that
           organisation to these Terms. If you do not have such authority, you
@@ -195,7 +190,7 @@ export default function TermsPage() {
         {/* 2 */}
         <Section number="2" title="Eligibility">
           <p>To use the Service you must:</p>
-          <ul className="list-disc pl-6 space-y-1">
+          <ul>
             <li>Be at least 18 years of age.</li>
             <li>
               Be a duly registered business entity or an individual acting in a
@@ -222,7 +217,7 @@ export default function TermsPage() {
             To access the Service, you must register for a Staxis account during
             our onboarding flow. You agree to:
           </p>
-          <ul className="list-disc pl-6 space-y-1">
+          <ul>
             <li>
               Provide accurate, current, and complete information about yourself
               and your organisation.
@@ -310,14 +305,14 @@ export default function TermsPage() {
 
         {/* 5 */}
         <Section number="5" title="Subscription Plans & Billing">
-          <h3 className="font-semibold text-slate-800 text-base">5.1 Plans</h3>
+          <h3 className="subhead">5.1 Plans</h3>
           <p>
             You select one plan per track during onboarding. Plan prices,
             features, and response times are as published on the Staxis platform
             at the time of subscription.
           </p>
 
-          <h3 className="font-semibold text-slate-800 text-base mt-4">
+          <h3 className="subhead">
             5.2 Billing Cycles & Discounts
           </h3>
           <TableWrapper>
@@ -355,7 +350,7 @@ export default function TermsPage() {
             exclusive of VAT unless otherwise stated.
           </p>
 
-          <h3 className="font-semibold text-slate-800 text-base mt-4">
+          <h3 className="subhead">
             5.3 Setup Fees
           </h3>
           <p>
@@ -364,7 +359,7 @@ export default function TermsPage() {
             displayed on the plan selection screen before purchase.
           </p>
 
-          <h3 className="font-semibold text-slate-800 text-base mt-4">
+          <h3 className="subhead">
             5.4 Auto-Renewal
           </h3>
           <p>
@@ -378,7 +373,7 @@ export default function TermsPage() {
 
         {/* 6 */}
         <Section number="6" title="Payment Terms">
-          <ul className="list-disc pl-6 space-y-2">
+          <ul>
             <li>
               All payments are processed through Paystack, a PCI-DSS compliant
               payment gateway. We do not store your card details.
@@ -405,7 +400,7 @@ export default function TermsPage() {
 
         {/* 7 */}
         <Section number="7" title="Cancellation & Refund Policy">
-          <h3 className="font-semibold text-slate-800 text-base">
+          <h3 className="subhead">
             7.1 Cancellation
           </h3>
           <p>
@@ -421,7 +416,7 @@ export default function TermsPage() {
             date.
           </p>
 
-          <h3 className="font-semibold text-slate-800 text-base mt-4">
+          <h3 className="subhead">
             7.2 Refunds
           </h3>
           <p>
@@ -429,7 +424,7 @@ export default function TermsPage() {
             <strong>non-refundable</strong> except in the following
             circumstances:
           </p>
-          <ul className="list-disc pl-6 space-y-1">
+          <ul>
             <li>
               <strong>Duplicate payment:</strong> A full refund will be issued
               for any verified duplicate transaction.
@@ -448,7 +443,7 @@ export default function TermsPage() {
           </ul>
           <p>Setup fees are non-refundable under all circumstances.</p>
 
-          <h3 className="font-semibold text-slate-800 text-base mt-4">
+          <h3 className="subhead">
             7.3 Refund Process
           </h3>
           <p>
@@ -461,7 +456,7 @@ export default function TermsPage() {
         {/* 8 */}
         <Section number="8" title="Acceptable Use Policy">
           <p>You agree not to use the Service to:</p>
-          <ul className="list-disc pl-6 space-y-1">
+          <ul>
             <li>
               Violate any applicable law, regulation, or third-party rights.
             </li>
@@ -502,7 +497,7 @@ export default function TermsPage() {
 
         {/* 9 */}
         <Section number="9" title="Intellectual Property Rights">
-          <h3 className="font-semibold text-slate-800 text-base">
+          <h3 className="subhead">
             9.1 ZDT Intellectual Property
           </h3>
           <p>
@@ -514,7 +509,7 @@ export default function TermsPage() {
             your Subscription Period.
           </p>
 
-          <h3 className="font-semibold text-slate-800 text-base mt-4">
+          <h3 className="subhead">
             9.2 Client Materials
           </h3>
           <p>
@@ -524,7 +519,7 @@ export default function TermsPage() {
             necessary to deliver the Service.
           </p>
 
-          <h3 className="font-semibold text-slate-800 text-base mt-4">
+          <h3 className="subhead">
             9.3 Deliverables
           </h3>
           <p>
@@ -535,7 +530,7 @@ export default function TermsPage() {
             royalty-free basis for use with the Deliverable.
           </p>
 
-          <h3 className="font-semibold text-slate-800 text-base mt-4">
+          <h3 className="subhead">
             9.4 Feedback
           </h3>
           <p>
@@ -551,7 +546,7 @@ export default function TermsPage() {
             other party in connection with the Service (&quot;Confidential
             Information&quot;). Each party agrees to:
           </p>
-          <ul className="list-disc pl-6 space-y-1">
+          <ul>
             <li>
               Keep the other party&apos;s Confidential Information strictly
               confidential.
@@ -575,7 +570,7 @@ export default function TermsPage() {
 
         {/* 11 */}
         <Section number="11" title="Service Levels & Availability">
-          <h3 className="font-semibold text-slate-800 text-base">
+          <h3 className="subhead">
             11.1 Target Uptime
           </h3>
           <p>
@@ -584,7 +579,7 @@ export default function TermsPage() {
             notice will be given) and events beyond our reasonable control.
           </p>
 
-          <h3 className="font-semibold text-slate-800 text-base mt-4">
+          <h3 className="subhead">
             11.2 Response Times
           </h3>
           <p>
@@ -594,7 +589,7 @@ export default function TermsPage() {
             WAT) unless otherwise stated.
           </p>
 
-          <h3 className="font-semibold text-slate-800 text-base mt-4">
+          <h3 className="subhead">
             11.3 Scheduled Maintenance
           </h3>
           <p>
@@ -664,7 +659,7 @@ export default function TermsPage() {
         {/* 15 */}
         <Section number="15" title="Limitation of Liability">
           <p>To the maximum extent permitted by Nigerian law:</p>
-          <ul className="list-disc pl-6 space-y-2">
+          <ul>
             <li>
               ZDT shall not be liable for any indirect, incidental, special,
               consequential, or punitive damages, including loss of profits,
@@ -695,7 +690,7 @@ export default function TermsPage() {
             claims, damages, losses, liabilities, costs, and expenses (including
             reasonable legal fees) arising out of or related to:
           </p>
-          <ul className="list-disc pl-6 space-y-1">
+          <ul>
             <li>Your breach of these Terms.</li>
             <li>Your violation of any applicable law or third-party right.</li>
             <li>
@@ -711,7 +706,7 @@ export default function TermsPage() {
 
         {/* 17 */}
         <Section number="17" title="Termination">
-          <h3 className="font-semibold text-slate-800 text-base">
+          <h3 className="subhead">
             17.1 By You
           </h3>
           <p>
@@ -721,11 +716,11 @@ export default function TermsPage() {
             period.
           </p>
 
-          <h3 className="font-semibold text-slate-800 text-base mt-4">
+          <h3 className="subhead">
             17.2 By ZDT
           </h3>
           <p>We may suspend or terminate your account immediately if:</p>
-          <ul className="list-disc pl-6 space-y-1">
+          <ul>
             <li>You breach any material provision of these Terms.</li>
             <li>
               Payment remains outstanding for more than 10 business days after
@@ -742,7 +737,7 @@ export default function TermsPage() {
             if we decide to discontinue it entirely.
           </p>
 
-          <h3 className="font-semibold text-slate-800 text-base mt-4">
+          <h3 className="subhead">
             17.3 Effect of Termination
           </h3>
           <p>
@@ -770,7 +765,7 @@ export default function TermsPage() {
 
         {/* 19 */}
         <Section number="19" title="Governing Law & Dispute Resolution">
-          <h3 className="font-semibold text-slate-800 text-base">
+          <h3 className="subhead">
             19.1 Governing Law
           </h3>
           <p>
@@ -779,7 +774,7 @@ export default function TermsPage() {
             of law principles.
           </p>
 
-          <h3 className="font-semibold text-slate-800 text-base mt-4">
+          <h3 className="subhead">
             19.2 Informal Resolution
           </h3>
           <p>
@@ -793,7 +788,7 @@ export default function TermsPage() {
             and give us 30 days to resolve the dispute informally.
           </p>
 
-          <h3 className="font-semibold text-slate-800 text-base mt-4">
+          <h3 className="subhead">
             19.3 Jurisdiction
           </h3>
           <p>
@@ -809,7 +804,7 @@ export default function TermsPage() {
             We may update these Terms from time to time. When we make material
             changes, we will:
           </p>
-          <ul className="list-disc pl-6 space-y-1">
+          <ul>
             <li>
               Update the &quot;Last Reviewed&quot; date at the top of this page.
             </li>
@@ -829,7 +824,7 @@ export default function TermsPage() {
 
         {/* 21 */}
         <Section number="21" title="General Provisions">
-          <ul className="list-disc pl-6 space-y-2">
+          <ul>
             <li>
               <strong>Entire Agreement:</strong> These Terms (together with the
               Privacy Policy, DPA, and any order form or subscription
@@ -874,11 +869,11 @@ export default function TermsPage() {
         {/* 22 */}
         <Section number="22" title="Contact Us">
           <p>For any questions about these Terms, please contact:</p>
-          <div className="bg-slate-50 rounded-xl p-6 border border-slate-200 space-y-2">
-            <p className="font-semibold text-slate-800">
+          <div className="contact-box">
+            <p className="subhead">
               Zionstand Digital Technologies Limited
             </p>
-            <p className="text-slate-600">RC Number: 7676055, Nigeria</p>
+            <p>RC Number: 7676055, Nigeria</p>
             <div className="flex flex-col gap-1">
               <a
                 href="mailto:staxis@zionstand.com"
@@ -896,15 +891,25 @@ export default function TermsPage() {
           </div>
         </Section>
 
-        {/* Footer note */}
-        <div className="border-t border-slate-200 pt-8 mt-4 text-sm text-slate-400 text-center">
-          © {new Date().getFullYear()} Zionstand Digital Technologies Limited.
-          All rights reserved.
-          <br />
-          These Terms are governed by the laws of the Federal Republic of
-          Nigeria.
+          {/* Footer note */}
+          <div
+            style={{
+              borderTop: "1px solid var(--line-dark)",
+              paddingTop: 28,
+              marginTop: 40,
+              fontSize: 13,
+              color: "var(--text-mute-dark)",
+              textAlign: "center",
+            }}
+          >
+            © {new Date().getFullYear()} Zionstand Digital Technologies Limited.
+            All rights reserved.
+            <br />
+            These Terms are governed by the laws of the Federal Republic of
+            Nigeria.
+          </div>
         </div>
-      </div>
+      </section>
     </main>
   );
 }

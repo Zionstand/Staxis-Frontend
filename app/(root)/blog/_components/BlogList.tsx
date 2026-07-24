@@ -4,15 +4,6 @@ import React, { useEffect, useState, useCallback, useTransition } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
-  IconLoader2,
-  IconSearch,
-  IconChevronLeft,
-  IconChevronRight,
-} from "@tabler/icons-react";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
   getPublishedPosts,
   POST_CATEGORIES,
   type PostSummary,
@@ -20,7 +11,7 @@ import {
 } from "@/lib/blog-api";
 import { formatDate } from "@/lib/utils";
 import { DEFAULT_IMAGE } from "@/constants";
-import { PageHeader } from "@/components/PageHeader";
+import { Loader } from "@/components/Loader";
 
 const LIMIT = 9;
 
@@ -60,9 +51,7 @@ export default function BlogList({
       if (nextCategory) params.set("category", nextCategory);
       else params.delete("category");
       startTransition(() => {
-        router.replace(`/blog${params.size ? `?${params}` : ""}`, {
-          scroll: false,
-        });
+        router.replace(`/blog${params.size ? `?${params}` : ""}`, { scroll: false });
       });
     },
     [router, searchParams],
@@ -89,7 +78,7 @@ export default function BlogList({
     [],
   );
 
-  // Debounce search/category filter changes — reset to page 1
+  // Debounce search/category changes — reset to page 1
   useEffect(() => {
     setPage(1);
     const t = setTimeout(() => {
@@ -111,135 +100,97 @@ export default function BlogList({
 
   return (
     <>
-      <PageHeader
-        title="Blogs"
-        description="News, updates, and resources from the Staxis team."
-      />
-
       {/* Filters */}
-      <div className="flex flex-col sm:flex-row mt-4 gap-3">
-        <div className="relative flex-1">
-          <IconSearch
-            size={15}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
-            placeholder="Search articles…"
-            className="pl-9"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            size="sm"
-            variant={category === "" ? "default" : "outline"}
-            onClick={() => setCategory("")}
+      <div className="blog-filters">
+        <input
+          className="blog-search"
+          placeholder="Search articles…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+      </div>
+      <div className="blog-chips">
+        <button
+          type="button"
+          className={`blog-chip${category === "" ? " active" : ""}`}
+          onClick={() => setCategory("")}
+        >
+          All
+        </button>
+        {POST_CATEGORIES.map((c) => (
+          <button
+            key={c.value}
+            type="button"
+            className={`blog-chip${category === c.value ? " active" : ""}`}
+            onClick={() => setCategory(c.value)}
           >
-            All
-          </Button>
-          {POST_CATEGORIES.map((c) => (
-            <Button
-              key={c.value}
-              size="sm"
-              variant={category === c.value ? "default" : "outline"}
-              onClick={() => setCategory(c.value)}
-            >
-              {c.label}
-            </Button>
-          ))}
-        </div>
+            {c.label}
+          </button>
+        ))}
       </div>
 
       {/* Grid */}
       {isLoading ? (
-        <div className="flex items-center justify-center py-32">
-          <IconLoader2 size={32} className="animate-spin opacity-20" />
+        <div style={{ display: "flex", justifyContent: "center", padding: "96px 0" }}>
+          <Loader text="Loading articles..." />
         </div>
       ) : posts.length === 0 ? (
-        <div className="text-center py-32 text-muted-foreground">
-          No articles found.
+        <div style={{ textAlign: "center", padding: "96px 0" }}>
+          <p className="body-lg">No articles found.</p>
+          <p style={{ fontSize: 13.5, color: "var(--text-mute-dark)", marginTop: 6 }}>
+            Try a different search or category.
+          </p>
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+          <div className="blog-grid">
             {posts.map((post) => (
-              <Link
-                key={post.id}
-                href={`/blog/${post.slug}`}
-                className="group flex flex-col rounded-xl border overflow-hidden hover:border-primary/50 transition-colors"
-              >
-                <div className="aspect-video w-full overflow-hidden bg-muted">
+              <Link key={post.id} href={`/blog/${post.slug}`} className="blog-card" prefetch={false}>
+                <div className="blog-card-media">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={post.coverImage || DEFAULT_IMAGE}
-                    alt={post.title}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                  />
+                  <img src={post.coverImage || DEFAULT_IMAGE} alt={post.title} />
                 </div>
-
-                <div className="flex flex-col flex-1 p-4 space-y-2">
-                  <div className="flex items-center gap-2">
-                    <Badge variant="outline" className="text-xs capitalize">
-                      {post.category.toLowerCase()}
-                    </Badge>
+                <div className="blog-card-body">
+                  <div className="blog-card-meta">
+                    <span>{post.category?.toLowerCase()}</span>
                     {post.publishedAt && (
-                      <span className="text-xs text-muted-foreground">
-                        {formatDate(post.publishedAt)}
-                      </span>
+                      <>
+                        <span className="date">·</span>
+                        <span className="date">{formatDate(post.publishedAt)}</span>
+                      </>
                     )}
                   </div>
-
-                  <h2 className="font-semibold hover:underline text-base leading-snug group-hover:text-primary transition-colors line-clamp-2">
-                    {post.title}
-                  </h2>
-
-                  {post.excerpt && (
-                    <p className="text-sm text-muted-foreground line-clamp-3 flex-1">
-                      {post.excerpt}
-                    </p>
-                  )}
-
-                  <p className="text-xs text-muted-foreground pt-1">
-                    By {post.author.firstName} {post.author.lastName}
-                  </p>
+                  <h3>{post.title}</h3>
+                  {post.excerpt && <p>{post.excerpt}</p>}
+                  <span className="go">
+                    By {post.author.firstName} {post.author.lastName} →
+                  </span>
                 </div>
               </Link>
             ))}
           </div>
 
           {totalPages > 1 && (
-            <div className="flex items-center justify-center gap-2 pt-4">
-              <Button
-                variant="outline"
-                size="icon"
+            <div className="blog-pager">
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
                 onClick={() => goToPage(Math.max(1, page - 1))}
                 disabled={page === 1 || isLoading}
               >
-                <IconChevronLeft size={16} />
-              </Button>
-
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
-                <Button
-                  key={p}
-                  size="sm"
-                  variant={p === page ? "default" : "outline"}
-                  onClick={() => goToPage(p)}
-                  disabled={isLoading}
-                  className="w-9"
-                >
-                  {p}
-                </Button>
-              ))}
-
-              <Button
-                variant="outline"
-                size="icon"
+                ← Previous
+              </button>
+              <span className="count">
+                Page {page} of {totalPages}
+              </span>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
                 onClick={() => goToPage(Math.min(totalPages, page + 1))}
                 disabled={page === totalPages || isLoading}
               >
-                <IconChevronRight size={16} />
-              </Button>
+                Next →
+              </button>
             </div>
           )}
         </>

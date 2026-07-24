@@ -1,19 +1,13 @@
 "use client";
 
 import React, { Suspense, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { PageHeader } from "@/components/PageHeader";
 import { Loader } from "@/components/Loader";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Card, CardContent } from "@/components/ui/card";
 import { toast } from "sonner";
 import api from "@/lib/api";
 import { ServiceCategory, formatNaira } from "@/lib/ondemand";
+import "../services.css";
 
 function NewServiceRequest() {
   const router = useRouter();
@@ -82,102 +76,130 @@ function NewServiceRequest() {
 
   if (loading) {
     return (
-      <div className="flex h-64 items-center justify-center">
+      <div style={{ display: "flex", justifyContent: "center", padding: "60px 0" }}>
         <Loader text="Loading…" />
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
-      <PageHeader
-        back
-        title="Request a service"
-        description="Tell us what you need. We'll scope it and send a quote before any work starts."
-      />
-
-      <div className="space-y-2">
-        <Label htmlFor="summary">What do you need?</Label>
-        <Input
-          id="summary"
-          placeholder="e.g. Set up email security for our domain"
-          value={summary}
-          onChange={(e) => setSummary(e.target.value)}
-          maxLength={150}
-        />
-      </div>
-
-      <div className="space-y-2">
-        <Label htmlFor="details">Details (optional)</Label>
-        <Textarea
-          id="details"
-          placeholder="Anything that helps us scope it — domains, number of users, deadlines…"
-          value={details}
-          onChange={(e) => setDetails(e.target.value)}
-          rows={4}
-        />
-      </div>
-
-      {/* Optional catalogue picker */}
-      <div className="space-y-3">
+    <>
+      <div className="page-header">
         <div>
-          <Label>Related tasks (optional)</Label>
-          <p className="text-xs text-muted-foreground">
-            Pick any that apply. Prices are guides — we confirm the final quote.
+          <Link href="/services" className="card-link" style={{ fontSize: 13 }}>
+            ← Back to services
+          </Link>
+          <h1 className="page-title" style={{ marginTop: 6 }}>
+            Request a service
+          </h1>
+          <p className="page-sub">
+            Tell us what you need. We&apos;ll scope it and send a quote before any work starts
           </p>
         </div>
-        <div className="space-y-4">
-          {catalogue
-            .filter((c) => c.tasks.length > 0)
-            .map((cat) => (
-              <Card key={cat.id}>
-                <CardContent className="py-4">
-                  <h3 className="mb-2 text-sm font-semibold">{cat.name}</h3>
-                  <ul className="space-y-1">
-                    {cat.tasks.map((task) => (
-                      <li key={task.id}>
-                        <label className="flex cursor-pointer items-center gap-3 rounded-md px-1 py-1.5 hover:bg-muted/50">
-                          <Checkbox
-                            checked={selected.has(task.id)}
-                            onCheckedChange={() => toggle(task.id)}
-                          />
-                          <span className="min-w-0 flex-1 text-sm">
-                            {task.name}
-                          </span>
-                          <span className="text-sm tabular-nums text-muted-foreground">
-                            {formatNaira(task.fixedPrice)}
-                            {task.unit ? ` ${task.unit}` : ""}
-                          </span>
-                        </label>
-                      </li>
-                    ))}
-                  </ul>
-                </CardContent>
-              </Card>
-            ))}
-        </div>
       </div>
 
-      <div className="flex items-center justify-between rounded-lg border p-4">
-        <div>
-          <p className="text-sm font-medium">After-hours / urgent</p>
-          <p className="text-xs text-muted-foreground">
-            Outside business hours or over a weekend (a surcharge may apply).
+      <div className="csvc-form">
+        <div className="card card-lg" style={{ marginBottom: 16 }}>
+          <div className="form-group">
+            <label className="form-label" htmlFor="summary">
+              What do you need? <span className="req">*</span>
+            </label>
+            <input
+              id="summary"
+              className="form-input"
+              placeholder="e.g. Set up email security for our domain"
+              value={summary}
+              onChange={(e) => setSummary(e.target.value)}
+              maxLength={150}
+            />
+          </div>
+
+          <div className="form-group" style={{ marginBottom: 0 }}>
+            <label className="form-label" htmlFor="details">
+              Details (optional)
+            </label>
+            <textarea
+              id="details"
+              className="form-textarea"
+              placeholder="Anything that helps us scope it — domains, number of users, deadlines…"
+              value={details}
+              onChange={(e) => setDetails(e.target.value)}
+            />
+          </div>
+        </div>
+
+        {/* Optional catalogue picker */}
+        {catalogue.filter((c) => c.tasks.length > 0).length > 0 && (
+          <div className="card card-lg" style={{ marginBottom: 16 }}>
+            <div className="card-header">
+              <div>
+                <div className="card-title">Related tasks (optional)</div>
+                <div className="card-sub">
+                  Pick any that apply. Prices are guides — we confirm the final quote.
+                </div>
+              </div>
+            </div>
+            <div className="csvc-stack">
+              {catalogue
+                .filter((c) => c.tasks.length > 0)
+                .map((cat) => (
+                  <div key={cat.id}>
+                    <span className="section-label">{cat.name}</span>
+                    <ul className="csvc-pick">
+                      {cat.tasks.map((task) => (
+                        <li key={task.id}>
+                          <label>
+                            <input
+                              type="checkbox"
+                              checked={selected.has(task.id)}
+                              onChange={() => toggle(task.id)}
+                            />
+                            <span className="csvc-pick-name">{task.name}</span>
+                            <span className="csvc-pick-price">
+                              {formatNaira(task.fixedPrice)}
+                              {task.unit ? ` ${task.unit}` : ""}
+                            </span>
+                          </label>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+            </div>
+          </div>
+        )}
+
+        <label className="csvc-toggle-row" style={{ marginBottom: 16 }}>
+          <span>
+            <span className="csvc-toggle-title">After-hours / urgent</span>
+            <span className="csvc-toggle-sub">
+              Outside business hours or over a weekend (a surcharge may apply).
+            </span>
+          </span>
+          <input
+            className="csvc-switch"
+            type="checkbox"
+            checked={afterHours}
+            onChange={(e) => setAfterHours(e.target.checked)}
+          />
+        </label>
+
+        {selectedNames.length > 0 && (
+          <p className="form-hint" style={{ marginBottom: 16 }}>
+            Selected: {selectedNames.join(", ")}
           </p>
-        </div>
-        <Switch checked={afterHours} onCheckedChange={setAfterHours} />
+        )}
+
+        <button
+          type="button"
+          className="btn btn-primary btn-lg btn-block"
+          onClick={onSubmit}
+          disabled={submitting}
+        >
+          {submitting ? "Submitting…" : "Submit request"}
+        </button>
       </div>
-
-      {selectedNames.length > 0 && (
-        <p className="text-xs text-muted-foreground">
-          Selected: {selectedNames.join(", ")}
-        </p>
-      )}
-
-      <Button className="w-full" onClick={onSubmit} disabled={submitting}>
-        {submitting ? "Submitting…" : "Submit request"}
-      </Button>
-    </div>
+    </>
   );
 }
 
@@ -185,7 +207,7 @@ export default function NewServiceRequestPage() {
   return (
     <Suspense
       fallback={
-        <div className="flex h-64 items-center justify-center">
+        <div style={{ display: "flex", justifyContent: "center", padding: "60px 0" }}>
           <Loader text="Loading…" />
         </div>
       }

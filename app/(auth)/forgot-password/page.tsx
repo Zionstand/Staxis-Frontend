@@ -1,20 +1,31 @@
 import type { Metadata } from "next";
-import React from "react";
-import { ForgotPasswordForm } from "../_components/ForgotPasswordForm";
+import Link from "next/link";
+import "../auth.css";
+import { fraunces, inter, jetbrainsMono } from "../../fonts";
+import { StaxisAuthShell } from "@/components/auth/StaxisAuthShell";
+import { StaxisForgotPasswordForm } from "@/components/auth/StaxisForgotPasswordForm";
 
 export const metadata: Metadata = {
+  title: "Reset your password · Staxis by ZDT",
+  description: "Request a verification code to reset your STAXIS password.",
   robots: { index: false, follow: false },
 };
-import { FullLogo } from "../_components/Logo";
-import Link from "next/link";
-import { SmallLogo } from "@/components/Logo";
 
-const page = () => {
+export default function ForgotPasswordPage() {
   return (
-    <div className="space-y-4 max-w-xl">
-      <ForgotPasswordForm />
+    <div className={`staxis-auth ${fraunces.variable} ${inter.variable} ${jetbrainsMono.variable}`}>
+      <StaxisAuthShell
+        title="Reset your"
+        accent="password."
+        sub="Enter the email on your account and we'll send you a verification code."
+        footer={
+          <>
+            Remembered it? <Link href="/auth">Sign in</Link>
+          </>
+        }
+      >
+        <StaxisForgotPasswordForm />
+      </StaxisAuthShell>
     </div>
   );
-};
-
-export default page;
+}

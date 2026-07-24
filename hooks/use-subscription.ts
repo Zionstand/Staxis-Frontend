@@ -17,6 +17,28 @@ export interface Subscription {
 }
 
 /**
+ * Shares a single in-flight request between everything that mounts at once.
+ * A page can hold several gated controls plus the ticket modal, which would
+ * otherwise each fire their own `/user/subscription` call on mount.
+ *
+ * Deliberately NOT a persistent cache — the promise is released as soon as it
+ * settles, so navigating back after paying re-fetches and the UI unlocks.
+ */
+let inflight: Promise<Subscription> | null = null;
+
+function fetchSubscription(): Promise<Subscription> {
+  if (!inflight) {
+    inflight = api
+      .get<Subscription>("/user/subscription")
+      .then((res) => res.data)
+      .finally(() => {
+        inflight = null;
+      });
+  }
+  return inflight;
+}
+
+/**
  * Mirrors the backend SubscriptionGuard so the UI can gate paid actions (e.g.
  * ticket creation) before a user fills out a form. Source of truth is the API —
  * this is only for UX; the server still enforces the 402.
@@ -27,10 +49,9 @@ export function useSubscription() {
 
   useEffect(() => {
     let active = true;
-    api
-      .get<Subscription>("/user/subscription")
-      .then((res) => {
-        if (active) setSubscription(res.data);
+    fetchSubscription()
+      .then((data) => {
+        if (active) setSubscription(data);
       })
       .catch(() => {
         // On failure, fail closed for general access but keep billing reachable,
