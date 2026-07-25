@@ -43,17 +43,40 @@ export const useAuth = create<AuthState>()(
     {
       name: "auth-user",
       onRehydrateStorage: () => (state, error) => {
-        // On a rehydration error (corrupt/unparseable persisted blob) zustand
-        // calls this with `state` undefined. The old `state?.setHasHydrated`
-        // then silently no-opped, leaving `_hasHydrated` false forever — every
-        // guarded layout renders its loading state and never resolves, with no
-        // way out but clearing site data. Flag hydration as done regardless and
-        // let the auth guard do its job: no user → /auth, which is recoverable.
+        // localStorage is synchronous, so this callback runs *inside* the
+        // `create()` call above — `useAuth` is still in its TDZ here, and
+        // touching it throws a ReferenceError that zustand's sync thenable
+        // chain swallows without a console trace. That left `_hasHydrated`
+        // false forever: signing in worked (cookies are set, the store holds
+        // the user in memory) but every guarded layout sat on AppLoading, and
+        // the auth guard early-returns on `!_hasHydrated` so there wasn't even
+        // a redirect to /auth. Never reference `useAuth` from in here.
         if (error) {
-          localStorage.removeItem("auth-user");
+          try {
+            localStorage.removeItem("auth-user");
+          } catch {
+            // storage unavailable — the fallback below still unblocks the app
+          }
         }
-        useAuth.getState().setHasHydrated(true);
+        // On a rehydration error zustand calls this with `state` undefined, so
+        // this alone isn't enough; see the safety net below.
+        state?.setHasHydrated(true);
       },
     },
   ),
 );
+
+// Safety net for every path that leaves `_hasHydrated` false: a rehydration
+// error (`state` undefined above), or `window.localStorage` throwing on access
+// (Firefox with site data blocked, hardened privacy modes), which makes persist
+// a pass-through that never calls onRehydrateStorage at all. Either way the
+// dashboards would hang on AppLoading with no way out but clearing site data.
+// Deferring to a microtask puts us past the TDZ; flag hydration done and let
+// the auth guard decide — no user → /auth, which is recoverable.
+if (typeof window !== "undefined") {
+  queueMicrotask(() => {
+    if (!useAuth.getState()._hasHydrated) {
+      useAuth.getState().setHasHydrated(true);
+    }
+  });
+}
