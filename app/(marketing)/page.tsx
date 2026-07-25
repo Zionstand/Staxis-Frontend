@@ -40,7 +40,7 @@ const FALLBACK: Metadata = {
     type: "website",
     url: BASE_URL,
     siteName: "Zionstand Digital Technologies",
-    images: [{ url: "/assets/images/og-image.png", width: 1200, height: 630 }],
+    // images: [{ url: "/assets/images/og-image.png", width: 1200, height: 630 }],
   },
 };
 

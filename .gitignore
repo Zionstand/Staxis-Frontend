@@ -35,6 +35,7 @@ yarn-error.log*
 testLogincredentials.txt
 Agent.md
 codebase.md
+REPO-MAP.md
 
 # vercel
 .vercel
