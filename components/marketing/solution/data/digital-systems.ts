@@ -24,14 +24,62 @@ export const digitalSystems: SolutionData = {
         { k: "SSL grade", v: "A+" },
       ],
       events: [
-        { icon: "ok", type: "Patch deployed", target: "CAPRO Global · WordPress core 6.7", time: "just now", code: "PCH-1194" },
-        { icon: "ok", type: "Backup verified", target: "EHD Group · 47GB restored to staging", time: "3m ago", code: "BKP-2847" },
-        { icon: "warn", type: "WAF blocked", target: "firstworldcommunities.com · SQL injection attempt", time: "8m ago", code: "WAF-0089" },
-        { icon: "ok", type: "SSL renewed", target: "canadiancompanion.ca · 90-day cycle", time: "18m ago", code: "SSL-4402" },
-        { icon: "info", type: "Uptime check", target: "thelibertyassembly.ca · 99.99% MTD", time: "24m ago", code: "UPT-3388" },
-        { icon: "ok", type: "DNS updated", target: "anohgas.com · MX record migrated", time: "38m ago", code: "DNS-0156" },
-        { icon: "ok", type: "Deployment complete", target: "RCCG Solid Rock · new blog theme", time: "52m ago", code: "DEP-0710" },
-        { icon: "warn", type: "CVE-2026-1442", target: "Investment One · patched pre-disclosure", time: "1h ago", code: "CVE-1442" },
+        {
+          icon: "ok",
+          type: "Patch deployed",
+          target: "CAPRO Global · WordPress core 6.7",
+          time: "just now",
+          code: "PCH-1194",
+        },
+        {
+          icon: "ok",
+          type: "Backup verified",
+          target: "EHD Group · 47GB restored to staging",
+          time: "3m ago",
+          code: "BKP-2847",
+        },
+        {
+          icon: "warn",
+          type: "WAF blocked",
+          target: "firstworldcommunities.com · SQL injection attempt",
+          time: "8m ago",
+          code: "WAF-0089",
+        },
+        {
+          icon: "ok",
+          type: "SSL renewed",
+          target: "canadiancompanion.ca · 90-day cycle",
+          time: "18m ago",
+          code: "SSL-4402",
+        },
+        {
+          icon: "info",
+          type: "Uptime check",
+          target: "thelibertyassembly.ca · 99.99% MTD",
+          time: "24m ago",
+          code: "UPT-3388",
+        },
+        {
+          icon: "ok",
+          type: "DNS updated",
+          target: "anohgas.com · MX record migrated",
+          time: "38m ago",
+          code: "DNS-0156",
+        },
+        {
+          icon: "ok",
+          type: "Deployment complete",
+          target: "RCCG Solid Rock · new blog theme",
+          time: "52m ago",
+          code: "DEP-0710",
+        },
+        {
+          icon: "warn",
+          type: "CVE-2026-1442",
+          target: "Investment One · patched pre-disclosure",
+          time: "1h ago",
+          code: "CVE-1442",
+        },
       ],
     },
   },
@@ -55,13 +103,29 @@ export const digitalSystems: SolutionData = {
       {
         num: "Group 01",
         title: "Patching and Vulnerability",
-        blurb: "Keep the front door locked. Every day, not just when a scanner tells you.",
+        blurb:
+          "Keep the front door locked. Every day, not just when a scanner tells you.",
         items: [
-          { text: "Monthly security patching (OS, app, dependency layers)", tier: "Core" },
-          { text: "Weekly automated vulnerability scanning", tier: "All plans" },
-          { text: "Weekly patching with expedited release cycle", tier: "Advanced+" },
-          { text: "Daily vulnerability scanning with auto-remediation", tier: "Advanced+" },
-          { text: "Bi-annual vulnerability assessment and posture report", tier: "Elite+" },
+          {
+            text: "Monthly security patching (OS, app, dependency layers)",
+            tier: "Solo/Micro",
+          },
+          {
+            text: "Weekly automated vulnerability scanning",
+            tier: "All plans",
+          },
+          {
+            text: "Weekly patching with expedited release cycle",
+            tier: "Advanced+",
+          },
+          {
+            text: "Daily vulnerability scanning with auto-remediation",
+            tier: "Advanced+",
+          },
+          {
+            text: "Bi-annual vulnerability assessment and posture report",
+            tier: "Elite+",
+          },
         ],
       },
       {
@@ -69,7 +133,10 @@ export const digitalSystems: SolutionData = {
         title: "Backup and Continuity",
         blurb: "A backup is only real if it restores. We verify every one.",
         items: [
-          { text: "Daily encrypted off-site backup with integrity verification", tier: "All plans" },
+          {
+            text: "Daily encrypted off-site backup with integrity verification",
+            tier: "All plans",
+          },
           { text: "Automated backup restoration testing", tier: "Advanced+" },
           { text: "Bi-annual disaster recovery drills", tier: "Elite+" },
           { text: "Documented continuity playbook", tier: "Elite+" },
@@ -79,39 +146,72 @@ export const digitalSystems: SolutionData = {
       {
         num: "Group 03",
         title: "Uptime and Performance",
-        blurb: "We watch continuously so you don't hear about outages from your customers first.",
+        blurb:
+          "We watch continuously so you don't hear about outages from your customers first.",
         items: [
-          { text: "24/7 uptime and availability monitoring", tier: "All plans" },
-          { text: "SSL/TLS certificate management and renewal", tier: "All plans" },
+          {
+            text: "24/7 uptime and availability monitoring",
+            tier: "All plans",
+          },
+          {
+            text: "SSL/TLS certificate management and renewal",
+            tier: "All plans",
+          },
           { text: "DNS health monitoring", tier: "All plans" },
-          { text: "CDN configuration and performance optimisation", tier: "Advanced+" },
-          { text: "Proactive performance monitoring and optimisation", tier: "Advanced+" },
-          { text: "Load balancing and auto-scaling management", tier: "Elite+" },
+          {
+            text: "CDN configuration and performance optimisation",
+            tier: "Advanced+",
+          },
+          {
+            text: "Proactive performance monitoring and optimisation",
+            tier: "Advanced+",
+          },
+          {
+            text: "Load balancing and auto-scaling management",
+            tier: "Elite+",
+          },
         ],
       },
       {
         num: "Group 04",
         title: "Security Posture and Response",
-        blurb: "When someone tries to break in, we notice, respond, and document what happened.",
+        blurb:
+          "When someone tries to break in, we notice, respond, and document what happened.",
         items: [
-          { text: "Web Application Firewall (WAF) deployment", tier: "Advanced+" },
+          {
+            text: "Web Application Firewall (WAF) deployment",
+            tier: "Advanced+",
+          },
           { text: "Monthly database security log review", tier: "Advanced+" },
-          { text: "Advanced threat detection and incident response", tier: "Elite+" },
-          { text: "Infrastructure architecture review (quarterly)", tier: "Elite+" },
-          { text: "Custom compliance framework (NDPR, PCI-DSS, HIPAA)", tier: "Enterprise" },
-          { text: "Dedicated infrastructure engineering team", tier: "Enterprise" },
+          {
+            text: "Advanced threat detection and incident response",
+            tier: "Elite+",
+          },
+          {
+            text: "Infrastructure architecture review (quarterly)",
+            tier: "Elite+",
+          },
+          {
+            text: "Custom compliance framework (NDPR, PCI-DSS, HIPAA)",
+            tier: "Enterprise",
+          },
+          {
+            text: "Dedicated infrastructure engineering team",
+            tier: "Enterprise",
+          },
         ],
       },
       {
         num: "Group 05",
         title: "Deployment and Change Management",
-        blurb: "Change is where things break. Every deployment goes through review, staging, and rollback planning.",
+        blurb:
+          "Change is where things break. Every deployment goes through review, staging, and rollback planning.",
         fullWidth: true,
         items: [
-          { text: "1 managed content deployment/month", tier: "Core" },
+          { text: "1 managed content deployment/month", tier: "Solo/Micro" },
           { text: "3 managed content deployments/month", tier: "Advanced" },
           { text: "5 managed content deployments/month", tier: "Elite" },
-          { text: "8-hour incident response SLA", tier: "Core" },
+          { text: "8-hour incident response SLA", tier: "Solo/Micro" },
           { text: "4-hour critical incident response SLA", tier: "Advanced" },
           { text: "2-hour critical incident response SLA", tier: "Elite+" },
         ],
@@ -218,17 +318,30 @@ export const digitalSystems: SolutionData = {
         tag: "Advanced",
         title: "The e-commerce site that kept collapsing at peak sales.",
         rows: [
-          { label: "The problem", text: "Traffic spikes during promo weekends crashed the site. Losing an estimated ₦500k+ per hour of downtime. WAF absent. CDN misconfigured. Origin overloaded." },
-          { label: "What we did", text: "Advanced plan onboarding. WAF deployed, CDN caching rules corrected, database queries optimised, load balancing configured, performance headroom monitored." },
+          {
+            label: "The problem",
+            text: "Traffic spikes during promo weekends crashed the site. Losing an estimated ₦500k+ per hour of downtime. WAF absent. CDN misconfigured. Origin overloaded.",
+          },
+          {
+            label: "What we did",
+            text: "Advanced plan onboarding. WAF deployed, CDN caching rules corrected, database queries optimised, load balancing configured, performance headroom monitored.",
+          },
         ],
-        outcome: "▲ Zero downtime through Black Friday. Page load times cut 60%.",
+        outcome:
+          "▲ Zero downtime through Black Friday. Page load times cut 60%.",
       },
       {
         tag: "Elite",
         title: "The professional services firm hit by a ransomware attempt.",
         rows: [
-          { label: "The problem", text: "Attempt blocked at perimeter, but the incident exposed how weak backup and recovery had been. No verified restores. No DR playbook. Insurance premium reviewed." },
-          { label: "What we did", text: "Elite plan with verified backups, DR drills every six months, threat detection and response tuned, security posture report shared with the insurer." },
+          {
+            label: "The problem",
+            text: "Attempt blocked at perimeter, but the incident exposed how weak backup and recovery had been. No verified restores. No DR playbook. Insurance premium reviewed.",
+          },
+          {
+            label: "What we did",
+            text: "Elite plan with verified backups, DR drills every six months, threat detection and response tuned, security posture report shared with the insurer.",
+          },
         ],
         outcome: "▲ Full recovery tested. Insurance premium reduced 30%.",
       },
@@ -236,8 +349,14 @@ export const digitalSystems: SolutionData = {
         tag: "Enterprise",
         title: "The healthcare client under regulatory scrutiny.",
         rows: [
-          { label: "The problem", text: "Regulator requested documented security posture, incident response process, and DR evidence for annual review. Multi-site infrastructure. Sensitive data." },
-          { label: "What we did", text: "Enterprise with a custom compliance framework, dedicated engineering team, on-site deployment support, regulator-facing documentation pack." },
+          {
+            label: "The problem",
+            text: "Regulator requested documented security posture, incident response process, and DR evidence for annual review. Multi-site infrastructure. Sensitive data.",
+          },
+          {
+            label: "What we did",
+            text: "Enterprise with a custom compliance framework, dedicated engineering team, on-site deployment support, regulator-facing documentation pack.",
+          },
         ],
         outcome: "▲ Audit passed. Zero security incidents since onboarding.",
       },
@@ -275,16 +394,40 @@ export const digitalSystems: SolutionData = {
       {
         category: "Response and scope",
         rows: [
-          ["Incident response SLA", "8 hours", "4 hours (critical)", "2 hours (critical)", "Custom"],
+          [
+            "Incident response SLA",
+            "8 hours",
+            "4 hours (critical)",
+            "2 hours (critical)",
+            "Custom",
+          ],
           ["Managed content deployments / month", "1", "3", "5", "Unlimited"],
-          ["Infrastructure scope", "1 primary site", "Multi-app", "Complex infra", "Multi-site"],
+          [
+            "Infrastructure scope",
+            "1 primary site",
+            "Multi-app",
+            "Complex infra",
+            "Multi-site",
+          ],
         ],
       },
       {
         category: "Patching and vulnerability",
         rows: [
-          ["Security patching cadence", "Monthly", "Weekly (expedited)", "On-release critical", "Custom"],
-          ["Vulnerability scanning cadence", "Weekly", "Daily (auto-remediation)", "Daily + assessment", "Continuous"],
+          [
+            "Security patching cadence",
+            "Monthly",
+            "Weekly (expedited)",
+            "On-release critical",
+            "Custom",
+          ],
+          [
+            "Vulnerability scanning cadence",
+            "Weekly",
+            "Daily (auto-remediation)",
+            "Daily + assessment",
+            "Continuous",
+          ],
           ["Bi-annual vulnerability assessment", "—", "—", "✓", "✓"],
         ],
       },
@@ -335,15 +478,69 @@ export const digitalSystems: SolutionData = {
     h2: "Add-ons for Digital Systems.",
     body: "Attach these to any tier. Billed monthly, cancellable anytime.",
     items: [
-      { code: "S01 · Deployments", title: "Extra managed content deployment", blurb: "Beyond your plan's monthly deployment quota. Full staging, review, and rollback plan included.", price: "₦15,000 / deployment" },
-      { code: "S02 · Response", title: "After-hours priority response", blurb: "Weekend and 6pm to 8am response coverage. On-call engineer with 2-hour SLA on critical incidents.", price: "₦40,000 / month" },
-      { code: "S03 · Capacity", title: "Additional site or app", blurb: "Add another site or application to your plan's scope. Full monitoring, patching, and backup included.", price: "₦35,000 / site / mo" },
-      { code: "S04 · Assurance", title: "Ad-hoc DR drill", blurb: "Run a full disaster recovery drill outside your plan's included cadence. Documented outcome and improvements.", price: "₦85,000 / drill" },
-      { code: "S05 · Assurance", title: "Penetration test coordination", blurb: "We coordinate with a third-party pentester, review findings, and implement fixes. Full report delivered.", price: "From ₦180,000 / test" },
-      { code: "S06 · Response", title: "Incident response retainer", blurb: "Reserved engineer hours for critical response. Available on-demand, drawn from a monthly pool.", price: "₦95,000 / month" },
-      { code: "S07 · Compliance", title: "Quarterly compliance report", blurb: "Formal quarterly report for regulators or insurers. Aligned with NDPR, PCI-DSS, or ISO 27001 references.", price: "₦60,000 / quarter" },
-      { code: "S08 · Dedicated", title: "Named infrastructure engineer", blurb: "A senior infrastructure engineer assigned to your account with priority queue and monthly briefings.", price: "₦140,000 / month" },
-      { code: "S09 · Advisory", title: "Architecture review sprint", blurb: "One-off deep review of your current architecture. Written recommendations with sequenced improvements.", price: "From ₦220,000 / sprint" },
+      {
+        code: "S01 · Deployments",
+        title: "Extra managed content deployment",
+        blurb:
+          "Beyond your plan's monthly deployment quota. Full staging, review, and rollback plan included.",
+        price: "₦15,000 / deployment",
+      },
+      {
+        code: "S02 · Response",
+        title: "After-hours priority response",
+        blurb:
+          "Weekend and 6pm to 8am response coverage. On-call engineer with 2-hour SLA on critical incidents.",
+        price: "₦40,000 / month",
+      },
+      {
+        code: "S03 · Capacity",
+        title: "Additional site or app",
+        blurb:
+          "Add another site or application to your plan's scope. Full monitoring, patching, and backup included.",
+        price: "₦35,000 / site / mo",
+      },
+      {
+        code: "S04 · Assurance",
+        title: "Ad-hoc DR drill",
+        blurb:
+          "Run a full disaster recovery drill outside your plan's included cadence. Documented outcome and improvements.",
+        price: "₦85,000 / drill",
+      },
+      {
+        code: "S05 · Assurance",
+        title: "Penetration test coordination",
+        blurb:
+          "We coordinate with a third-party pentester, review findings, and implement fixes. Full report delivered.",
+        price: "From ₦180,000 / test",
+      },
+      {
+        code: "S06 · Response",
+        title: "Incident response retainer",
+        blurb:
+          "Reserved engineer hours for critical response. Available on-demand, drawn from a monthly pool.",
+        price: "₦95,000 / month",
+      },
+      {
+        code: "S07 · Compliance",
+        title: "Quarterly compliance report",
+        blurb:
+          "Formal quarterly report for regulators or insurers. Aligned with NDPR, PCI-DSS, or ISO 27001 references.",
+        price: "₦60,000 / quarter",
+      },
+      {
+        code: "S08 · Dedicated",
+        title: "Named infrastructure engineer",
+        blurb:
+          "A senior infrastructure engineer assigned to your account with priority queue and monthly briefings.",
+        price: "₦140,000 / month",
+      },
+      {
+        code: "S09 · Advisory",
+        title: "Architecture review sprint",
+        blurb:
+          "One-off deep review of your current architecture. Written recommendations with sequenced improvements.",
+        price: "From ₦220,000 / sprint",
+      },
     ],
   },
 
@@ -354,13 +551,34 @@ export const digitalSystems: SolutionData = {
       p: "If your question isn't here, ask on the free audit call. We answer straight, not in sales language.",
     },
     items: [
-      { q: "Do you manage the actual servers, or just monitor them?", a: "Both. We manage the OS layer, application runtime, dependencies, security patches, backups, monitoring, and change management. If you're on managed hosting like AWS, DigitalOcean, or shared cPanel we work within that environment. If you have dedicated servers or on-premise infrastructure, we manage those directly under root or admin access, governed by our documented change management process." },
-      { q: "We're on AWS, DigitalOcean, or Cloudflare already. Can you still help?", a: "Yes. That's the majority of our clients. We work inside your existing provider account as a delegated technical operator. You keep ownership. We handle the ongoing patching, monitoring, backups, WAF, CDN, and DR. Your cloud bill stays with your cloud vendor. Our fee covers the operational management on top." },
-      { q: "What counts as a \"managed content deployment\"?", a: "Any change we push to your production environment on your behalf: WordPress plugin updates, theme changes, new landing pages, custom code deployments, DB migrations. Each deployment includes staging test, rollback plan, and a change log entry. It doesn't include full-site rebuilds or new custom development, that's on-demand work." },
-      { q: "Can you take over from our existing hosting provider without downtime?", a: "Yes. Standard onboarding includes a 48-hour discovery, credential handover, and parallel monitoring window before we assume SLA. If you're also migrating hosting we handle DNS cutover with TTL prep and monitored propagation. Users typically don't notice the transition." },
-      { q: "What's your process when we get attacked?", a: "If an attack triggers our detection (Advanced plan and above), the on-call engineer contacts your point of contact within the SLA window, isolates affected systems, preserves logs for forensics, applies the emergency patches or WAF rules to close the vector, verifies backup integrity, and files a written incident report within 24 hours. Elite and Enterprise plans include full incident response runbooks and post-mortem sessions." },
-      { q: "Do you provide the cloud hosting or licensing, or do we buy it separately?", a: "You buy it separately, we manage it. Keeps ownership clean: your data lives in your accounts, your bills go to you, we bill you for the ongoing management. If you want us to procure and manage licensing on your behalf, we can quote that as an add-on." },
-      { q: "Can I cancel my plan anytime?", a: "Yes. Monthly billing, no long-term contract. If you want to leave, you get 30 days of transition support included and we hand over all documentation, credentials, and configuration for a clean handover." },
+      {
+        q: "Do you manage the actual servers, or just monitor them?",
+        a: "Both. We manage the OS layer, application runtime, dependencies, security patches, backups, monitoring, and change management. If you're on managed hosting like AWS, DigitalOcean, or shared cPanel we work within that environment. If you have dedicated servers or on-premise infrastructure, we manage those directly under root or admin access, governed by our documented change management process.",
+      },
+      {
+        q: "We're on AWS, DigitalOcean, or Cloudflare already. Can you still help?",
+        a: "Yes. That's the majority of our clients. We work inside your existing provider account as a delegated technical operator. You keep ownership. We handle the ongoing patching, monitoring, backups, WAF, CDN, and DR. Your cloud bill stays with your cloud vendor. Our fee covers the operational management on top.",
+      },
+      {
+        q: 'What counts as a "managed content deployment"?',
+        a: "Any change we push to your production environment on your behalf: WordPress plugin updates, theme changes, new landing pages, custom code deployments, DB migrations. Each deployment includes staging test, rollback plan, and a change log entry. It doesn't include full-site rebuilds or new custom development, that's on-demand work.",
+      },
+      {
+        q: "Can you take over from our existing hosting provider without downtime?",
+        a: "Yes. Standard onboarding includes a 48-hour discovery, credential handover, and parallel monitoring window before we assume SLA. If you're also migrating hosting we handle DNS cutover with TTL prep and monitored propagation. Users typically don't notice the transition.",
+      },
+      {
+        q: "What's your process when we get attacked?",
+        a: "If an attack triggers our detection (Advanced plan and above), the on-call engineer contacts your point of contact within the SLA window, isolates affected systems, preserves logs for forensics, applies the emergency patches or WAF rules to close the vector, verifies backup integrity, and files a written incident report within 24 hours. Elite and Enterprise plans include full incident response runbooks and post-mortem sessions.",
+      },
+      {
+        q: "Do you provide the cloud hosting or licensing, or do we buy it separately?",
+        a: "You buy it separately, we manage it. Keeps ownership clean: your data lives in your accounts, your bills go to you, we bill you for the ongoing management. If you want us to procure and manage licensing on your behalf, we can quote that as an add-on.",
+      },
+      {
+        q: "Can I cancel my plan anytime?",
+        a: "Yes. Monthly billing, no long-term contract. If you want to leave, you get 30 days of transition support included and we hand over all documentation, credentials, and configuration for a clean handover.",
+      },
     ],
   },
 
@@ -368,9 +586,30 @@ export const digitalSystems: SolutionData = {
     eyebrow: "Complete the picture",
     h2: "Digital Systems is one layer. Here's the other three.",
     cards: [
-      { num: "Track 01 · Infrastructure", title: "Business IT Management", blurb: "Managed M365, Google Workspace, Zoho. User lifecycle, email security, helpdesk, licence optimisation.", priceLabel: "From ₦75,000/mo", href: "/solutions/business-it" },
-      { num: "Track 03 · Intelligence", title: "Data and Analytics", blurb: "Managed Power BI dashboards, monthly intelligence briefs, forecasting, cohort analysis.", priceLabel: "From ₦90,000/mo", href: "/solutions/data-analytics" },
-      { num: "Track 04 · Intelligence", title: "AI Operations and Automations", blurb: "Production AI deployments: chatbots, CRM intelligence, workflow automation, under SLA.", priceLabel: "From ₦65,000/mo", href: "/solutions/ai-operations" },
+      {
+        num: "Track 01 · Infrastructure",
+        title: "Business IT Management",
+        blurb:
+          "Managed M365, Google Workspace, Zoho. User lifecycle, email security, helpdesk, licence optimisation.",
+        priceLabel: "From ₦75,000/mo",
+        href: "/solutions/business-it",
+      },
+      {
+        num: "Track 03 · Intelligence",
+        title: "Data and Analytics",
+        blurb:
+          "Managed Power BI dashboards, monthly intelligence briefs, forecasting, cohort analysis.",
+        priceLabel: "From ₦90,000/mo",
+        href: "/solutions/data-analytics",
+      },
+      {
+        num: "Track 04 · Intelligence",
+        title: "AI Operations and Automations",
+        blurb:
+          "Production AI deployments: chatbots, CRM intelligence, workflow automation, under SLA.",
+        priceLabel: "From ₦65,000/mo",
+        href: "/solutions/ai-operations",
+      },
     ],
   },
 

@@ -1110,3 +1110,104 @@
   display: block;
   margin-bottom: 20px;
 }
+
+/* ── Billing cycle tabs + cycle-aware price lines ────────────────────────────
+   Added with the in-page checkout. The tabs sit between the pricing section
+   header and the grid; `.tier-billed` replaces `.tier-setup` on non-monthly
+   cycles, so the two share the same vertical rhythm (11px mono, 24px bottom). */
+
+.staxis-marketing .solution-page .cycle-tabs {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0 auto 40px;
+  padding: 4px;
+  border: 1px solid var(--line-dark);
+  border-radius: 999px;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.staxis-marketing .solution-page .cycle-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  padding: 9px 18px;
+  border-radius: 999px;
+  font-family: var(--f-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-mute-dark);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.staxis-marketing .solution-page .cycle-tab:hover {
+  color: var(--ink);
+}
+.staxis-marketing .solution-page .cycle-tab.active {
+  background: var(--ink);
+  color: var(--bone);
+}
+
+.staxis-marketing .solution-page .cycle-badge {
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--signal);
+  color: #fff;
+}
+.staxis-marketing .solution-page .cycle-tab.active .cycle-badge {
+  background: var(--bone);
+  color: var(--ink);
+}
+
+.staxis-marketing .solution-page .tier-billed {
+  font-family: var(--f-mono);
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--text-mute-dark);
+  margin-bottom: 24px;
+}
+.staxis-marketing .solution-page .tier-billed s {
+  opacity: 0.55;
+}
+.staxis-marketing .solution-page .tier-billed b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.staxis-marketing .solution-page .tier-save {
+  display: block;
+  color: var(--signal);
+  margin-top: 2px;
+}
+.staxis-marketing .solution-page .tier.featured .tier-billed {
+  color: var(--text-mute);
+}
+.staxis-marketing .solution-page .tier.featured .tier-billed b {
+  color: var(--bone);
+}
+.staxis-marketing .solution-page .tier.featured .tier-save {
+  color: #ff8a92;
+}
+
+@media (max-width: 560px) {
+  .staxis-marketing .solution-page .cycle-tabs {
+    width: 100%;
+    justify-content: stretch;
+  }
+  .staxis-marketing .solution-page .cycle-tab {
+    flex: 1;
+    justify-content: center;
+    padding: 9px 8px;
+    gap: 4px;
+  }
+  .staxis-marketing .solution-page .cycle-badge {
+    display: none;
+  }
+}

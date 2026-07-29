@@ -1,76 +1,40 @@
 "use client";
 
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { IconEye, IconEyeClosed } from "@tabler/icons-react";
-import { Turnstile, type TurnstileInstance } from "@marsidev/react-turnstile";
-import { toast } from "sonner";
+import { Turnstile } from "@marsidev/react-turnstile";
 import Link from "next/link";
-import { LoginSchema, LoginSchemaType } from "@/lib/zodSchema";
-import { useAuth } from "@/store/useAuth";
-import { postData } from "@/lib/api";
 import { env } from "@/lib/env";
+import { useLoginForm } from "@/hooks/use-auth-forms";
 
 /**
- * Login form — STAXIS-styled fields wrapping the EXACT existing auth logic
+ * Login form — STAXIS-styled fields over the shared `useLoginForm` flow
  * (react-hook-form + zod, Cloudflare Turnstile, POST /auth/login, setUser, and
- * the same role/onboarding routing as the original LoginForm). Presentation
- * only was rebuilt; the flow is unchanged.
+ * the same role/onboarding routing as the original LoginForm).
+ *
+ * This skin depends on the `.form-*` classes in `app/(auth)/auth.css`, so it
+ * only renders correctly inside `.staxis-auth`. The checkout modal uses
+ * `CheckoutLoginForm` instead — same hook, shadcn primitives.
  */
-export function StaxisLoginForm() {
-  const router = useRouter();
-  const { setUser } = useAuth();
-  const [pending, startTransition] = useTransition();
-  const turnstileRef = useRef<TurnstileInstance>(null);
-  const [turnstileToken, setTurnstileToken] = useState("");
+export function StaxisLoginForm({
+  onSuccess,
+}: {
+  /** See `useLoginForm` — skips the role-based redirect. */
+  onSuccess?: (user: any) => void;
+} = {}) {
   const [showPw, setShowPw] = useState(false);
-
   const {
-    register,
-    handleSubmit,
-    formState: { errors },
-  } = useForm<LoginSchemaType>({
-    resolver: zodResolver(LoginSchema),
-    defaultValues: { email: "", password: "" },
-  });
-
-  const onSubmit = (values: LoginSchemaType) => {
-    if (!turnstileToken) {
-      toast.error("Please wait for the security check to complete.");
-      return;
-    }
-    startTransition(async () => {
-      try {
-        const data = await postData<{ user: any }>("/auth/login", {
-          ...values,
-          turnstileToken,
-        });
-        setUser(data.user);
-        toast.success(`Welcome back, ${data.user?.firstName}!`);
-        if (
-          data.user?.role !== "ADMIN" &&
-          data.user?.onboardingCompleted === false
-        ) {
-          router.push("/onboarding");
-        } else {
-          router.push(
-            data.user?.role === "ADMIN" ? "/a/dashboard" : "/dashboard",
-          );
-        }
-      } catch (err: any) {
-        const message =
-          err?.response?.data?.message ?? "Login failed. Please try again.";
-        toast.error(Array.isArray(message) ? message[0] : message);
-        turnstileRef.current?.reset();
-        setTurnstileToken("");
-      }
-    });
-  };
+    form: {
+      register,
+      formState: { errors },
+    },
+    submit,
+    pending,
+    turnstile,
+  } = useLoginForm({ onSuccess });
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} noValidate>
+    <form onSubmit={submit} noValidate>
       <div className="form-group">
         <label className="form-label" htmlFor="email">
           Email address <span className="req">*</span>
@@ -126,10 +90,10 @@ export function StaxisLoginForm() {
 
       <div className="turnstile-slot">
         <Turnstile
-          ref={turnstileRef}
+          ref={turnstile.ref}
           siteKey={env.NEXT_PUBLIC_TURNSTILE_SITE_KEY}
-          onSuccess={setTurnstileToken}
-          onExpire={() => setTurnstileToken("")}
+          onSuccess={turnstile.onVerify}
+          onExpire={turnstile.onExpire}
           options={{ theme: "auto" }}
         />
       </div>
@@ -137,7 +101,7 @@ export function StaxisLoginForm() {
       <button
         type="submit"
         className="submit-btn"
-        disabled={pending || !turnstileToken}
+        disabled={pending || turnstile.isPending}
       >
         {pending ? "Signing in…" : "Sign in →"}
       </button>

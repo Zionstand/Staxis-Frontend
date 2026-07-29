@@ -1,3 +1,11 @@
+// EDITORIAL COPY + FALLBACK.
+// The plan tiers, prices, per-plan feature lists, the comparison table, the
+// hero subtitle/price pills, and the related-track cards are OVERWRITTEN at
+// request time by the live plan catalogue (Track / Plan / TrackFeature) via
+// getSolutionData() in lib/solution-api.ts — edit those at /a/plans, not here.
+// Everything else on this page (headline, live-ops panel, use cases, client
+// story, add-ons, FAQ, CTA) has no database representation and IS edited here.
+// The whole file renders as-is only when the backend is unreachable.
 import type { SolutionData } from "../types";
 
 export const dataAnalytics: SolutionData = {

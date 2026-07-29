@@ -13,28 +13,11 @@ import { useAuth } from "@/store/useAuth";
 import type { User } from "@/store/useAuth";
 import { usePaystackPayment } from "react-paystack";
 import { env } from "@/lib/env";
-
-const BILLING_OPTIONS: {
-  value: BillingCycle;
-  label: string;
-  badge?: string;
-}[] = [
-  { value: "monthly", label: "Monthly" },
-  { value: "quarterly", label: "Quarterly", badge: "5% off" },
-  { value: "annually", label: "Annually", badge: "10% off" },
-];
-
-const BILLING_MULTIPLIERS: Record<BillingCycle, number> = {
-  monthly: 1,
-  quarterly: 3,
-  annually: 12,
-};
-
-const BILLING_DISCOUNTS: Record<BillingCycle, number> = {
-  monthly: 0,
-  quarterly: 0.05,
-  annually: 0.1,
-};
+import {
+  BILLING_OPTIONS,
+  BILLING_MULTIPLIERS,
+  BILLING_DISCOUNTS,
+} from "@/lib/billing-cycle";
 
 const generateRef = () =>
   `REF_${Date.now()}_${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
@@ -313,7 +296,9 @@ export const PlanForm = ({
         const data = await api.patch("/onboarding/complete");
         if (data.data?.user) setUser(data.data.user as User);
       }
-      toast.success("Setup complete! You can subscribe to a plan anytime from your dashboard.");
+      toast.success(
+        "Setup complete! You can subscribe to a plan anytime from your dashboard.",
+      );
       onFinish();
     } catch (error: any) {
       toast.error(error?.response?.data?.message || "Failed to complete setup");
@@ -548,11 +533,15 @@ export const PlanForm = ({
         <div className="ob-actions-end">
           <button
             type="button"
-            className="btn btn-ember"
+            className="btn btn-ember hidden"
             disabled={selectedPlanIds.length === 0 || pending}
             onClick={handleStartTrial}
           >
-            {pending ? <Loader text="Starting..." /> : "Start 30-Day Free Trial"}
+            {pending ? (
+              <Loader text="Starting..." />
+            ) : (
+              "Start 30-Day Free Trial"
+            )}
           </button>
           <button
             type="button"

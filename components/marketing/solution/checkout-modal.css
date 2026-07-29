@@ -1,0 +1,644 @@
+/* =========================================================
+   STAXIS — solution-page checkout modal.
+
+   Scoped under `.staxis-marketing` like whatsapp-modal.css: rendered inline
+   rather than portaled, so the design tokens defined on that ancestor still
+   cascade. Do not portal this to <body> without moving the tokens with it.
+
+   IMPORTANT — why every control is styled from scratch here:
+   marketing.css is deliberately unlayered, and unlayered CSS beats Tailwind's
+   layered utilities regardless of specificity. Its reset
+   (`.staxis-marketing * { margin:0; padding:0 }` plus
+   `.staxis-marketing button { border:none; background:none }`) therefore strips
+   shadcn's `px-3 py-1 border rounded-md` right off any primitive rendered in
+   here. The shadcn `Input`/`Label` in CheckoutAuthForm.tsx carry the semantics
+   and a11y wiring; their *appearance* comes from the `.ck-*` rules below. If you
+   swap in another primitive, expect to give it a `.ck-` class too.
+   ========================================================= */
+
+.staxis-marketing .ck-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 210;
+  background: rgba(10, 10, 15, 0.62);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 20px;
+  animation: ck-fade 0.18s ease-out;
+}
+
+.staxis-marketing .ck-modal {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 452px;
+  max-height: min(88vh, 780px);
+  background: var(--bone);
+  color: var(--ink);
+  border-radius: var(--r-lg);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.6) inset,
+    0 32px 80px -12px rgba(10, 10, 15, 0.45);
+  animation: ck-rise 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+  outline: none;
+}
+
+@keyframes ck-fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes ck-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.985);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .staxis-marketing .ck-overlay,
+  .staxis-marketing .ck-modal {
+    animation: none;
+  }
+}
+
+/* ── Header ───────────────────────────────────────────── */
+
+.staxis-marketing .ck-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-shrink: 0;
+  padding: 22px 22px 16px;
+  border-bottom: 1px solid var(--line-dark);
+}
+.staxis-marketing .ck-eyebrow {
+  display: block;
+  font-family: var(--f-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--signal);
+  margin-bottom: 7px;
+}
+.staxis-marketing .ck-head h3 {
+  font-family: var(--f-display);
+  font-weight: 500;
+  font-size: 25px;
+  line-height: 1.12;
+  letter-spacing: -0.015em;
+}
+
+.staxis-marketing .ck-close {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin: -4px -4px 0 0;
+  border-radius: 999px;
+  color: var(--ink);
+  opacity: 0.5;
+  transition:
+    opacity 0.15s,
+    background 0.15s;
+}
+.staxis-marketing .ck-close:hover {
+  opacity: 1;
+  background: rgba(10, 10, 15, 0.06);
+}
+.staxis-marketing .ck-close:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 2px;
+  opacity: 1;
+}
+
+/* ── Scroll body ──────────────────────────────────────── */
+
+.staxis-marketing .ck-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 20px 22px 22px;
+  scrollbar-width: thin;
+}
+
+/* ── Price recap (rides above the pre-payment states) ─── */
+
+.staxis-marketing .ck-recap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding: 13px 15px;
+  margin-bottom: 18px;
+  border: 1px solid var(--line-dark);
+  border-radius: var(--r-md);
+  background: rgba(10, 10, 15, 0.025);
+}
+.staxis-marketing .ck-recap-main {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.staxis-marketing .ck-recap-k {
+  font-family: var(--f-mono);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-mute-dark);
+}
+.staxis-marketing .ck-recap-v {
+  font-size: 21px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+.staxis-marketing .ck-recap-v small {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-mute-dark);
+}
+.staxis-marketing .ck-recap-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-mute-dark);
+}
+.staxis-marketing .ck-chip {
+  font-family: var(--f-mono);
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line-dark);
+  color: var(--ink);
+}
+.staxis-marketing .ck-chip--save {
+  border-color: transparent;
+  background: var(--signal);
+  color: var(--bone);
+}
+
+/* ── Sign in / Create account tabs ────────────────────── */
+
+.staxis-marketing .ck-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(10, 10, 15, 0.06);
+  margin-bottom: 14px;
+}
+.staxis-marketing .ck-tab {
+  padding: 9px 12px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-mute-dark);
+  transition:
+    background 0.16s,
+    color 0.16s,
+    box-shadow 0.16s;
+}
+.staxis-marketing .ck-tab:hover:not(.is-active) {
+  color: var(--ink);
+}
+.staxis-marketing .ck-tab.is-active {
+  background: var(--bone);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(10, 10, 15, 0.14);
+}
+.staxis-marketing .ck-tab:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 1px;
+}
+
+.staxis-marketing .ck-panel {
+  margin-top: 4px;
+}
+
+/* ── Form controls ────────────────────────────────────── */
+
+.staxis-marketing .ck-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.staxis-marketing .ck-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.staxis-marketing .ck-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.staxis-marketing .ck-label {
+  display: block;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--ink);
+}
+.staxis-marketing .ck-label-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.staxis-marketing .ck-link {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--signal);
+}
+.staxis-marketing .ck-link:hover {
+  text-decoration: underline;
+}
+
+.staxis-marketing .ck-input {
+  display: block;
+  width: 100%;
+  height: auto;
+  padding: 11px 13px;
+  border: 1px solid rgba(10, 10, 15, 0.18);
+  border-radius: var(--r-sm);
+  background: #fff;
+  font-family: var(--f-body);
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--ink);
+  box-shadow: none;
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+.staxis-marketing .ck-input::placeholder {
+  color: rgba(10, 10, 15, 0.38);
+}
+.staxis-marketing .ck-input:hover:not(:focus) {
+  border-color: rgba(10, 10, 15, 0.3);
+}
+.staxis-marketing .ck-input:focus,
+.staxis-marketing .ck-input:focus-visible {
+  outline: none;
+  border-color: var(--signal);
+  box-shadow: 0 0 0 3px var(--signal-glow);
+}
+.staxis-marketing .ck-input[aria-invalid="true"] {
+  border-color: var(--signal);
+  background: #fffafa;
+}
+.staxis-marketing .ck-input:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+/* Room for the eye toggle. */
+.staxis-marketing .ck-input--pw {
+  padding-right: 42px;
+}
+
+.staxis-marketing .ck-input-wrap {
+  position: relative;
+}
+.staxis-marketing .ck-eye {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--r-sm);
+  color: rgba(10, 10, 15, 0.45);
+  transition:
+    color 0.15s,
+    background 0.15s;
+}
+.staxis-marketing .ck-eye:hover {
+  color: var(--ink);
+  background: rgba(10, 10, 15, 0.05);
+}
+
+.staxis-marketing .ck-err {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--signal);
+}
+.staxis-marketing .ck-hint {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--text-mute-dark);
+}
+.staxis-marketing .ck-hint--warn {
+  color: #9a6b00;
+}
+.staxis-marketing .ck-hint--center {
+  text-align: center;
+  margin-top: -4px;
+}
+
+/* Password strength */
+.staxis-marketing .ck-pw {
+  margin-top: 3px;
+}
+.staxis-marketing .ck-pw-bar {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--ash);
+  overflow: hidden;
+}
+.staxis-marketing .ck-pw-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--signal);
+  transition:
+    width 0.25s ease,
+    background 0.25s ease;
+}
+.staxis-marketing .ck-pw-bar[data-score="4"] span,
+.staxis-marketing .ck-pw-bar[data-score="5"] span {
+  background: #1f7a4a;
+}
+.staxis-marketing .ck-pw-bar[data-score="3"] span {
+  background: #c08a1e;
+}
+.staxis-marketing .ck-pw-label {
+  font-size: 11.5px;
+  font-weight: 500;
+  margin-top: 7px;
+}
+.staxis-marketing .ck-pw-reqs {
+  list-style: none;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px 12px;
+  margin-top: 6px;
+}
+.staxis-marketing .ck-pw-reqs li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  line-height: 1.35;
+  color: var(--text-mute-dark);
+}
+.staxis-marketing .ck-pw-reqs li.met {
+  color: #1f7a4a;
+}
+.staxis-marketing .ck-pw-reqs svg {
+  flex-shrink: 0;
+}
+
+/* Terms checkbox */
+.staxis-marketing .ck-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-mute-dark);
+  cursor: pointer;
+}
+.staxis-marketing .ck-check input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  flex-shrink: 0;
+  accent-color: var(--signal);
+  cursor: pointer;
+}
+.staxis-marketing .ck-check a {
+  color: var(--signal);
+  font-weight: 500;
+}
+.staxis-marketing .ck-check a:hover {
+  text-decoration: underline;
+}
+
+.staxis-marketing .ck-turnstile {
+  min-height: 65px;
+  margin-top: 2px;
+}
+
+/* ── Primary action ───────────────────────────────────── */
+
+.staxis-marketing .ck-submit {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 14px 22px;
+  margin-top: 4px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: center;
+  background: var(--signal);
+  color: var(--bone);
+  box-shadow: 0 4px 20px var(--signal-glow);
+  transition:
+    background 0.18s,
+    transform 0.18s,
+    opacity 0.18s;
+}
+.staxis-marketing .ck-submit:hover:not(:disabled) {
+  background: var(--signal-2);
+  transform: translateY(-1px);
+}
+.staxis-marketing .ck-submit:active:not(:disabled) {
+  transform: translateY(0);
+}
+.staxis-marketing .ck-submit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+.staxis-marketing .ck-submit:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+.staxis-marketing .ck-submit--link {
+  text-decoration: none;
+}
+
+/* ── Summary rows (final, payable state) ──────────────── */
+
+.staxis-marketing .ck-summary {
+  border-top: 1px solid var(--line-dark);
+  margin-bottom: 18px;
+}
+.staxis-marketing .ck-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line-dark);
+  font-size: 14px;
+}
+.staxis-marketing .ck-k {
+  color: var(--text-mute-dark);
+}
+.staxis-marketing .ck-v {
+  text-align: right;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.staxis-marketing .ck-v small {
+  display: block;
+  font-weight: 400;
+  font-size: 11px;
+  opacity: 0.6;
+  margin-top: 2px;
+}
+.staxis-marketing .ck-cap {
+  text-transform: capitalize;
+}
+.staxis-marketing .ck-save .ck-k,
+.staxis-marketing .ck-save .ck-v {
+  color: var(--signal);
+}
+.staxis-marketing .ck-upgrade .ck-v {
+  opacity: 0.75;
+  text-decoration: line-through;
+}
+.staxis-marketing .ck-upgrade .ck-v small {
+  text-decoration: none;
+  opacity: 0.6;
+}
+.staxis-marketing .ck-total {
+  border-bottom: none;
+  padding-top: 15px;
+  font-size: 15px;
+}
+.staxis-marketing .ck-total .ck-k {
+  color: var(--ink);
+  font-weight: 600;
+}
+.staxis-marketing .ck-total .ck-v {
+  font-size: 26px;
+  font-weight: 700;
+}
+.staxis-marketing .ck-total .ck-v small {
+  display: inline;
+  font-size: 13px;
+  font-weight: 400;
+  opacity: 0.6;
+  margin-left: 2px;
+}
+
+/* ── Copy blocks + loading ────────────────────────────── */
+
+.staxis-marketing .ck-lead {
+  font-size: 15px;
+  line-height: 1.5;
+  margin-bottom: 8px;
+}
+.staxis-marketing .ck-note {
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-mute-dark);
+  margin-bottom: 16px;
+}
+.staxis-marketing .ck-note--tight {
+  margin-bottom: 14px;
+}
+.staxis-marketing .ck-adds {
+  margin-top: -6px;
+}
+.staxis-marketing .ck-fine {
+  margin-top: 12px;
+  font-size: 11px;
+  text-align: center;
+  color: var(--text-mute-dark);
+}
+.staxis-marketing .ck-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 40px 0;
+  color: var(--text-mute-dark);
+  font-size: 14px;
+}
+.staxis-marketing .ck-spinner {
+  width: 15px;
+  height: 15px;
+  border-radius: 999px;
+  border: 2px solid rgba(10, 10, 15, 0.15);
+  border-top-color: var(--signal);
+  animation: ck-spin 0.7s linear infinite;
+}
+@keyframes ck-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .staxis-marketing .ck-spinner {
+    animation-duration: 2s;
+  }
+}
+
+/* ── Small screens: bottom sheet ──────────────────────── */
+
+@media (max-width: 560px) {
+  .staxis-marketing .ck-overlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .staxis-marketing .ck-modal {
+    max-width: none;
+    max-height: 94vh;
+    border-radius: var(--r-lg) var(--r-lg) 0 0;
+    animation: ck-sheet 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  @keyframes ck-sheet {
+    from {
+      transform: translateY(24px);
+    }
+  }
+  .staxis-marketing .ck-head {
+    padding: 18px 18px 14px;
+  }
+  .staxis-marketing .ck-head h3 {
+    font-size: 22px;
+  }
+  .staxis-marketing .ck-body {
+    padding: 18px 18px calc(18px + env(safe-area-inset-bottom));
+  }
+  .staxis-marketing .ck-grid-2 {
+    grid-template-columns: 1fr;
+  }
+  .staxis-marketing .ck-pw-reqs {
+    grid-template-columns: 1fr;
+  }
+  .staxis-marketing .ck-total .ck-v {
+    font-size: 23px;
+  }
+  /* iOS zooms any field under 16px on focus. */
+  .staxis-marketing .ck-input {
+    font-size: 16px;
+  }
+}

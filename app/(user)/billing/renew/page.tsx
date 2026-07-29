@@ -9,10 +9,17 @@ import { useAuth } from "@/store/useAuth";
 import { usePaystackPayment } from "react-paystack";
 import { env } from "@/lib/env";
 import { Loader } from "@/components/Loader";
+import {
+  BILLING_OPTIONS,
+  BILLING_MULTIPLIERS,
+  BILLING_DISCOUNTS,
+  PER_LABEL,
+  naira,
+  type BillingCycle,
+} from "@/lib/billing-cycle";
 import "./renew.css";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
-type BillingCycle = "monthly" | "quarterly" | "annually";
 
 interface ApiPlan {
   id: string;
@@ -36,19 +43,10 @@ interface ApiTrack {
 }
 
 // ── Constants ─────────────────────────────────────────────────────────────────
-const BILLING_OPTIONS: { value: BillingCycle; label: string; badge?: string }[] = [
-  { value: "monthly", label: "Monthly" },
-  { value: "quarterly", label: "Quarterly", badge: "5% off" },
-  { value: "annually", label: "Annually", badge: "10% off" },
-];
-const BILLING_MULTIPLIERS: Record<BillingCycle, number> = { monthly: 1, quarterly: 3, annually: 12 };
-const BILLING_DISCOUNTS: Record<BillingCycle, number> = { monthly: 0, quarterly: 0.05, annually: 0.1 };
-const PER_LABEL: Record<BillingCycle, string> = { monthly: "mo", quarterly: "qtr", annually: "yr" };
 
 const generateRef = () =>
   `REF_${Date.now()}_${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
 const CUSTOM_EMAIL = "staxis@zionstand.com";
-const naira = (n: number) => `₦${n.toLocaleString()}`;
 
 // ── Page ─────────────────────────────────────────────────────────────────────
 export default function RenewPage() {

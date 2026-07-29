@@ -7,6 +7,22 @@ import { MiniPanel } from "./MiniPanel";
 import { SolutionFaq } from "./SolutionFaq";
 import type { SolutionData } from "./types";
 import { WhatsAppChatModal, type ChatContext } from "./WhatsAppChatModal";
+import dynamic from "next/dynamic";
+import type { CheckoutSelection } from "./CheckoutModal";
+import {
+  BILLING_OPTIONS,
+  computePeriodAmount,
+  naira,
+  type BillingCycle,
+} from "@/lib/billing-cycle";
+
+// react-paystack reads `window` at module scope, which crashes the static
+// prerender of these pages. Loading the modal client-side only keeps it out of
+// the server bundle entirely; it is never needed before a click anyway.
+const CheckoutModal = dynamic(
+  () => import("./CheckoutModal").then((m) => m.CheckoutModal),
+  { ssr: false },
+);
 
 // Renders a full solution page from data. Wrapped in `.solution-page` so the
 // scoped solution.css applies (and can't touch the landing page). Nav/Footer/
@@ -22,10 +38,27 @@ export function SolutionPage({
 }) {
   const [chatOpen, setChatOpen] = useState(false);
   const [chatContext, setChatContext] = useState<ChatContext | null>(null);
+  const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [checkoutSelection, setCheckoutSelection] =
+    useState<CheckoutSelection | null>(null);
 
   const openChat = (planName: string) => {
     setChatContext({ planName, trackName: data.breadcrumb, isBundle: false });
     setChatOpen(true);
+  };
+
+  const openCheckout = (tier: SolutionData["pricing"]["tiers"][number]) => {
+    if (!tier.planId) return;
+    setCheckoutSelection({
+      planId: tier.planId,
+      trackId: tier.trackId ?? "",
+      planName: tier.title,
+      trackTitle: data.breadcrumb,
+      monthlyPrice: tier.priceValue ?? 0,
+      isCustom: tier.isCustom ?? false,
+    });
+    setCheckoutOpen(true);
   };
 
   return (
@@ -136,47 +169,109 @@ export function SolutionPage({
             </h2>
             <p className="body-lg">{data.pricing.body}</p>
           </div>
-          <div className="pricing-grid">
-            {data.pricing.tiers.map((t) => (
-              <div
-                className={`tier${t.featured ? " featured" : ""}`}
-                key={t.name}
-              >
-                {t.badge && <div className="tier-badge">{t.badge}</div>}
-                <div className="tier-name">{t.name}</div>
-                <h3>{t.title}</h3>
-                <p className="who">{t.who}</p>
-                <div
-                  className="tier-price"
-                  style={t.priceSmall ? { fontSize: "26px" } : undefined}
+
+          {/* Billing cycle selector. Only rendered for catalogue-backed pricing —
+              the fallback constants carry no numeric price to recalculate. */}
+          {data.pricing.tiers.some((t) => t.priceValue !== undefined) && (
+            <div
+              className="cycle-tabs"
+              role="tablist"
+              aria-label="Billing cycle"
+            >
+              {BILLING_OPTIONS.map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={billingCycle === opt.value}
+                  className={`cycle-tab${billingCycle === opt.value ? " active" : ""}`}
+                  onClick={() => setBillingCycle(opt.value)}
                 >
-                  {t.price}
-                  {t.per && <span className="per">{t.per}</span>}
-                </div>
-                <div className="tier-setup">{t.setup}</div>
-                <ul className="tier-list">
-                  {t.items.map((li) => (
-                    <li key={li}>{li}</li>
-                  ))}
-                </ul>
-                <div className="tier-cta">
-                  <Link
-                    href="/auth?view=register"
-                    className="btn btn-primary"
-                    prefetch={false}
+                  {opt.label}
+                  {opt.badge && (
+                    <span className="cycle-badge">{opt.badge}</span>
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
+
+          <div className="pricing-grid">
+            {data.pricing.tiers.map((t) => {
+              // Priced tiers recalculate per cycle; custom tiers keep their
+              // "Custom pricing" string, since there is nothing to multiply.
+              const priced = t.priceValue !== undefined && !t.isCustom;
+              const cyc = priced
+                ? computePeriodAmount(t.priceValue!, billingCycle)
+                : null;
+
+              return (
+                <div
+                  className={`tier${t.featured ? " featured" : ""}`}
+                  key={t.name}
+                >
+                  {t.badge && <div className="tier-badge">{t.badge}</div>}
+                  <div className="tier-name">{t.name}</div>
+                  <h3>{t.title}</h3>
+                  <p className="who">{t.who}</p>
+                  <div
+                    className="tier-price"
+                    style={t.priceSmall ? { fontSize: "26px" } : undefined}
                   >
-                    {t.ctaPrimary}
-                  </Link>
-                  <button
-                    type="button"
-                    className={`btn btn-ghost${t.featured ? " on-dark" : ""}`}
-                    onClick={() => openChat(t.title)}
-                  >
-                    Chat with us first
-                  </button>
+                    {cyc ? naira(cyc.monthlyEquivalent) : t.price}
+                    {(cyc || t.per) && (
+                      <span className="per">{cyc ? "/month" : t.per}</span>
+                    )}
+                  </div>
+                  {cyc && billingCycle !== "monthly" ? (
+                    <div className="tier-billed">
+                      <s>{naira(cyc.periodSubtotal)}</s>{" "}
+                      <b>{naira(cyc.finalAmount)}</b> billed {billingCycle}
+                      <span className="tier-save">
+                        save {naira(cyc.discountAmount)}
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="tier-setup">{t.setup}</div>
+                  )}
+                  <ul className="tier-list">
+                    {t.items.map((li) => (
+                      <li key={li}>{li}</li>
+                    ))}
+                  </ul>
+                  <div className="tier-cta">
+                    {t.planId ? (
+                      // Catalogue-backed: check out in place. Auth, company setup,
+                      // and payment are all handled inside the modal.
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        onClick={() => openCheckout(t)}
+                      >
+                        {t.ctaPrimary}
+                      </button>
+                    ) : (
+                      // Fallback copy with no plan row behind it — nothing to
+                      // charge, so send them to registration as before.
+                      <Link
+                        href="/auth?view=register"
+                        className="btn btn-primary"
+                        prefetch={false}
+                      >
+                        {t.ctaPrimary}
+                      </Link>
+                    )}
+                    <button
+                      type="button"
+                      className={`btn btn-ghost${t.featured ? " on-dark" : ""}`}
+                      onClick={() => openChat(t.title)}
+                    >
+                      Chat with us first
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>
@@ -250,10 +345,18 @@ export function SolutionPage({
               </div>
             </div>
             <div className="story-actions">
-              <Link href="/case-studies" className="btn btn-primary" prefetch={false}>
+              <Link
+                href="/case-studies"
+                className="btn btn-primary"
+                prefetch={false}
+              >
                 Read the full story
               </Link>
-              <Link href="/case-studies" className="btn btn-ghost" prefetch={false}>
+              <Link
+                href="/case-studies"
+                className="btn btn-ghost"
+                prefetch={false}
+              >
                 More case studies
               </Link>
             </div>
@@ -375,7 +478,12 @@ export function SolutionPage({
           </div>
           <div className="related-grid">
             {data.related.cards.map((c) => (
-              <Link href={c.href} className="related-card" key={c.href} prefetch={false}>
+              <Link
+                href={c.href}
+                className="related-card"
+                key={c.href}
+                prefetch={false}
+              >
                 <div className="related-num">{c.num}</div>
                 <h4>{c.title}</h4>
                 <p>{c.blurb}</p>
@@ -410,6 +518,13 @@ export function SolutionPage({
         open={chatOpen}
         onClose={() => setChatOpen(false)}
         context={chatContext}
+      />
+
+      <CheckoutModal
+        open={checkoutOpen}
+        onClose={() => setCheckoutOpen(false)}
+        selection={checkoutSelection}
+        billingCycle={billingCycle}
       />
     </div>
   );

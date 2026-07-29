@@ -38,6 +38,19 @@ export type SolutionData = {
     h2Accent: string;
     body: string;
     tiers: {
+      // Checkout identity, present only on tiers served from the plan catalogue.
+      // The checked-in fallback constants have no plan rows behind them, so a
+      // tier without `planId` cannot be purchased and falls back to sending the
+      // visitor to registration.
+      planId?: string;
+      /** Owning track. Required to hand a selection to onboarding correctly. */
+      trackId?: string;
+      /** Raw monthly price. `price` below is display-only — never parse it. */
+      priceValue?: number;
+      setupFeeValue?: number;
+      isCustom?: boolean;
+      paystackMonthlyId?: string | null;
+
       name: string;
       title: string;
       who: string;

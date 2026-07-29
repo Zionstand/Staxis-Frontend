@@ -2,8 +2,11 @@
 
 import { ShoppingCart, Tag, Zap } from "lucide-react";
 import type { BundleInfo } from "./BundleSection";
+import type { BillingCycle } from "@/lib/billing-cycle";
 
-export type BillingCycle = "monthly" | "quarterly" | "annually";
+// Re-exported so existing importers of this module keep working; the single
+// definition now lives in lib/billing-cycle.ts alongside the rates.
+export type { BillingCycle };
 
 interface SelectedPlanRow {
   planId: string;
