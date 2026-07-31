@@ -744,7 +744,7 @@ export default function DashboardPage() {
           <div
             style={{
               display: "flex",
-              justify: "space-between",
+              justifyContent: "space-between",
               alignItems: "center",
               paddingTop: 14,
               marginTop: 14,
