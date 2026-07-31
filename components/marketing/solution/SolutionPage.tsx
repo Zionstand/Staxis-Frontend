@@ -439,7 +439,7 @@ export function SolutionPage({
       </section>
 
       {/* Add-ons */}
-      <section className="addons">
+      {/* <section className="addons">
         <div className="mk-container">
           <div className="section-header">
             <span className="eyebrow on-dark">{data.addons.eyebrow}</span>
@@ -462,7 +462,7 @@ export function SolutionPage({
             ))}
           </div>
         </div>
-      </section>
+      </section> */}
 
       {/* FAQ (client — accordion) */}
       <SolutionFaq side={data.faq.side} items={data.faq.items} />

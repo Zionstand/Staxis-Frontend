@@ -13,7 +13,7 @@ import {
   OnboardingProfileSchemaType,
 } from "@/lib/zodSchema";
 import { useAuth } from "@/store/useAuth";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
 import api from "@/lib/api";
 import { ProfilePictureUpload } from "@/components/ProfilePictureUpload";
@@ -22,6 +22,7 @@ import { countries, DEFAULT_PROFILE_IMAGE, states } from "@/constants";
 import { Loader } from "@/components/Loader";
 import { IconCamera } from "@tabler/icons-react";
 import Link from "next/link";
+import { Country, State, City } from "country-state-city";
 
 export const ProfileForm = ({ onNext }: { onNext: (data: any) => void }) => {
   const { user } = useAuth();
@@ -52,9 +53,35 @@ export const ProfileForm = ({ onNext }: { onNext: (data: any) => void }) => {
     register,
     control,
     watch,
+    setValue,
     handleSubmit,
     formState: { errors },
   } = form;
+
+  // 1. Fetch all countries once (memoized for performance)
+  const allCountries = useMemo(() => Country.getAllCountries(), []);
+
+  // 2. Watch selected country and state
+  const selectedCountryCode = watch("country"); // Stores ISO code (e.g. "US", "NG")
+  const selectedStateCode = watch("state"); // Stores ISO code (e.g. "CA", "LA")
+
+  // 3. Derive states dynamically based on selected country
+  const availableStates = useMemo(() => {
+    if (!selectedCountryCode) return [];
+    return State.getStatesOfCountry(selectedCountryCode);
+  }, [selectedCountryCode]);
+
+  // 4. Reset child fields when parent changes
+  useEffect(() => {
+    // If country changes, check if current state is valid for new country
+    const isValidState = availableStates.some(
+      (s) => s.isoCode === selectedStateCode,
+    );
+    if (!isValidState) {
+      setValue("state", "");
+      setValue("city", "");
+    }
+  }, [selectedCountryCode, availableStates, selectedStateCode, setValue]);
 
   const imageValue = watch("image");
 
@@ -123,8 +150,25 @@ export const ProfileForm = ({ onNext }: { onNext: (data: any) => void }) => {
 
   async function onSubmit(data: OnboardingProfileSchemaType) {
     setPending(true);
+
+    // Safely resolve full country name if an ISO code was provided
+    const countryObj = data.country
+      ? Country.getCountryByCode(data.country)
+      : undefined;
+
+    // Safely resolve full state name only if both state and country exist
+    const stateObj =
+      data.state && data.country
+        ? State.getStateByCodeAndCountry(data.state, data.country)
+        : undefined;
+
+    const payload = {
+      ...data,
+      country: countryObj?.name || data.country || "",
+      state: stateObj?.name || data.state || "",
+    };
     try {
-      const res = await api.post("/onboarding/profile", data);
+      const res = await api.post("/onboarding/profile", payload);
       const updatedUser = res?.data?.user;
       setUser(updatedUser);
       toast.success(res?.data?.message);
@@ -257,6 +301,73 @@ export const ProfileForm = ({ onNext }: { onNext: (data: any) => void }) => {
         </div>
 
         <div className="form-row-2">
+          {/* Country Select */}
+          <div className="form-group">
+            <label className="form-label" htmlFor="ob-country">
+              Country <span className="req">*</span>
+            </label>
+            <select
+              id="ob-country"
+              className="form-select"
+              {...register("country")}
+            >
+              <option value="">Select country</option>
+              {allCountries.map((c) => (
+                <option key={c.isoCode} value={c.isoCode}>
+                  {c.flag} {c.name}
+                </option>
+              ))}
+            </select>
+            {errors.country && (
+              <p className="form-error">{errors.country.message}</p>
+            )}
+          </div>
+
+          {/* State Select / Input */}
+          <div className="form-group">
+            <label className="form-label" htmlFor="ob-state">
+              State / Region
+            </label>
+            {availableStates.length > 0 ? (
+              <select
+                id="ob-state"
+                className="form-select"
+                disabled={!selectedCountryCode}
+                {...register("state")}
+              >
+                <option value="">
+                  {selectedCountryCode
+                    ? "Select state"
+                    : "Select country first"}
+                </option>
+                {availableStates.map((s) => (
+                  <option key={s.isoCode} value={s.isoCode}>
+                    {s.name}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              // Fallback text input if selected country has no listed states
+              <input
+                id="ob-state"
+                className="form-input"
+                placeholder={
+                  selectedCountryCode
+                    ? "Enter state/region"
+                    : "Select country first"
+                }
+                disabled={!selectedCountryCode}
+                {...register("state")}
+              />
+            )}
+            {errors.state && (
+              <p className="form-error">{errors.state.message}</p>
+            )}
+          </div>
+        </div>
+
+        <div className="form-row-2">
+          {/* Address */}
           <div className="form-group">
             <label className="form-label" htmlFor="ob-address">
               Address
@@ -271,6 +382,8 @@ export const ProfileForm = ({ onNext }: { onNext: (data: any) => void }) => {
               <p className="form-error">{errors.address.message}</p>
             )}
           </div>
+
+          {/* City (Text Input or Optional Dynamic Dropdown) */}
           <div className="form-group">
             <label className="form-label" htmlFor="ob-city">
               City
@@ -278,49 +391,10 @@ export const ProfileForm = ({ onNext }: { onNext: (data: any) => void }) => {
             <input
               id="ob-city"
               className="form-input"
-              placeholder="Ibadan"
+              placeholder="Enter city"
               {...register("city")}
             />
             {errors.city && <p className="form-error">{errors.city.message}</p>}
-          </div>
-        </div>
-
-        <div className="form-row-2">
-          <div className="form-group">
-            <label className="form-label" htmlFor="ob-state">
-              State
-            </label>
-            <select id="ob-state" className="form-select" {...register("state")}>
-              <option value="">Select state</option>
-              {states.map((state, index) => (
-                <option value={state} key={index}>
-                  {state}
-                </option>
-              ))}
-            </select>
-            {errors.state && (
-              <p className="form-error">{errors.state.message}</p>
-            )}
-          </div>
-          <div className="form-group">
-            <label className="form-label" htmlFor="ob-country">
-              Country
-            </label>
-            <select
-              id="ob-country"
-              className="form-select"
-              {...register("country")}
-            >
-              <option value="">Select country</option>
-              {countries.map((country, index) => (
-                <option value={country} key={index}>
-                  {country}
-                </option>
-              ))}
-            </select>
-            {errors.country && (
-              <p className="form-error">{errors.country.message}</p>
-            )}
           </div>
         </div>
 

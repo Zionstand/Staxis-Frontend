@@ -25,9 +25,10 @@ export const RegisterSchema = z
         message: "Password must contain at least one special character.",
       }),
     confirmPassword: z.string().min(2, { message: "Enter your password" }),
-    phoneNumber: z.string().regex(/^(\+?\d{10,15})$/, {
-      message: "Enter a valid phone number.",
-    }),
+    phoneNumber: z
+      .string()
+      .min(10, "Enter a valid phone number")
+      .regex(/^[0-9+\s()-]+$/, "Enter a valid phone number"),
     acceptTerms: z.literal(true, {
       message: "You must accept the Terms of Service and Privacy Policy.",
     }),

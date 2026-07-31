@@ -60,7 +60,9 @@ export default function RenewPage() {
   const [loadError, setLoadError] = useState(false);
   const [activeTrackIndex, setActiveTrackIndex] = useState(0);
   const [billingCycle, setBillingCycle] = useState<BillingCycle>("monthly");
-  const [selectedPlans, setSelectedPlans] = useState<Record<string, string>>({});
+  const [selectedPlans, setSelectedPlans] = useState<Record<string, string>>(
+    {},
+  );
   const [pending, setPending] = useState(false);
   const [paystackRef, setPaystackRef] = useState(generateRef);
   const [currentPlanIds, setCurrentPlanIds] = useState<string[]>([]);
@@ -74,16 +76,21 @@ export default function RenewPage() {
         setTracks(tracksData);
         const company = dashRes.data?.company;
         if (company) {
-          const existingPlanIds: string[] = company.plans?.map((p: ApiPlan) => p.id) ?? [];
+          const existingPlanIds: string[] =
+            company.plans?.map((p: ApiPlan) => p.id) ?? [];
           setCurrentPlanIds(existingPlanIds);
           const prefilled: Record<string, string> = {};
           for (const track of tracksData) {
-            const match = track.plans.find((p) => existingPlanIds.includes(p.id));
+            const match = track.plans.find((p) =>
+              existingPlanIds.includes(p.id),
+            );
             if (match) prefilled[track.id] = match.id;
           }
           setSelectedPlans(prefilled);
-          if (company.subscriptionType === "annually") setBillingCycle("annually");
-          else if (company.subscriptionType === "quarterly") setBillingCycle("quarterly");
+          if (company.subscriptionType === "annually")
+            setBillingCycle("annually");
+          else if (company.subscriptionType === "quarterly")
+            setBillingCycle("quarterly");
         }
       })
       .catch(() => {
@@ -112,15 +119,20 @@ export default function RenewPage() {
 
   const planMap: Record<string, ApiPlan & { trackTitle: string }> = {};
   for (const track of tracks) {
-    for (const plan of track.plans) planMap[plan.id] = { ...plan, trackTitle: track.title };
+    for (const plan of track.plans)
+      planMap[plan.id] = { ...plan, trackTitle: track.title };
   }
 
   const selectedPlanIds = Object.values(selectedPlans);
-  const subtotal = selectedPlanIds.reduce((sum, id) => sum + (planMap[id]?.price ?? 0), 0);
+  const subtotal = selectedPlanIds.reduce(
+    (sum, id) => sum + (planMap[id]?.price ?? 0),
+    0,
+  );
   const multiplier = BILLING_MULTIPLIERS[billingCycle];
   const discountRate = BILLING_DISCOUNTS[billingCycle];
   const periodTotal = subtotal * multiplier;
-  const bundleDiscount = selectedPlanIds.length >= 2 ? Math.round(periodTotal * 0.075) : 0;
+  const bundleDiscount =
+    selectedPlanIds.length >= 2 ? Math.round(periodTotal * 0.075) : 0;
   const cycleDiscount = Math.round(periodTotal * discountRate);
   const totalDiscount = bundleDiscount + cycleDiscount;
   const finalAmount = periodTotal - totalDiscount;
@@ -156,7 +168,9 @@ export default function RenewPage() {
       router.push("/dashboard");
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (error: any) {
-      toast.error(error?.response?.data?.message ?? "Payment verification failed");
+      toast.error(
+        error?.response?.data?.message ?? "Payment verification failed",
+      );
     } finally {
       setPending(false);
     }
@@ -174,7 +188,10 @@ export default function RenewPage() {
     }
     setPending(true);
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (initializePayment as any)({ onSuccess: onPaymentSuccess, onClose: onPaymentClose });
+    (initializePayment as any)({
+      onSuccess: onPaymentSuccess,
+      onClose: onPaymentClose,
+    });
     setPending(false);
   };
 
@@ -183,9 +200,15 @@ export default function RenewPage() {
   const header = (
     <div className="page-header">
       <div>
-        <Link href="/billing" className="card-link" style={{ fontSize: 13 }}>← Back to billing</Link>
-        <h1 className="page-title" style={{ marginTop: 6 }}>Renew or change plan</h1>
-        <p className="page-sub">Your current plans are pre-selected. Adjust before paying.</p>
+        <Link href="/billing" className="card-link" style={{ fontSize: 13 }}>
+          ← Back to billing
+        </Link>
+        <h1 className="page-title" style={{ marginTop: 6 }}>
+          Renew or change plan
+        </h1>
+        <p className="page-sub">
+          Your current plans are pre-selected. Adjust before paying.
+        </p>
       </div>
     </div>
   );
@@ -209,7 +232,9 @@ export default function RenewPage() {
       <>
         {header}
         <div className="renew-state">
-          <div className="renew-state-title">We couldn&apos;t load the plans</div>
+          <div className="renew-state-title">
+            We couldn&apos;t load the plans
+          </div>
           <p className="renew-state-sub">
             This is usually a connection problem, not a change to your
             subscription. Your current plan is unaffected.
@@ -218,7 +243,9 @@ export default function RenewPage() {
             <button type="button" className="btn btn-primary" onClick={load}>
               Try again
             </button>
-            <Link href="/billing" className="btn btn-ghost">Back to billing</Link>
+            <Link href="/billing" className="btn btn-ghost">
+              Back to billing
+            </Link>
           </div>
         </div>
       </>
@@ -233,12 +260,16 @@ export default function RenewPage() {
         <div className="renew-state">
           <div className="renew-state-title">No plans are available yet</div>
           <p className="renew-state-sub">
-            There are no subscription plans published at the moment. Please check
-            back shortly, or contact us and we&apos;ll sort it out.
+            There are no subscription plans published at the moment. Please
+            check back shortly, or contact us and we&apos;ll sort it out.
           </p>
           <div className="renew-state-actions">
-            <Link href="/support" className="btn btn-primary">Contact support</Link>
-            <Link href="/billing" className="btn btn-ghost">Back to billing</Link>
+            <Link href="/support" className="btn btn-primary">
+              Contact support
+            </Link>
+            <Link href="/billing" className="btn btn-ghost">
+              Back to billing
+            </Link>
           </div>
         </div>
       </>
@@ -275,7 +306,7 @@ export default function RenewPage() {
                 className={`track-tab${activeTrackIndex === i ? " active" : ""}`}
                 onClick={() => setActiveTrackIndex(i)}
               >
-                {track.label}
+                {track.title}
                 {selectedPlans[track.id] && <span className="dot" />}
               </button>
             ))}
@@ -283,50 +314,79 @@ export default function RenewPage() {
 
           {activeTrack && (
             <>
-              <p style={{ fontSize: 12.5, color: "var(--text-2)", marginBottom: 12 }}>
+              <p
+                style={{
+                  fontSize: 12.5,
+                  color: "var(--text-2)",
+                  marginBottom: 12,
+                }}
+              >
                 {activeTrack.title} — {activeTrack.subtitle}
               </p>
               <div className="plan-grid">
-                {activeTrack.plans.filter((p) => !p.isCustom).map((plan) => {
-                  const isSelected = selectedPlans[activeTrack.id] === plan.id;
-                  const displayPrice = plan.price * multiplier;
-                  const isCurrent = currentPlanIds.includes(plan.id);
-                  return (
-                    <div
-                      key={plan.id}
-                      className={`plan-card${isSelected ? " selected" : ""}`}
-                      onClick={() => togglePlan(activeTrack.id, plan.id)}
-                    >
-                      <div className="pc-head">
-                        <span className="pc-name">
-                          {plan.name}
-                          {isCurrent && <span className="tag tag-info">Current</span>}
-                          {plan.highlight && <span className="tag tag-warn">Popular</span>}
-                        </span>
-                        <span className="pc-check">{isSelected ? "✓" : ""}</span>
+                {activeTrack.plans
+                  .filter((p) => !p.isCustom)
+                  .map((plan) => {
+                    const isSelected =
+                      selectedPlans[activeTrack.id] === plan.id;
+                    const displayPrice = plan.price * multiplier;
+                    const isCurrent = currentPlanIds.includes(plan.id);
+                    return (
+                      <div
+                        key={plan.id}
+                        className={`plan-card${isSelected ? " selected" : ""}`}
+                        onClick={() => togglePlan(activeTrack.id, plan.id)}
+                      >
+                        <div className="pc-head">
+                          <span className="pc-name">
+                            {plan.name}
+                            {isCurrent && (
+                              <span className="tag tag-info">Current</span>
+                            )}
+                            {plan.highlight && (
+                              <span className="tag tag-warn">Popular</span>
+                            )}
+                          </span>
+                          <span className="pc-check">
+                            {isSelected ? "✓" : ""}
+                          </span>
+                        </div>
+                        <div className="pc-for">{plan.forLabel}</div>
+                        <div className="pc-price">
+                          {naira(displayPrice)}
+                          <span className="per">
+                            /{PER_LABEL[billingCycle]}
+                          </span>
+                        </div>
+                        <ul className="pc-list">
+                          {plan.features.slice(0, 4).map((f) => (
+                            <li key={f}>
+                              <span style={{ color: "var(--signal)" }}>✓</span>
+                              {f}
+                            </li>
+                          ))}
+                        </ul>
                       </div>
-                      <div className="pc-for">{plan.forLabel}</div>
-                      <div className="pc-price">
-                        {naira(displayPrice)}
-                        <span className="per">/{PER_LABEL[billingCycle]}</span>
-                      </div>
-                      <ul className="pc-list">
-                        {plan.features.slice(0, 4).map((f) => (
-                          <li key={f}><span style={{ color: "var(--signal)" }}>✓</span>{f}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
 
                 {activeTrack.plans.some((p) => p.isCustom) && (
                   <div className="plan-card dashed">
                     <div className="pc-name">Enterprise</div>
                     <div className="pc-for">Custom pricing for large teams</div>
-                    <p style={{ fontSize: 13, color: "var(--text-2)", margin: "8px 0 12px" }}>
+                    <p
+                      style={{
+                        fontSize: 13,
+                        color: "var(--text-2)",
+                        margin: "8px 0 12px",
+                      }}
+                    >
                       Need something tailored? Let&apos;s talk.
                     </p>
-                    <a href={`mailto:${CUSTOM_EMAIL}`} className="btn btn-ghost btn-sm btn-block">
+                    <a
+                      href={`mailto:${CUSTOM_EMAIL}`}
+                      className="btn btn-ghost btn-sm btn-block"
+                    >
                       Contact sales
                     </a>
                   </div>
@@ -342,30 +402,53 @@ export default function RenewPage() {
             <div>
               <div className="card-title">Order summary</div>
               <div className="card-sub">
-                {billingCycle === "monthly" ? "Billed monthly" : `Billed ${billingCycle}`}
+                {billingCycle === "monthly"
+                  ? "Billed monthly"
+                  : `Billed ${billingCycle}`}
               </div>
             </div>
           </div>
 
           {selectedPlanIds.length === 0 ? (
-            <p style={{ fontSize: 13, color: "var(--text-2)", padding: "12px 0" }}>
+            <p
+              style={{
+                fontSize: 13,
+                color: "var(--text-2)",
+                padding: "12px 0",
+              }}
+            >
               Select at least one plan to continue.
             </p>
           ) : (
             <div style={{ marginBottom: 16 }}>
               {selectedPlanIds.map((id) => (
                 <div className="sum-row" key={id}>
-                  <span>{planMap[id]?.trackTitle} · {planMap[id]?.name}</span>
+                  <span>
+                    {planMap[id]?.trackTitle} · {planMap[id]?.name}
+                  </span>
                   <b>{naira((planMap[id]?.price ?? 0) * multiplier)}</b>
                 </div>
               ))}
               {bundleDiscount > 0 && (
-                <div className="sum-row"><span>Bundle discount</span><b style={{ color: "var(--success)" }}>−{naira(bundleDiscount)}</b></div>
+                <div className="sum-row">
+                  <span>Bundle discount</span>
+                  <b style={{ color: "var(--success)" }}>
+                    −{naira(bundleDiscount)}
+                  </b>
+                </div>
               )}
               {cycleDiscount > 0 && (
-                <div className="sum-row"><span>{billingCycle} discount</span><b style={{ color: "var(--success)" }}>−{naira(cycleDiscount)}</b></div>
+                <div className="sum-row">
+                  <span>{billingCycle} discount</span>
+                  <b style={{ color: "var(--success)" }}>
+                    −{naira(cycleDiscount)}
+                  </b>
+                </div>
               )}
-              <div className="sum-row total"><span>Total</span><span>{naira(finalAmount)}</span></div>
+              <div className="sum-row total">
+                <span>Total</span>
+                <span>{naira(finalAmount)}</span>
+              </div>
             </div>
           )}
 
@@ -377,7 +460,14 @@ export default function RenewPage() {
           >
             {pending ? "Processing..." : `Pay ${naira(finalAmount)} & renew`}
           </button>
-          <p style={{ fontSize: 11.5, color: "var(--text-3)", textAlign: "center", marginTop: 10 }}>
+          <p
+            style={{
+              fontSize: 11.5,
+              color: "var(--text-3)",
+              textAlign: "center",
+              marginTop: 10,
+            }}
+          >
             🔒 Secured by Paystack · invoice emailed on payment
           </p>
         </div>

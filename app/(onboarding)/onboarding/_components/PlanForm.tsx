@@ -391,7 +391,7 @@ export const PlanForm = ({
             onClick={() => setActiveTrackIndex(idx)}
             className={cn("ob-track-tab", activeTrackIndex === idx && "active")}
           >
-            Track {idx + 1}
+            {track.title}
             {selectedPlans[track.id] && <span className="ob-track-dot" />}
           </button>
         ))}
@@ -531,9 +531,9 @@ export const PlanForm = ({
           Back to Company Info
         </button>
         <div className="ob-actions-end">
-          <button
+          {/* <button
             type="button"
-            className="btn btn-ember hidden"
+            className="btn btn-ember"
             disabled={selectedPlanIds.length === 0 || pending}
             onClick={handleStartTrial}
           >
@@ -542,7 +542,7 @@ export const PlanForm = ({
             ) : (
               "Start 30-Day Free Trial"
             )}
-          </button>
+          </button> */}
           <button
             type="button"
             className="btn btn-primary"

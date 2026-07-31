@@ -84,7 +84,9 @@ export function StaxisRegisterForm({
           autoComplete="email"
           {...register("email")}
         />
-        {errors.email && <div className="form-error">{errors.email.message}</div>}
+        {errors.email && (
+          <div className="form-error">{errors.email.message}</div>
+        )}
       </div>
 
       <div className="form-group">
@@ -180,8 +182,7 @@ export function StaxisRegisterForm({
       <label className="terms-row">
         <input type="checkbox" {...register("acceptTerms")} />
         <span>
-          I agree to the{" "}
-          <Link href="/terms">Terms of Service</Link> and{" "}
+          I agree to the <Link href="/terms">Terms of Service</Link> and{" "}
           <Link href="/privacy">Privacy Policy</Link>.
         </span>
       </label>
