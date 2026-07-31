@@ -40,7 +40,8 @@
   --text-mute-dark: rgba(10, 10, 15, 0.6);
 
   --f-display: var(--font-display), ui-serif, Georgia, serif;
-  --f-body: var(--font-body), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --f-body:
+    var(--font-body), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --f-mono: var(--font-mono), ui-monospace, "SF Mono", Consolas, monospace;
 
   --r-lg: 20px;
@@ -178,7 +179,10 @@
   font-size: 14px;
   font-weight: 500;
   letter-spacing: -0.005em;
-  transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease,
+  transition:
+    transform 0.2s ease,
+    background 0.2s ease,
+    color 0.2s ease,
     box-shadow 0.2s ease;
 }
 .staxis-marketing .btn-primary {
@@ -229,7 +233,7 @@
 .staxis-marketing .promo-bar {
   background: var(--ink);
   color: var(--bone);
-  padding: 10px 16px;
+  padding: 5px 16px;
   text-align: center;
   font-size: 13px;
   letter-spacing: -0.005em;
@@ -481,40 +485,80 @@
   display: none;
 }
 @media (max-width: 900px) {
+  /* Single fixed-height row: logo left, toggle (and the avatar when signed in)
+     right. It deliberately does NOT wrap — the previous `flex-wrap: wrap` let
+     the wordmark claim the whole row and pushed "Book free audit" onto a
+     second line. Both CTAs live in the drawer on mobile instead. */
   .staxis-marketing .nav-inner {
-    height: auto;
-    padding: 12px 0;
-    align-items: flex-start;
-    flex-wrap: wrap;
+    height: 60px;
+    padding: 0 var(--gutter);
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 12px;
   }
   .staxis-marketing .nav-links,
-  .staxis-marketing .nav-cta > .btn:not(.nav-primary) {
+  .staxis-marketing .nav-cta > .btn {
     display: none;
+  }
+  .staxis-marketing .nav-cta {
+    gap: 8px;
   }
   .staxis-marketing .nav-toggle {
     display: flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
     width: 40px;
     height: 40px;
     border-radius: 999px;
     border: 1px solid var(--line-dark);
   }
 }
+@media (max-width: 420px) {
+  /* `!important` is required, not cosmetic: components/Logo.tsx sets an inline
+     `width` on the <Image> so the SVG can't reflow before it loads, and inline
+     styles beat stylesheets. Without this the wordmark alone is 148px. */
+  .staxis-marketing .nav-brand img {
+    width: 118px !important;
+  }
+}
 
 /* Mobile drawer — the reference ships a non-functional toggle button, so the
-   open/closed panel below is additive. Styling follows .mega. */
+   panel below is additive. It is a fixed overlay filling everything under the
+   nav bar (`top` is measured in Nav.tsx, since the PromoBar sits above the nav
+   until the page scrolls) with its own scroll region, so opening it scrolls the
+   menu rather than the page behind it. */
 .staxis-marketing .nav-drawer {
   display: none;
 }
 @media (max-width: 900px) {
   .staxis-marketing .nav-drawer.open {
-    display: block;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 49;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
     border-top: 1px solid var(--line-dark);
     background: var(--bone);
-    padding: 12px var(--gutter) 20px;
   }
-  .staxis-marketing .nav-drawer a {
+  .staxis-marketing .nav-drawer .nav-drawer-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    /* Keeps a flick at the end of the list from chaining into the locked page
+       behind it (and from triggering pull-to-refresh on Android). */
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding: 4px var(--gutter) 16px;
+  }
+  /* Scoped to the scroll region on purpose. A bare `.nav-drawer a` also matches
+     the CTA pills below (Next's <Link> renders an <a class="btn">) and outranks
+     `.btn` on specificity — which stripped their horizontal padding, replaced
+     the flex centering with `display: block`, and drew a divider under each. */
+  .staxis-marketing .nav-drawer .nav-drawer-scroll a {
     display: block;
     padding: 12px 0;
     font-size: 15px;
@@ -529,14 +573,41 @@
     color: var(--text-mute-dark);
     padding: 16px 0 4px;
   }
+  /* Pinned below the scroll area so both CTAs are visible the moment the
+     drawer opens. Stacked rather than side-by-side: at 320px two pill buttons
+     sharing a row wrap their own labels. */
   .staxis-marketing .nav-drawer .drawer-cta {
-    margin-top: 20px;
+    flex-shrink: 0;
     display: flex;
+    flex-direction: column;
     gap: 10px;
+    padding: 14px var(--gutter);
+    padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--line-dark);
+    background: var(--bone-2);
   }
+  /* Restated rather than inherited from `.btn`, so a future generic drawer-link
+     rule can't quietly flatten these back into plain text rows. */
   .staxis-marketing .nav-drawer .drawer-cta .btn {
-    flex: 1;
+    display: flex;
+    width: 100%;
     justify-content: center;
+    padding: 14px 22px;
+    font-size: 14.5px;
+    font-weight: 500;
+    border-bottom: 0;
+  }
+  /* The footer sits on --bone-2, so the ghost button needs its own fill to read
+     as a button rather than as a bordered gap. The :hover/:active pair is
+     restated because this selector now outranks the base `.btn-ghost:hover`. */
+  .staxis-marketing .nav-drawer .drawer-cta .btn-ghost {
+    background: var(--bone);
+  }
+  .staxis-marketing .nav-drawer .drawer-cta .btn-ghost:hover,
+  .staxis-marketing .nav-drawer .drawer-cta .btn-ghost:active {
+    background: var(--ink);
+    color: var(--bone);
+    border-color: var(--ink);
   }
 }
 
@@ -552,12 +623,17 @@
   content: "";
   position: absolute;
   inset: 0;
-  background: radial-gradient(
+  background:
+    radial-gradient(
       1200px 500px at 20% 0%,
       rgba(176, 30, 40, 0.16),
       transparent 60%
     ),
-    radial-gradient(900px 400px at 90% 20%, rgba(232, 181, 71, 0.05), transparent 55%);
+    radial-gradient(
+      900px 400px at 90% 20%,
+      rgba(232, 181, 71, 0.05),
+      transparent 55%
+    );
   pointer-events: none;
 }
 .staxis-marketing .hero-grid {
@@ -668,7 +744,8 @@
   border-radius: 20px;
   padding: 28px;
   position: relative;
-  box-shadow: 0 40px 80px rgba(0, 0, 0, 0.4),
+  box-shadow:
+    0 40px 80px rgba(0, 0, 0, 0.4),
     0 0 0 1px rgba(255, 255, 255, 0.02) inset;
 }
 .staxis-marketing .ops-header {
@@ -969,7 +1046,9 @@
   border-radius: var(--r-lg);
   padding: 40px;
   position: relative;
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease;
   display: flex;
   flex-direction: column;
 }
@@ -2014,7 +2093,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background-image: linear-gradient(135deg, var(--signal-2) 0%, var(--ink) 100%);
+  background-image: linear-gradient(
+    135deg,
+    var(--signal-2) 0%,
+    var(--ink) 100%
+  );
 }
 .staxis-marketing .play-btn {
   width: 84px;
@@ -2318,7 +2401,9 @@
 .staxis-marketing .faq-a {
   max-height: 0;
   overflow: hidden;
-  transition: max-height 0.3s ease, padding 0.3s ease;
+  transition:
+    max-height 0.3s ease,
+    padding 0.3s ease;
   color: var(--text-mute-dark);
   font-size: 14.5px;
   line-height: 1.6;
@@ -2482,7 +2567,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: background 0.2s ease, transform 0.2s ease;
+  transition:
+    background 0.2s ease,
+    transform 0.2s ease;
   z-index: 1;
 }
 .staxis-marketing .plan-modal-close:hover {

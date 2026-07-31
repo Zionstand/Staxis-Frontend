@@ -12,6 +12,7 @@ import { LoginSchema, LoginSchemaType } from "@/lib/zodSchema";
 import { useAuth } from "@/store/useAuth";
 import { postData } from "@/lib/api";
 import { env } from "@/lib/env";
+import { PENDING_CHECKOUT_KEY } from "@/lib/pricing";
 
 /**
  * Login form — STAXIS-styled fields wrapping the EXACT existing auth logic
@@ -49,7 +50,12 @@ export function StaxisLoginForm() {
         });
         setUser(data.user);
         toast.success(`Welcome back, ${data.user?.firstName}!`);
-        if (
+        const hasPendingCheckout =
+          typeof window !== "undefined" &&
+          !!localStorage.getItem(PENDING_CHECKOUT_KEY);
+        if (data.user?.role !== "ADMIN" && hasPendingCheckout) {
+          router.push("/checkout");
+        } else if (
           data.user?.role !== "ADMIN" &&
           data.user?.onboardingCompleted === false
         ) {

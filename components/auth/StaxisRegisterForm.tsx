@@ -12,6 +12,7 @@ import { RegisterSchema, RegisterSchemaType } from "@/lib/zodSchema";
 import { useAuth } from "@/store/useAuth";
 import { postData } from "@/lib/api";
 import { env } from "@/lib/env";
+import { PENDING_CHECKOUT_KEY } from "@/lib/pricing";
 
 /**
  * Onboarding (register) form — STAXIS-styled fields wrapping the EXACT existing
@@ -80,13 +81,14 @@ export function StaxisRegisterForm() {
         setUser(data.user);
         const hasPendingCheckout =
           typeof window !== "undefined" &&
-          !!localStorage.getItem("care_pending_checkout");
-        toast.success(
-          hasPendingCheckout
-            ? "Account created! Let's set up your profile before checkout."
-            : "Account created! Let's set up your profile.",
-        );
-        router.push("/onboarding");
+          !!localStorage.getItem(PENDING_CHECKOUT_KEY);
+        if (hasPendingCheckout) {
+          toast.success("Account created! Let's finish your payment.");
+          router.push("/checkout");
+        } else {
+          toast.success("Account created! Let's set up your profile.");
+          router.push("/onboarding");
+        }
       } catch (err: any) {
         const message =
           err?.response?.data?.message ??

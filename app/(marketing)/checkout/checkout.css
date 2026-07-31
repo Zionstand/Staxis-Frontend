@@ -1,0 +1,237 @@
+/* Plan checkout — order summary + payment. Scoped under `.plans-checkout-page`
+   (nested inside `.staxis-marketing`, set by the shared marketing layout). */
+
+.staxis-marketing .plans-checkout-page {
+  min-height: 60vh;
+}
+
+.staxis-marketing .plans-checkout-page .pco-loading {
+  padding: 120px var(--gutter);
+  text-align: center;
+  font-size: 14px;
+  color: var(--text-mute-dark);
+}
+
+.staxis-marketing .plans-checkout-page .pco-wrap {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: clamp(48px, 8vw, 96px) var(--gutter) 96px;
+}
+.staxis-marketing .plans-checkout-page .pco-wrap-narrow {
+  max-width: 560px;
+}
+
+.staxis-marketing .plans-checkout-page .pco-head {
+  margin-bottom: 32px;
+}
+.staxis-marketing .plans-checkout-page .pco-head h1 {
+  font-family: var(--f-display);
+  font-size: clamp(28px, 4vw, 38px);
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  margin-bottom: 10px;
+}
+.staxis-marketing .plans-checkout-page .pco-head p {
+  font-size: 15px;
+  color: var(--text-mute-dark);
+}
+
+.staxis-marketing .plans-checkout-page .pco-panel {
+  background: #fff;
+  border: 1px solid var(--line-dark);
+  border-radius: var(--r-lg);
+  padding: 28px;
+  margin-bottom: 20px;
+}
+.staxis-marketing .plans-checkout-page .pco-panel h2 {
+  font-family: var(--f-display);
+  font-size: 19px;
+  font-weight: 500;
+  margin-bottom: 6px;
+}
+.staxis-marketing .plans-checkout-page .pco-sub {
+  font-size: 13.5px;
+  color: var(--text-mute-dark);
+  line-height: 1.55;
+  margin-bottom: 18px;
+}
+
+.staxis-marketing .plans-checkout-page .pco-bundle-tag {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--f-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-weight: 600;
+  color: var(--signal);
+  background: var(--signal-glow);
+  padding: 4px 10px;
+  border-radius: 999px;
+  margin-bottom: 14px;
+}
+
+.staxis-marketing .plans-checkout-page .pco-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line-dark);
+  font-size: 14px;
+}
+.staxis-marketing .plans-checkout-page .pco-line:first-of-type {
+  padding-top: 4px;
+}
+.staxis-marketing .plans-checkout-page .pco-line-track {
+  display: block;
+  font-size: 11.5px;
+  color: var(--text-mute-dark);
+  margin-top: 2px;
+}
+.staxis-marketing .plans-checkout-page .pco-line.discount {
+  color: #1a7a4c;
+  font-weight: 600;
+}
+
+.staxis-marketing .plans-checkout-page .pco-total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-top: 14px;
+  font-family: var(--f-display);
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.staxis-marketing .plans-checkout-page .pco-note {
+  margin-top: 14px;
+  font-size: 12px;
+  color: var(--text-mute-dark);
+  line-height: 1.5;
+}
+
+.staxis-marketing .plans-checkout-page .pco-signed-in {
+  font-size: 13px;
+  color: var(--text-mute-dark);
+  background: var(--bone-2);
+  border-radius: var(--r-sm);
+  padding: 10px 14px;
+  margin-bottom: 16px;
+}
+.staxis-marketing .plans-checkout-page .pco-signed-in strong {
+  color: var(--ink);
+}
+
+.staxis-marketing .plans-checkout-page .pco-verify-error {
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--signal-2);
+  background: var(--signal-glow);
+  border: 1px solid var(--signal);
+  border-radius: var(--r-sm);
+  padding: 12px 14px;
+  margin-bottom: 16px;
+}
+
+.staxis-marketing .plans-checkout-page .pco-auth-ctas {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.staxis-marketing .plans-checkout-page .btn-block {
+  width: 100%;
+  justify-content: center;
+}
+.staxis-marketing .plans-checkout-page .btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  pointer-events: none;
+  box-shadow: none;
+  transform: none;
+}
+
+.staxis-marketing .plans-checkout-page .mono {
+  font-family: var(--f-mono);
+  font-size: 11.5px;
+  word-break: break-all;
+}
+
+/* Empty state */
+.staxis-marketing .plans-checkout-page .pco-empty {
+  text-align: center;
+  padding: 40px 0;
+}
+.staxis-marketing .plans-checkout-page .pco-empty h1 {
+  font-family: var(--f-display);
+  font-size: 26px;
+  margin-bottom: 10px;
+}
+.staxis-marketing .plans-checkout-page .pco-empty p {
+  font-size: 14px;
+  color: var(--text-mute-dark);
+  margin-bottom: 20px;
+}
+
+/* Success state */
+.staxis-marketing .plans-checkout-page .pco-success {
+  text-align: center;
+  background: #fff;
+  border: 1px solid var(--line-dark);
+  border-radius: var(--r-lg);
+  padding: 40px 32px;
+}
+.staxis-marketing .plans-checkout-page .pco-success-icon {
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 18px;
+  border-radius: 999px;
+  background: #e7f6ee;
+  color: #1a7a4c;
+  font-size: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.staxis-marketing .plans-checkout-page .pco-success h1 {
+  font-family: var(--f-display);
+  font-size: 26px;
+  margin-bottom: 6px;
+}
+.staxis-marketing .plans-checkout-page .pco-success > p {
+  font-size: 14px;
+  color: var(--text-mute-dark);
+  margin-bottom: 22px;
+}
+.staxis-marketing .plans-checkout-page .pco-success-details {
+  text-align: left;
+  background: var(--bone-2);
+  border-radius: var(--r-md);
+  padding: 16px 18px;
+  margin-bottom: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.staxis-marketing .plans-checkout-page .pco-success-details > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 13px;
+}
+.staxis-marketing .plans-checkout-page .pco-success-details span {
+  color: var(--text-mute-dark);
+  flex-shrink: 0;
+}
+.staxis-marketing .plans-checkout-page .pco-success-details strong {
+  text-align: right;
+}
+
+@media (max-width: 560px) {
+  .staxis-marketing .plans-checkout-page .pco-panel {
+    padding: 20px;
+  }
+}

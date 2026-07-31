@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { Fragment, useState } from "react";
 import { ArrowIcon } from "../ArrowIcon";
+import { PlanCheckoutPanel } from "../PlanCheckoutPanel";
 import { MiniPanel } from "./MiniPanel";
 import { SolutionFaq } from "./SolutionFaq";
 import type { SolutionData } from "./types";
@@ -22,10 +23,20 @@ export function SolutionPage({
 }) {
   const [chatOpen, setChatOpen] = useState(false);
   const [chatContext, setChatContext] = useState<ChatContext | null>(null);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [checkoutHints, setCheckoutHints] = useState<{
+    trackHint: string;
+    planHint: string;
+  } | null>(null);
 
   const openChat = (planName: string) => {
     setChatContext({ planName, trackName: data.breadcrumb, isBundle: false });
     setChatOpen(true);
+  };
+
+  const openCheckout = (planName: string) => {
+    setCheckoutHints({ trackHint: data.breadcrumb, planHint: planName });
+    setCheckoutOpen(true);
   };
 
   return (
@@ -160,13 +171,13 @@ export function SolutionPage({
                   ))}
                 </ul>
                 <div className="tier-cta">
-                  <Link
-                    href="/auth?view=register"
+                  <button
+                    type="button"
                     className="btn btn-primary"
-                    prefetch={false}
+                    onClick={() => openCheckout(t.title)}
                   >
                     {t.ctaPrimary}
-                  </Link>
+                  </button>
                   <button
                     type="button"
                     className={`btn btn-ghost${t.featured ? " on-dark" : ""}`}
@@ -410,6 +421,13 @@ export function SolutionPage({
         open={chatOpen}
         onClose={() => setChatOpen(false)}
         context={chatContext}
+      />
+
+      <PlanCheckoutPanel
+        open={checkoutOpen}
+        onClose={() => setCheckoutOpen(false)}
+        trackHint={checkoutHints?.trackHint}
+        planHint={checkoutHints?.planHint}
       />
     </div>
   );
