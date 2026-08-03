@@ -39,7 +39,7 @@ export function OnDemand({ catalogue }: { catalogue: ServiceCategory[] }) {
   return (
     <section className="ondemand" id="ondemand">
       <div className="mk-container">
-        <div className="ondemand-header">
+        <div className="ondemand-header" data-reveal>
           <div>
             <span className="eyebrow">On-demand catalog</span>
             <h2 className="display-lg">
@@ -58,6 +58,7 @@ export function OnDemand({ catalogue }: { catalogue: ServiceCategory[] }) {
             <Link
               className="od-card"
               key={task.id}
+              data-reveal
               href={`/on-demand/checkout?task=${task.id}`}
               prefetch={false}
             >

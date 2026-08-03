@@ -16,7 +16,7 @@ export function Paths() {
   return (
     <section className="paths" id="paths">
       <div className="mk-container">
-        <div className="paths-header">
+        <div className="paths-header" data-reveal>
           <span className="eyebrow">Choose your entry</span>
           <h2 className="display-lg">Two ways to work with STAXIS.</h2>
           <p className="body-lg">
@@ -26,7 +26,7 @@ export function Paths() {
         </div>
 
         <div className="paths-grid">
-          <div className="path-card">
+          <div className="path-card" data-reveal>
             <div className="path-tag">Path 01 — Managed</div>
             <h3 className="display-md">Ongoing infrastructure under SLA.</h3>
             <p className="body-md">
@@ -50,7 +50,7 @@ export function Paths() {
             </div>
           </div>
 
-          <div className="path-card dark">
+          <div className="path-card dark" data-reveal>
             <div className="path-tag">Path 02 — On-demand</div>
             <h3 className="display-md" style={{ color: "var(--bone)" }}>
               One-off projects, fixed scope.

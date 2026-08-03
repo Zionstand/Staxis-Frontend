@@ -29,13 +29,15 @@ export default function NdprPage() {
 
   return (
     <div className="about-page legal-page">
-      <section className="ab-hero">
+      {/* data-hero-* drives the shared entrance timeline — see
+          components/marketing/motion/useHeroIntro.ts */}
+      <section className="ab-hero" data-hero-root>
         <div className="mk-container">
-          <span className="eyebrow">Legal</span>
-          <h1 className="display-lg">
+          <span className="eyebrow" data-hero="eyebrow">Legal</span>
+          <h1 className="display-lg" data-hero-title>
             NDPR <span className="italic-hl accent">compliance.</span>
           </h1>
-          <p className="body-lg lede">
+          <p className="body-lg lede" data-hero="sub">
             How we handle personal data under Nigerian data protection law — as a
             business, and as a processor acting for our clients.
           </p>

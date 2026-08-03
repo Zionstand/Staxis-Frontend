@@ -75,20 +75,22 @@ export function SolutionPage({
       </div>
 
       {/* Hero */}
-      <section className="hero">
+      {/* data-hero-* drives the shared entrance timeline — see
+          components/marketing/motion/useHeroIntro.ts */}
+      <section className="hero" data-hero-root>
         <div className="mk-container hero-grid">
           <div>
-            <div className="hero-eyebrow">
+            <div className="hero-eyebrow" data-hero="eyebrow">
               <span className="track-num">{data.hero.trackNum}</span>
               {data.hero.layerLabel}
             </div>
-            <h1 className="display-xl">
+            <h1 className="display-xl" data-hero-title>
               {data.hero.h1Line1}
               <br />
               <span className="italic-hl accent">{data.hero.h1Accent}</span>
             </h1>
-            <p className="hero-sub">{data.hero.sub}</p>
-            <div className="hero-pills">
+            <p className="hero-sub" data-hero="sub">{data.hero.sub}</p>
+            <div className="hero-pills" data-hero="pills">
               {data.hero.pills.map((p, i) => (
                 <span className="pill" key={i}>
                   {p.pre}
@@ -97,7 +99,7 @@ export function SolutionPage({
                 </span>
               ))}
             </div>
-            <div className="hero-ctas">
+            <div className="hero-ctas" data-hero="ctas">
               <Link href="/audit" className="btn btn-primary">
                 Book free audit
                 <ArrowIcon />
@@ -107,13 +109,15 @@ export function SolutionPage({
               </a>
             </div>
           </div>
-          <MiniPanel data={data.hero.mini} signature={heroSignature} />
+          <div data-hero="panel">
+            <MiniPanel data={data.hero.mini} signature={heroSignature} />
+          </div>
         </div>
       </section>
 
       {/* Trust strip */}
       <section className="trust-strip">
-        <div className="mk-container trust-inner">
+        <div className="mk-container trust-inner" data-reveal>
           <div className="trust-label">{data.trust.label}</div>
           <div className="trust-badges">
             {data.trust.badges.map((b) => (
@@ -126,7 +130,7 @@ export function SolutionPage({
       {/* Features */}
       <section className="features">
         <div className="mk-container">
-          <div className="section-header">
+          <div className="section-header" data-reveal>
             <span className="eyebrow">{data.features.eyebrow}</span>
             <h2 className="display-lg">
               {data.features.h2Lead}{" "}
@@ -139,6 +143,7 @@ export function SolutionPage({
               <div
                 className="fg-card"
                 key={g.num}
+                data-reveal
                 style={g.fullWidth ? { gridColumn: "1 / -1" } : undefined}
               >
                 <div className="fg-num">{g.num}</div>
@@ -161,7 +166,7 @@ export function SolutionPage({
       {/* Pricing */}
       <section className="pricing" id="pricing">
         <div className="mk-container">
-          <div className="section-header centered">
+          <div className="section-header centered" data-reveal>
             <span className="eyebrow">{data.pricing.eyebrow}</span>
             <h2 className="display-lg">
               {data.pricing.h2Lead}{" "}
@@ -209,6 +214,7 @@ export function SolutionPage({
                 <div
                   className={`tier${t.featured ? " featured" : ""}`}
                   key={t.name}
+                  data-reveal
                 >
                   {t.badge && <div className="tier-badge">{t.badge}</div>}
                   <div className="tier-name">{t.name}</div>
@@ -279,14 +285,14 @@ export function SolutionPage({
       {/* Use cases */}
       <section className="uc">
         <div className="mk-container">
-          <div className="section-header">
+          <div className="section-header" data-reveal>
             <span className="eyebrow on-dark">{data.useCases.eyebrow}</span>
             <h2 className="display-lg">{data.useCases.h2}</h2>
             <p className="body-lg on-dark">{data.useCases.body}</p>
           </div>
           <div className="uc-grid">
             {data.useCases.cards.map((c) => (
-              <div className="uc-card" key={c.title}>
+              <div className="uc-card" key={c.title} data-reveal>
                 <span className="uc-tag">{c.tag}</span>
                 <h4>{c.title}</h4>
                 {c.rows.map((r) => (
@@ -305,7 +311,7 @@ export function SolutionPage({
       {/* Client story */}
       <section className="story">
         <div className="mk-container story-inner">
-          <div className="story-visual">
+          <div className="story-visual" data-reveal>
             <div className="quote-mark">&ldquo;</div>
             <div>
               <div
@@ -333,7 +339,7 @@ export function SolutionPage({
               </div>
             </div>
           </div>
-          <div className="story-content">
+          <div className="story-content" data-reveal>
             <span className="eyebrow">{data.story.eyebrow}</span>
             <h2 className="display-md">{data.story.h2}</h2>
             <blockquote>{data.story.quote}</blockquote>
@@ -367,12 +373,12 @@ export function SolutionPage({
       {/* Comparison table */}
       <section className="compare">
         <div className="mk-container">
-          <div className="section-header">
+          <div className="section-header" data-reveal>
             <span className="eyebrow">{data.compare.eyebrow}</span>
             <h2 className="display-md">{data.compare.h2}</h2>
             <p className="body-md">{data.compare.body}</p>
           </div>
-          <div className="compare-scroll">
+          <div className="compare-scroll" data-reveal>
             <table className="compare-table">
               <thead>
                 <tr>
@@ -441,7 +447,7 @@ export function SolutionPage({
       {/* Add-ons */}
       {/* <section className="addons">
         <div className="mk-container">
-          <div className="section-header">
+          <div className="section-header" data-reveal>
             <span className="eyebrow on-dark">{data.addons.eyebrow}</span>
             <h2 className="display-lg">{data.addons.h2}</h2>
             <p className="body-lg on-dark">{data.addons.body}</p>
@@ -470,7 +476,7 @@ export function SolutionPage({
       {/* Related tracks */}
       <section className="related">
         <div className="mk-container">
-          <div className="related-header">
+          <div className="related-header" data-reveal>
             <span className="eyebrow">{data.related.eyebrow}</span>
             <h2 className="display-md" style={{ marginTop: "12px" }}>
               {data.related.h2}
@@ -482,6 +488,7 @@ export function SolutionPage({
                 href={c.href}
                 className="related-card"
                 key={c.href}
+                data-reveal
                 prefetch={false}
               >
                 <div className="related-num">{c.num}</div>
@@ -496,7 +503,7 @@ export function SolutionPage({
 
       {/* CTA */}
       <section className="cta" id="audit">
-        <div className="mk-container cta-inner">
+        <div className="mk-container cta-inner" data-reveal>
           <span className="eyebrow on-dark">{data.cta.eyebrow}</span>
           <h2 className="display-lg">
             {data.cta.h2Lead} <span>{data.cta.h2Accent}</span>

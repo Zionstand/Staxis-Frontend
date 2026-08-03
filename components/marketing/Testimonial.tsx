@@ -2,7 +2,7 @@ export function Testimonial() {
   return (
     <section className="testimonial">
       <div className="mk-container testimonial-inner">
-        <div className="testimonial-visual">
+        <div className="testimonial-visual" data-reveal>
           <div className="play-btn">
             <svg viewBox="0 0 20 20" width="20" height="20" aria-hidden="true">
               <path fill="currentColor" d="M6 4l10 6-10 6z" />
@@ -10,7 +10,7 @@ export function Testimonial() {
           </div>
           <span className="duration">2:14</span>
         </div>
-        <div className="testimonial-quote">
+        <div className="testimonial-quote" data-reveal>
           <span className="eyebrow on-dark">
             Client story · Financial services
           </span>

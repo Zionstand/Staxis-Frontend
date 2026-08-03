@@ -61,19 +61,21 @@ export default function CareersPage() {
   return (
     <div className="about-page">
       {/* Hero */}
-      <section className="ab-hero">
+      {/* data-hero-* drives the shared entrance timeline — see
+          components/marketing/motion/useHeroIntro.ts */}
+      <section className="ab-hero" data-hero-root>
         <div className="mk-container">
-          <span className="eyebrow">Careers</span>
-          <h1 className="display-lg">
+          <span className="eyebrow" data-hero="eyebrow">Careers</span>
+          <h1 className="display-lg" data-hero-title>
             Come keep things <br />
             <span className="italic-hl accent">boringly reliable.</span>
           </h1>
-          <p className="body-lg lede">
+          <p className="body-lg lede" data-hero="sub">
             STAXIS runs the infrastructure 100+ Nigerian businesses depend on. That
             only works with engineers who take ownership seriously — and who&apos;d
             rather prevent the incident than be a hero during it.
           </p>
-          <div className="page-ctas">
+          <div className="page-ctas" data-hero="ctas">
             <a href={`mailto:${email}?subject=Open application — STAXIS`} className="btn btn-primary">
               Send an open application
               <ArrowIcon />
@@ -88,7 +90,7 @@ export default function CareersPage() {
       {/* Openings */}
       <section>
         <div className="mk-container">
-          <span className="eyebrow">Open roles</span>
+          <span className="eyebrow" data-reveal>Open roles</span>
           <h2 className="display-md">
             No listed vacancies <span className="italic-hl">right now.</span>
           </h2>
@@ -100,7 +102,7 @@ export default function CareersPage() {
 
           <div className="roles-list">
             {DISCIPLINES.map((d) => (
-              <div className="role-row" key={d.num}>
+              <div className="role-row" key={d.num} data-reveal>
                 <div>
                   <h3>{d.title}</h3>
                   <p>{d.body}</p>
@@ -120,13 +122,13 @@ export default function CareersPage() {
       {/* How we work */}
       <section>
         <div className="mk-container">
-          <span className="eyebrow">How we work</span>
+          <span className="eyebrow" data-reveal>How we work</span>
           <h2 className="display-md">
             What we actually <span className="italic-hl">expect.</span>
           </h2>
           <div className="card-grid val-grid">
             {VALUES.map((v) => (
-              <div key={v.title} className="s-card">
+              <div key={v.title} className="s-card" data-reveal>
                 <h3>{v.title}</h3>
                 <p>{v.body}</p>
               </div>
@@ -137,7 +139,7 @@ export default function CareersPage() {
 
       {/* CTA */}
       <section className="cta">
-        <div className="mk-container cta-inner">
+        <div className="mk-container cta-inner" data-reveal>
           <span className="eyebrow on-dark">Get in touch</span>
           <h2 className="display-lg" style={{ marginTop: "20px" }}>
             Tell us what you <span>build.</span>

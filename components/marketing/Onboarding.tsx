@@ -31,7 +31,7 @@ export function Onboarding() {
   return (
     <section className="onboarding">
       <div className="mk-container">
-        <div className="ob-header">
+        <div className="ob-header" data-reveal>
           <span className="eyebrow">Onboarding</span>
           <h2 className="display-lg">
             From <span className="italic-hl">first call</span> to fully protected
@@ -40,7 +40,7 @@ export function Onboarding() {
         </div>
         <div className="ob-steps">
           {STEPS.map((s) => (
-            <div className="ob-step" key={s.num}>
+            <div className="ob-step" key={s.num} data-reveal>
               <div className="ob-step-num">{s.num}</div>
               <h4>{s.title}</h4>
               <p>{s.desc}</p>

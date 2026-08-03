@@ -54,7 +54,7 @@ const BADGES = [
 export function TrustStrip() {
   return (
     <section className="trust-strip">
-      <div className="mk-container trust-inner">
+      <div className="mk-container trust-inner" data-reveal>
         <div className="trust-label">Governed by</div>
         <div className="trust-badges">
           {BADGES.map((b) => (

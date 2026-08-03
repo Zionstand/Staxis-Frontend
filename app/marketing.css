@@ -2409,3 +2409,45 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ============ GSAP motion layer — starting states ============ */
+/*
+ * These are the *pre-animation* states for the elements GSAP drives. They are
+ * gated on `.staxis-motion`, a class set on <html> by the inline script in
+ * MotionGate before first paint. Three consequences worth keeping in mind
+ * before editing anything below:
+ *
+ *  1. No JavaScript → no class → no rule → the page renders exactly as the
+ *     server sent it. Never move these declarations out from under the class.
+ *  2. The rules must stay in this stylesheet, not in a component, because they
+ *     have to be parsed and applied on the very first paint.
+ *  3. The reduced-motion block above only clamps CSS animation and transition
+ *     durations — it cannot touch a GSAP tween. Honouring the preference is
+ *     done in JS via gsap.matchMedia(); the block here just makes sure the
+ *     starting states are never applied in the first place, so a
+ *     reduced-motion visitor sees finished content even if JS never runs.
+ */
+.staxis-motion .staxis-marketing [data-reveal],
+.staxis-motion .staxis-marketing [data-hero],
+.staxis-motion .staxis-marketing [data-hero-title] {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .staxis-motion .staxis-marketing [data-reveal],
+  .staxis-motion .staxis-marketing [data-hero],
+  .staxis-motion .staxis-marketing [data-hero-title] {
+    opacity: 1;
+  }
+}
+
+/*
+ * Hint the compositor for the two elements that animate largest — the hero
+ * headline lines and the ops panel. Applied only while `.staxis-motion` is
+ * active and removed by GSAP's clearProps once each lands; a permanent
+ * `will-change` on many elements costs more memory than it saves.
+ */
+.staxis-motion .staxis-marketing [data-hero="panel"],
+.staxis-motion .staxis-marketing [data-hero-title] {
+  will-change: transform, opacity;
+}

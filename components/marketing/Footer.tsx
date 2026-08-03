@@ -97,8 +97,7 @@ export function Footer() {
 
         <div className="footer-bottom">
           <span>
-            © {new Date().getFullYear()} Zionstand Digital Technologies. All
-            rights reserved. STAXIS is a subsidiary of Zion Stand.
+            © {new Date().getFullYear()} Staxis by ZDT. All rights reserved.
           </span>
           <span>
             NOC status:{" "}

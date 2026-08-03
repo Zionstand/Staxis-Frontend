@@ -26,13 +26,15 @@ export default function SlaPage() {
 
   return (
     <div className="about-page legal-page">
-      <section className="ab-hero">
+      {/* data-hero-* drives the shared entrance timeline — see
+          components/marketing/motion/useHeroIntro.ts */}
+      <section className="ab-hero" data-hero-root>
         <div className="mk-container">
-          <span className="eyebrow">Legal</span>
-          <h1 className="display-lg">
+          <span className="eyebrow" data-hero="eyebrow">Legal</span>
+          <h1 className="display-lg" data-hero-title>
             Service level <span className="italic-hl accent">agreement.</span>
           </h1>
-          <p className="body-lg lede">
+          <p className="body-lg lede" data-hero="sub">
             What we commit to, how fast we respond, and what happens if we miss.
           </p>
         </div>

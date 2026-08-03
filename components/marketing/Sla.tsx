@@ -12,7 +12,7 @@ export function Sla() {
     <section className="sla">
       <div className="mk-container">
         <div className="sla-panel">
-          <div className="sla-header">
+          <div className="sla-header" data-reveal>
             <div>
               <span className="eyebrow on-dark">SLA and guarantees</span>
               <h2 className="display-md">Written commitments. Not promises.</h2>
@@ -24,9 +24,11 @@ export function Sla() {
           </div>
           <div className="sla-grid">
             {ITEMS.map((i) => (
-              <div className="sla-item" key={i.label}>
+              <div className="sla-item" key={i.label} data-reveal>
                 <div className="sla-value">
-                  {i.value}
+                  {/* "<2" / "<4" keep their prefix through the count — the
+                      parser in useCountUp splits it off deliberately. */}
+                  <span data-count={i.value}>{i.value}</span>
                   <span className="u">{i.unit}</span>
                 </div>
                 <div className="sla-label">{i.label}</div>

@@ -31,7 +31,7 @@ export function Stats() {
   return (
     <section className="stats-section">
       <div className="mk-container">
-        <div className="stats-header">
+        <div className="stats-header" data-reveal>
           <span className="eyebrow">The floor we don&apos;t drop below</span>
           <h2 className="display-lg">
             A managed service <span className="italic-hl">is only as good</span>{" "}
@@ -40,9 +40,12 @@ export function Stats() {
         </div>
         <div className="stats-grid">
           {STATS.map((s) => (
-            <div className="stat" key={s.label}>
+            <div className="stat" key={s.label} data-reveal>
               <div className="stat-value">
-                {s.value}
+                {/* data-count both marks this for the count-up and carries the
+                    target. The real figure stays the rendered text, so it is
+                    what crawlers and no-JS visitors get — see useCountUp. */}
+                <span data-count={s.value}>{s.value}</span>
                 <span className="unit">{s.unit}</span>
               </div>
               <div className="stat-label">{s.label}</div>

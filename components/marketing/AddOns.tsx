@@ -64,7 +64,7 @@ export function AddOns() {
   return (
     <section className="addons">
       <div className="mk-container">
-        <div className="addons-header">
+        <div className="addons-header" data-reveal>
           <span className="eyebrow on-dark">Attach to any plan</span>
           <h2 className="display-lg">Add-on services.</h2>
           <p>
@@ -75,7 +75,7 @@ export function AddOns() {
 
         <div className="addons-table">
           {ADDONS.map((a) => (
-            <div className="addons-row" key={a.num}>
+            <div className="addons-row" key={a.num} data-reveal>
               <span className="addon-num">{a.num}</span>
               <span className="addon-name">{a.name}</span>
               <span className="addon-desc">{a.desc}</span>

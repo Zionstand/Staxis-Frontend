@@ -18,7 +18,7 @@ const SUITES = [
 export function SuiteStrip() {
   return (
     <section className="suite-strip">
-      <div className="mk-container suite-inner">
+      <div className="mk-container suite-inner" data-reveal>
         <div className="suite-label">Suites we run</div>
         <div className="suite-logos">
           {SUITES.map((s) => (

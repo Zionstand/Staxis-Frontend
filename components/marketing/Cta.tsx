@@ -4,7 +4,7 @@ import { ArrowIcon } from "./ArrowIcon";
 export function Cta() {
   return (
     <section className="cta" id="audit">
-      <div className="mk-container cta-inner">
+      <div className="mk-container cta-inner" data-reveal>
         <span className="eyebrow on-dark">Ready when you are</span>
         <h2 className="display-lg" style={{ marginTop: "20px" }}>
           Your infrastructure. <span>Fully managed.</span>

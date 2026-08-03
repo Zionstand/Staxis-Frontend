@@ -64,20 +64,22 @@ export default function AboutPage() {
   return (
     <div className="about-page">
       {/* Hero */}
-      <section className="ab-hero">
+      {/* data-hero-* drives the shared entrance timeline — see
+          components/marketing/motion/useHeroIntro.ts */}
+      <section className="ab-hero" data-hero-root>
         <div className="mk-container">
-          <span className="eyebrow">About STAXIS</span>
-          <h1 className="display-lg">
+          <span className="eyebrow" data-hero="eyebrow">About STAXIS</span>
+          <h1 className="display-lg" data-hero-title>
             Enterprise infrastructure, <br />
             <span className="italic-hl accent">without the enterprise team.</span>
           </h1>
-          <p className="body-lg lede">
+          <p className="body-lg lede" data-hero="sub">
             STAXIS is Zionstand Digital Technologies&apos; managed IT
             infrastructure and digital operations service — built for Nigerian
             businesses that need enterprise-grade technology and the people to
             run it, without building an in-house team.
           </p>
-          <div className="page-ctas">
+          <div className="page-ctas" data-hero="ctas">
             <Link href="/audit" className="btn btn-primary">
               Book a free audit
               <ArrowIcon />
@@ -122,27 +124,32 @@ export default function AboutPage() {
       <section className="ab-stats">
         <div className="mk-container">
           <div className="stat-grid">
-            <div className="stat">
+            <div className="stat" data-reveal>
               <div className="k">Uptime guarantee</div>
               <div className="v">
-                99.9<span className="u">%</span>
+                <span data-count="99.9">99.9</span>
+                <span className="u">%</span>
               </div>
             </div>
-            <div className="stat">
+            <div className="stat" data-reveal>
               <div className="k">Response time</div>
               <div className="v">
-                &lt;2<span className="u">hr</span>
+                <span data-count="<2">&lt;2</span>
+                <span className="u">hr</span>
               </div>
             </div>
-            <div className="stat">
+            <div className="stat" data-reveal>
               <div className="k">Businesses served</div>
               <div className="v">
-                100<span className="u">+</span>
+                <span data-count="100">100</span>
+                <span className="u">+</span>
               </div>
             </div>
-            <div className="stat">
+            <div className="stat" data-reveal>
               <div className="k">Cities</div>
-              <div className="v">3</div>
+              <div className="v">
+                <span data-count="3">3</span>
+              </div>
             </div>
           </div>
         </div>
@@ -151,7 +158,7 @@ export default function AboutPage() {
       {/* Disciplines */}
       <section>
         <div className="mk-container">
-          <span className="eyebrow">What we manage</span>
+          <span className="eyebrow" data-reveal>What we manage</span>
           <h2 className="display-md">
             One platform. <span className="italic-hl">Four disciplines.</span>
           </h2>
@@ -162,6 +169,7 @@ export default function AboutPage() {
                 href={d.href}
                 className="s-card"
                 prefetch={false}
+                data-reveal
               >
                 <span className="num">{d.num}</span>
                 <h3>{d.title}</h3>
@@ -176,13 +184,13 @@ export default function AboutPage() {
       {/* Values */}
       <section>
         <div className="mk-container">
-          <span className="eyebrow">How we work</span>
+          <span className="eyebrow" data-reveal>How we work</span>
           <h2 className="display-md">
             The way we <span className="italic-hl">run it.</span>
           </h2>
           <div className="card-grid val-grid">
             {VALUES.map((v) => (
-              <div key={v.title} className="s-card">
+              <div key={v.title} className="s-card" data-reveal>
                 <h3>{v.title}</h3>
                 <p>{v.body}</p>
               </div>
@@ -193,7 +201,7 @@ export default function AboutPage() {
 
       {/* CTA (reuses the marketing .cta band) */}
       <section className="cta">
-        <div className="mk-container cta-inner">
+        <div className="mk-container cta-inner" data-reveal>
           <span className="eyebrow on-dark">Get started</span>
           <h2 className="display-lg" style={{ marginTop: "20px" }}>
             Let&apos;s look at <span>your systems.</span>

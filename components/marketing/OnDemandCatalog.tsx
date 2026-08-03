@@ -46,7 +46,7 @@ export function OnDemandCatalog({
     <>
       <section className="categories" id="services">
         <div className="mk-container">
-          <div className="cat-tabs" role="tablist">
+          <div className="cat-tabs" role="tablist" data-reveal>
             <button
               className={`cat-tab${active === "all" ? " active" : ""}`}
               role="tab"
@@ -72,7 +72,10 @@ export function OnDemandCatalog({
 
       <section className="services">
         <div className="mk-container">
-          <div className="svc-grid">
+          {/* data-reveal sits on the grid, not the cards: switching category
+              tabs mounts a fresh set of .svc-card elements, which the CSS start
+              state would hide with no ScrollTrigger left to reveal them. */}
+          <div className="svc-grid" data-reveal>
             {shown.map(({ task, cat }) => {
               const buyable =
                 task.pricingType === "FIXED" && (task.fixedPrice ?? 0) > 0;

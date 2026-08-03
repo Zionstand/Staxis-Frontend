@@ -30,14 +30,16 @@ const STORIES = [
 export default function CaseStudiesPage() {
   return (
     <div className="about-page">
-      <section className="ab-hero">
+      {/* data-hero-* drives the shared entrance timeline — see
+          components/marketing/motion/useHeroIntro.ts */}
+      <section className="ab-hero" data-hero-root>
         <div className="mk-container">
-          <span className="eyebrow">Client stories</span>
-          <h1 className="display-lg">
+          <span className="eyebrow" data-hero="eyebrow">Client stories</span>
+          <h1 className="display-lg" data-hero-title>
             The work, <br />
             <span className="italic-hl accent">and what it changed.</span>
           </h1>
-          <p className="body-lg lede">
+          <p className="body-lg lede" data-hero="sub">
             Every engagement below runs under a service-level agreement. These are
             the outcomes our clients measured — not projections.
           </p>
@@ -55,7 +57,7 @@ export default function CaseStudiesPage() {
 
       <section>
         <div className="mk-container">
-          <span className="eyebrow">Selected engagements</span>
+          <span className="eyebrow" data-reveal>Selected engagements</span>
           <h2 className="display-md">
             Four tracks. <span className="italic-hl">Four stories.</span>
           </h2>
@@ -64,7 +66,7 @@ export default function CaseStudiesPage() {
             {STORIES.map(({ data, href }) => {
               const s = data.story;
               return (
-                <Link key={href} href={href} className="cs-card" prefetch={false}>
+                <Link key={href} href={href} className="cs-card" prefetch={false} data-reveal>
                   <span className="cs-meta">{s.metaLabel}</span>
                   <h3>{s.h2}</h3>
                   <p className="cs-quote">{s.quote}</p>
@@ -100,7 +102,7 @@ export default function CaseStudiesPage() {
       </section>
 
       <section className="cta">
-        <div className="mk-container cta-inner">
+        <div className="mk-container cta-inner" data-reveal>
           <span className="eyebrow on-dark">Your turn</span>
           <h2 className="display-lg" style={{ marginTop: "20px" }}>
             Let&apos;s look at <span>your systems.</span>

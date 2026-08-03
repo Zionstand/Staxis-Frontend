@@ -24,13 +24,15 @@ export default function ContactPage() {
   return (
     <div className="contact-page">
       {/* Hero */}
-      <section className="ct-hero">
+      {/* data-hero-* drives the shared entrance timeline — see
+          components/marketing/motion/useHeroIntro.ts */}
+      <section className="ct-hero" data-hero-root>
         <div className="mk-container">
-          <span className="eyebrow">Contact</span>
-          <h1 className="display-lg">
+          <span className="eyebrow" data-hero="eyebrow">Contact</span>
+          <h1 className="display-lg" data-hero-title>
             Let&apos;s <span className="italic-hl accent">talk.</span>
           </h1>
-          <p className="body-lg lede">
+          <p className="body-lg lede" data-hero="sub">
             Questions about a plan, a one-off project, or your current setup?
             Reach us directly, or send a message and we&apos;ll come back to you.
           </p>
@@ -76,7 +78,7 @@ export default function ContactPage() {
 
       {/* CTA (reuses the marketing .cta band) */}
       <section className="cta">
-        <div className="mk-container cta-inner">
+        <div className="mk-container cta-inner" data-reveal>
           <span className="eyebrow on-dark">Prefer to start with a look?</span>
           <h2 className="display-lg" style={{ marginTop: "20px" }}>
             Book a <span>free audit.</span>

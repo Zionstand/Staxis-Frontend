@@ -141,7 +141,7 @@ export function Solutions() {
   return (
     <section className="solutions" id="pricing">
       <div className="mk-container">
-        <div className="solutions-header">
+        <div className="solutions-header" data-reveal>
           <div>
             <span className="eyebrow on-dark">Four managed tracks</span>
             <h2 className="display-lg">
@@ -158,7 +158,7 @@ export function Solutions() {
           </p>
         </div>
 
-        <div className="tabs" role="tablist">
+        <div className="tabs" role="tablist" data-reveal>
           {TRACKS.map((t) => (
             <button
               key={t.id}

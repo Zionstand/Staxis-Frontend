@@ -103,24 +103,26 @@ export default async function OnDemandPage() {
       </div>
 
       {/* Hero */}
-      <section className="hero">
+      {/* data-hero-* drives the shared entrance timeline — see
+          components/marketing/motion/useHeroIntro.ts */}
+      <section className="hero" data-hero-root>
         <div className="mk-container hero-grid">
           <div>
-            <div className="hero-eyebrow">
+            <div className="hero-eyebrow" data-hero="eyebrow">
               <span className="badge">{serviceCount || "—"}</span>
               On-demand services · Fixed scope · Fixed price
             </div>
-            <h1 className="display-xl">
+            <h1 className="display-xl" data-hero-title>
               One-off projects.
               <br />
               <span className="italic-hl accent">Delivered. Handed over.</span>
             </h1>
-            <p className="hero-sub">
+            <p className="hero-sub" data-hero="sub">
               You know what you need. We scope it, deliver it, document it, and
               hand it over. Same senior engineers as our managed clients. No
               retainer required. Optional handover to ongoing support.
             </p>
-            <div className="hero-pills">
+            <div className="hero-pills" data-hero="pills">
               {cheapest !== null && (
                 <span className="pill">
                   From <b>{formatNaira(cheapest)}</b>/project
@@ -133,7 +135,7 @@ export default async function OnDemandPage() {
                 <b>100%</b> fixed price
               </span>
             </div>
-            <div className="hero-ctas">
+            <div className="hero-ctas" data-hero="ctas">
               <a href="#services" className="btn btn-primary">
                 Browse catalog
                 <ArrowIcon />
@@ -144,7 +146,7 @@ export default async function OnDemandPage() {
             </div>
           </div>
 
-          <div className="deliv-panel">
+          <div className="deliv-panel" data-hero="panel">
             <div className="deliv-header">
               <div className="deliv-title">What you get on delivery day</div>
               <div className="deliv-status">Complete</div>
@@ -170,7 +172,7 @@ export default async function OnDemandPage() {
       {/* How it works */}
       <section className="how">
         <div className="mk-container">
-          <div className="how-header">
+          <div className="how-header" data-reveal>
             <span className="eyebrow">How on-demand works</span>
             <h2 className="display-lg">
               Three steps. <span className="italic-hl">No subscription trap.</span>
@@ -178,7 +180,7 @@ export default async function OnDemandPage() {
           </div>
           <div className="how-grid">
             {HOW.map((s) => (
-              <div className="how-card" key={s.num}>
+              <div className="how-card" key={s.num} data-reveal>
                 <div className="how-num">{s.num}</div>
                 <h4>{s.title}</h4>
                 <p>{s.body}</p>
@@ -215,7 +217,7 @@ export default async function OnDemandPage() {
           </div>
           <div className="vs-inner">
             {VS.map((card) => (
-              <div className="vs-card" key={card.tag}>
+              <div className="vs-card" key={card.tag} data-reveal>
                 <div className="vs-tag">{card.tag}</div>
                 <h3>{card.h}</h3>
                 <ul>
@@ -241,7 +243,7 @@ export default async function OnDemandPage() {
       {/* Founding client offer */}
       <section className="offer">
         <div className="mk-container">
-          <div className="offer-inner">
+          <div className="offer-inner" data-reveal>
             <div>
               <div className="offer-tag">Founding client offer</div>
               <h3>
@@ -265,7 +267,7 @@ export default async function OnDemandPage() {
 
       {/* CTA */}
       <section className="cta" id="audit">
-        <div className="mk-container cta-inner">
+        <div className="mk-container cta-inner" data-reveal>
           <span className="eyebrow on-dark">Ready when you are</span>
           <h2 className="display-lg">
             Your project. <span>Scoped, delivered, done.</span>

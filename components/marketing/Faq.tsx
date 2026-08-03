@@ -39,7 +39,7 @@ export function Faq() {
   return (
     <section className="faq" id="faq">
       <div className="mk-container faq-inner">
-        <div className="faq-side">
+        <div className="faq-side" data-reveal>
           <span className="eyebrow">Questions</span>
           <h2 className="display-md">The things people ask us before signing.</h2>
           <p className="body-md">
@@ -52,7 +52,11 @@ export function Faq() {
         </div>
         <div className="faq-list">
           {FAQS.map((item, i) => (
-            <div className={`faq-item${i === open ? " open" : ""}`} key={item.q}>
+            <div
+              className={`faq-item${i === open ? " open" : ""}`}
+              key={item.q}
+              data-reveal
+            >
               <button
                 className="faq-q"
                 aria-expanded={i === open}

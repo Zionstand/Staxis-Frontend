@@ -55,7 +55,7 @@ export function Cost() {
   return (
     <section className="cost" id="cost">
       <div className="mk-container">
-        <div className="cost-header">
+        <div className="cost-header" data-reveal>
           <span className="eyebrow">The honest comparison</span>
           <h2 className="display-lg">What you&apos;re really choosing between.</h2>
           <p className="body-lg">
@@ -67,8 +67,14 @@ export function Cost() {
 
         <div className="cost-grid">
           {CARDS.map((card) => (
+            // The three cards enter the viewport together, so the reveal
+            // batches them and staggers in source order: doing nothing → hire
+            // internally → STAXIS. That ordering is the argument this section
+            // makes, and the stagger is what stops all three landing at once
+            // and flattening it into a wall of numbers.
             <div
               key={card.tag}
+              data-reveal
               className={`cost-card${card.recommended ? " staxis" : ""}`}
             >
               {card.recommended && <span className="cost-badge">Recommended</span>}
