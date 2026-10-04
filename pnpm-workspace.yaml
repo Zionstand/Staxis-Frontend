@@ -1,3 +1,22 @@
+# Supply-chain hardening. Requires pnpm >= 10.26 — see the `packageManager`
+# field in package.json, which pins it. On pnpm < 10.16 these keys are silently
+# IGNORED, so a downgrade quietly removes the protection rather than erroring.
+#
+# minimumReleaseAge: minutes a version must have existed before we will install
+# it. Malicious releases are typically caught and unpublished within hours (the
+# chalk/debug compromise took ~2.5h, Shai-Hulud ~12h), so a one-day quarantine
+# blocks the window in which they are actually installable. It does not slow
+# anything down in practice: the lockfile already decides what gets installed,
+# and this only applies when resolving something new.
+minimumReleaseAge: 1440
+
+# Transitive deps must come from the registry — never a git URL or tarball,
+# which is how a compromised package smuggles in code the registry never saw.
+blockExoticSubdeps: true
+
+# pnpm blocks postinstall scripts unless a package is listed here. Nothing in
+# this app needs one; the entries below are packages whose build we have
+# explicitly declined, recorded so pnpm stops asking.
 ignoredBuiltDependencies:
   - sharp
   - unrs-resolver
