@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { Logo } from "../Logo";
 
@@ -53,9 +52,7 @@ export function Footer() {
       <div className="mk-container">
         <div className="footer-grid">
           <div className="footer-brand">
-            <Link href={"/"} className="flex items-center">
-              <Logo type="red" />
-            </Link>
+            <Logo compact />
             <p>
               STAXIS is Zionstand Digital Technologies&apos; managed IT
               infrastructure and digital operations service. Built for Nigerian
@@ -97,7 +94,8 @@ export function Footer() {
 
         <div className="footer-bottom">
           <span>
-            © {new Date().getFullYear()} Staxis by ZDT. All rights reserved.
+            © {new Date().getFullYear()} Zionstand Digital Technologies. All
+            rights reserved. STAXIS is a subsidiary of ZionStand.
           </span>
           <span>
             NOC status:{" "}

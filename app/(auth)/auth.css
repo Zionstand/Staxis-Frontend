@@ -63,6 +63,34 @@
     display: none;
   }
 }
+@media (max-width: 640px) {
+  .staxis-auth .login-form-side {
+    padding: 20px 16px 24px;
+  }
+  .staxis-auth .login-top {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  .staxis-auth .login-form-wrap {
+    padding: 28px 0 20px;
+  }
+  .staxis-auth .form-row {
+    grid-template-columns: 1fr;
+  }
+  .staxis-auth .form-check {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .staxis-auth .login-foot {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .staxis-auth .turnstile-slot {
+    overflow-x: auto;
+  }
+}
 .staxis-auth .login-form-side {
   display: flex;
   flex-direction: column;

@@ -38,6 +38,7 @@ export default function NewBroadcastPage() {
 
   const [tracks, setTracks] = useState<Track[]>([]);
   const [selectedTrackIds, setSelectedTrackIds] = useState<Set<string>>(new Set());
+  const [includeOnDemand, setIncludeOnDemand] = useState(false);
   const [recipients, setRecipients] = useState<Recipient[]>([]);
   const [filtered, setFiltered] = useState<Recipient[]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -92,6 +93,7 @@ export default function NewBroadcastPage() {
     setLoadingRecipients(true);
     const params = new URLSearchParams();
     selectedTrackIds.forEach((id) => params.append("trackIds", id));
+    if (includeOnDemand) params.append("includeOnDemand", "true");
     api.get(`/broadcast/recipients?${params.toString()}`)
       .then((res) => {
         const users: Recipient[] = res.data.users;
@@ -101,7 +103,7 @@ export default function NewBroadcastPage() {
       })
       .catch(() => toast.error("Failed to load recipients"))
       .finally(() => setLoadingRecipients(false));
-  }, [selectedTrackIds]);
+  }, [selectedTrackIds, includeOnDemand]);
 
   useEffect(() => {
     const q = recipientSearch.toLowerCase();
@@ -129,6 +131,7 @@ export default function NewBroadcastPage() {
   };
   const selectAllUsers = () => {
     setSelectedTrackIds(new Set());
+    setIncludeOnDemand(false);
     setRecipientSearch("");
   };
 
@@ -178,6 +181,7 @@ export default function NewBroadcastPage() {
         content: html,
         recipientIds: Array.from(selected),
         targetTrackIds: Array.from(selectedTrackIds),
+        includeOnDemand,
         ...(attachmentData.length > 0 && { attachments: attachmentData }),
       });
       toast.success(res.data.message ?? "Broadcast sent!");
@@ -190,7 +194,7 @@ export default function NewBroadcastPage() {
     }
   };
 
-  const isAllUsers = selectedTrackIds.size === 0;
+  const isAllUsers = selectedTrackIds.size === 0 && !includeOnDemand;
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>
@@ -313,6 +317,14 @@ export default function NewBroadcastPage() {
                   {t.label}
                 </button>
               ))}
+              <button
+                type="button"
+                className={`tag ${includeOnDemand ? "tag-danger" : "tag-neutral"}`}
+                style={{ cursor: "pointer", border: "none" }}
+                onClick={() => setIncludeOnDemand((v) => !v)}
+              >
+                On-Demand Customers
+              </button>
             </div>
           </div>
 

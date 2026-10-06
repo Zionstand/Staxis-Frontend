@@ -38,9 +38,7 @@ export default function OnboardingPage() {
     <div className="onboarding-page">
       {/* Top bar */}
       <header className="ob-top">
-        <Link href={"/"} className="flex items-center">
-          <Logo type="red" />
-        </Link>
+        <Logo />
         <span className="ob-step-count">
           Step {step} of {totalSteps}
         </span>

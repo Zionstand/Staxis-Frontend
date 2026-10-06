@@ -22,6 +22,24 @@ export type User = {
   onboardingCompleted?: boolean;
 } | null;
 
+type StoredUser = Exclude<User, null>;
+
+function isStoredUser(value: unknown): value is StoredUser {
+  if (!value || typeof value !== "object") return false;
+
+  const candidate = value as Record<string, unknown>;
+  return (
+    typeof candidate.id === "string" &&
+    typeof candidate.email === "string" &&
+    typeof candidate.firstName === "string" &&
+    typeof candidate.lastName === "string" &&
+    typeof candidate.username === "string" &&
+    typeof candidate.phoneNumber === "string" &&
+    (candidate.image === null || typeof candidate.image === "string") &&
+    typeof candidate.role === "string"
+  );
+}
+
 type AuthState = {
   user: User;
   setUser: (user: User) => void;
@@ -34,7 +52,6 @@ export const useAuth = create<AuthState>()(
   persist(
     (set) => ({
       user: null,
-      currentRole: null,
       setUser: (user) => set({ user }),
       clearUser: () => set({ user: null }),
       _hasHydrated: false,
@@ -42,6 +59,14 @@ export const useAuth = create<AuthState>()(
     }),
     {
       name: "auth-user",
+      version: 2,
+      partialize: (state) => ({ user: state.user }),
+      migrate: (persistedState) => {
+        const savedUser = (persistedState as { user?: unknown } | null)?.user;
+        return {
+          user: isStoredUser(savedUser) ? savedUser : null,
+        };
+      },
       onRehydrateStorage: () => (state, error) => {
         // localStorage is synchronous, so this callback runs *inside* the
         // `create()` call above — `useAuth` is still in its TDZ here, and
@@ -57,6 +82,9 @@ export const useAuth = create<AuthState>()(
           } catch {
             // storage unavailable — the fallback below still unblocks the app
           }
+        }
+        if (state && !isStoredUser(state.user)) {
+          state.clearUser();
         }
         // On a rehydration error zustand calls this with `state` undefined, so
         // this alone isn't enough; see the safety net below.

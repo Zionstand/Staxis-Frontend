@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { useAuth } from "@/store/useAuth";
 import { useRouter, usePathname } from "next/navigation";
+import { getDashboardPath } from "./use-role-redirect";
 
 export function useAuthGuard() {
   const { user, _hasHydrated } = useAuth();
@@ -12,9 +13,14 @@ export function useAuthGuard() {
   useEffect(() => {
     if (!_hasHydrated) return;
 
-    // Not logged in → send to auth page
+    // Not logged in / session expired → send to auth page.
+    // Hard redirect (not router.push): this must be as bulletproof as the
+    // axios interceptor's redirect in lib/api.ts. A soft client-side push
+    // here was silently failing to move users off a dead session on some
+    // navigations (e.g. typing the dashboard URL directly), leaving them
+    // stuck on the AppLoading screen indefinitely.
     if (!user) {
-      router.push("/auth");
+      window.location.assign("/auth");
       return;
     }
 
@@ -24,7 +30,7 @@ export function useAuthGuard() {
 
     // Client trying to access admin area
     if (isAdminArea && user.role !== "ADMIN") {
-      router.push("/dashboard");
+      router.push(getDashboardPath(user));
       return;
     }
 

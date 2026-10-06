@@ -83,8 +83,9 @@ export function StaxisAuth() {
       {/* Form side */}
       <div className="login-form-side">
         <div className="login-top">
-          <Link href={"/"} className="flex items-center">
-            <Logo type="red" />
+          <Logo compact />
+          <Link href="/" className="back">
+            ← Back to staxis.com
           </Link>
         </div>
 
@@ -158,9 +159,7 @@ export function StaxisAuth() {
       {/* Marketing side */}
       <div className="login-side">
         <div className="login-side-inner">
-          <Link href={"/"} className="flex items-center">
-            <Logo type="red" />
-          </Link>
+          <Logo compact />
 
           <div className="login-quote">
             <div className="login-quote-eyebrow">

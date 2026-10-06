@@ -16,6 +16,21 @@
     grid-template-columns: 1fr;
   }
 }
+@media (max-width: 560px) {
+  .staxis-app .support-hero {
+    padding: 20px;
+    gap: 20px;
+  }
+  .staxis-app .support-hero h2 {
+    font-size: 24px;
+  }
+  .staxis-app .contact-opt {
+    align-items: flex-start;
+  }
+  .staxis-app .contact-opt-sub {
+    word-break: break-word;
+  }
+}
 .staxis-app .support-hero h2 {
   font-family: var(--f-display);
   font-size: 28px;

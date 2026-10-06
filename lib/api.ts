@@ -37,6 +37,17 @@ function processQueue(error: any) {
   failedQueue = [];
 }
 
+export function clearAuthStorage() {
+  const { clearUser } = useAuth.getState();
+  clearUser();
+
+  if (typeof window === "undefined") return;
+
+  for (const key of ["auth-user", "currentRole", "lastVisitedPath"]) {
+    localStorage.removeItem(key);
+  }
+}
+
 api.interceptors.response.use(
   (response) => response,
   async (error: AxiosError & { config?: any }) => {
@@ -83,12 +94,8 @@ api.interceptors.response.use(
         // than relying solely on Zustand's persist middleware to sync it —
         // this is the exact state a stuck session used to need "clear site
         // data" to escape, so a forced logout must leave nothing behind.
-        const { clearUser } = useAuth.getState();
-        clearUser();
-        if (typeof window !== "undefined") {
-          localStorage.removeItem("auth-user");
-          window.location.assign("/auth");
-        }
+        clearAuthStorage();
+        if (typeof window !== "undefined") window.location.assign("/auth");
 
         return Promise.reject(err);
       }
@@ -121,12 +128,8 @@ api.interceptors.response.use(
     // Business logic ForbiddenExceptions have custom messages (e.g. "You must purchase
     // this product first"), while the auth/roles guard returns exactly "Forbidden".
     if (message === "Unauthorized" || message === "Forbidden") {
-      const { clearUser } = useAuth.getState();
-      clearUser();
-      if (typeof window !== "undefined") {
-        localStorage.removeItem("auth-user");
-        window.location.assign("/auth");
-      }
+      clearAuthStorage();
+      if (typeof window !== "undefined") window.location.assign("/auth");
     }
 
     return Promise.reject(error);
