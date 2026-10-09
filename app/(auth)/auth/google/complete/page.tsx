@@ -49,9 +49,7 @@ function GoogleCompleteInner() {
           decodeURIComponent(match.split("=").slice(1).join("=")),
         );
         setUser(user);
-      } catch {
-        // Corrupt cookie — silently ignore, user will hit the auth guard
-      }
+      } catch {}
       document.cookie = "_g_user=; path=/; max-age=0";
     }
 
