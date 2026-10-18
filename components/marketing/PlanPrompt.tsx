@@ -6,7 +6,7 @@ import { ArrowIcon } from "./ArrowIcon";
 
 /**
  * The "not sure which plan fits?" prompt, in two stages:
- *  1. ~3s after load, a modal opens once per session, covering the screen with a
+ *  1. ~3s after the first interaction, a modal opens once per session with a
  *     dismissible (X) invitation to book the free audit.
  *  2. Once the user closes it, the sticky bottom bar takes over and follows them
  *     as they scroll (appears past the hero, hides near the footer) — the same
@@ -20,22 +20,38 @@ const OPEN_DELAY_MS = 3000;
 
 export function PlanPrompt() {
   const [modalOpen, setModalOpen] = useState(false);
-  const [dismissed, setDismissed] = useState(true); // assume seen until we check
+  const [dismissed, setDismissed] = useState(() => {
+    if (typeof window === "undefined") return false;
+    try {
+      return sessionStorage.getItem(SEEN_KEY) === "1";
+    } catch {
+      return false;
+    }
+  });
   const [stickyVisible, setStickyVisible] = useState(false);
 
-  // Decide whether to schedule the modal (client-only; avoids SSR/hydration
-  // divergence since sessionStorage isn't available on the server).
+  // Both states initially render the closed modal and hidden sticky bar. Only
+  // the client effect uses the stored dismissal to decide whether to listen.
   useEffect(() => {
-    const seen =
-      typeof window !== "undefined" && sessionStorage.getItem(SEEN_KEY) === "1";
-    if (seen) {
-      setDismissed(true);
-      return;
-    }
-    setDismissed(false);
-    const t = setTimeout(() => setModalOpen(true), OPEN_DELAY_MS);
-    return () => clearTimeout(t);
-  }, []);
+    if (dismissed) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const stopListening = () => {
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("pointerdown", schedule);
+      window.removeEventListener("keydown", schedule);
+    };
+    const schedule = () => {
+      stopListening();
+      timer = setTimeout(() => setModalOpen(true), OPEN_DELAY_MS);
+    };
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("pointerdown", schedule, { once: true });
+    window.addEventListener("keydown", schedule, { once: true });
+    return () => {
+      stopListening();
+      clearTimeout(timer);
+    };
+  }, [dismissed]);
 
   // Sticky bar scroll behaviour — only active once the modal is dismissed.
   useEffect(() => {

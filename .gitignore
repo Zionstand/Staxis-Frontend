@@ -44,3 +44,11 @@ REPO-MAP.md
 *.tsbuildinfo
 next-env.d.ts
 .gstack/
+.claude/worktrees/
+.claude/settings.local.json
+/.performance/
+nextSteps.md
+security_dependency_audit_all_final.json
+security_dependency_audit_final.json
+security_dependency_audit_followup.json
+security_dependency_remediation.md

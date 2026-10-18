@@ -42,7 +42,7 @@ export function Onboarding() {
           {STEPS.map((s) => (
             <div className="ob-step" key={s.num} data-reveal>
               <div className="ob-step-num">{s.num}</div>
-              <h4>{s.title}</h4>
+              <h3>{s.title}</h3>
               <p>{s.desc}</p>
               <div className="ob-time">{s.time}</div>
             </div>

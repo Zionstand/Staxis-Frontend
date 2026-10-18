@@ -1,12 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { usePaystackPayment } from "react-paystack";
 import { toast } from "sonner";
 import axios from "axios";
 import { env } from "@/lib/env";
+import { openPaystackCheckout, readPaymentReference } from "@/lib/payment-checkout";
 import {
   ORDER_STATUS_CONFIG,
   ServiceOrder,
@@ -24,9 +24,6 @@ import "../../checkout/checkout.css";
 
 const publicApi = axios.create({ baseURL: env.NEXT_PUBLIC_BACKEND_URL });
 
-const generateRef = () =>
-  `ODG_${Date.now()}_${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
-
 const PILL: Record<ServiceOrderStatus, string> = {
   PENDING_PAYMENT: "is-due",
   PAID: "is-paid",
@@ -41,7 +38,7 @@ export default function TrackOrderClient() {
   const [order, setOrder] = useState<ServiceOrder | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [ref, setRef] = useState(generateRef);
+  const handledReference = useRef<string | null>(null);
 
   const load = useCallback(() => {
     publicApi
@@ -55,39 +52,26 @@ export default function TrackOrderClient() {
     load();
   }, [load]);
 
-  const initializePayment = usePaystackPayment({
-    reference: ref,
-    email: order?.guestEmail ?? order?.user?.email ?? "guest@staxis.io",
-    amount: Math.round((order?.total ?? 0) * 100),
-    publicKey: env.NEXT_PUBLIC_PAYSTACK_KEY ?? "",
-    currency: "NGN",
-  } as never);
-
-  const pay = () => {
+  useEffect(() => {
+    const reference = readPaymentReference(new URLSearchParams(window.location.search));
+    if (!reference || handledReference.current === reference) return;
+    handledReference.current = reference;
     setBusy(true);
-    (initializePayment as never as (o: unknown) => void)({
-      onSuccess: async (resp: { reference?: string }) => {
-        try {
-          const { data } = await publicApi.post<ServiceOrder>(
-            `/services/orders/track/${token}/pay`,
-            { reference: resp?.reference ?? ref },
-          );
-          setOrder(data);
-          toast.success("Payment confirmed. We're on it.");
-        } catch (e) {
-          const m = axios.isAxiosError(e) ? e.response?.data?.message : null;
-          toast.error(
-            m ?? "We couldn't confirm the payment. If you were charged, email us.",
-          );
-        } finally {
-          setBusy(false);
-        }
-      },
-      onClose: () => {
-        setBusy(false);
-        setRef(generateRef());
-      },
-    });
+    publicApi.post<ServiceOrder>(`/services/orders/track/${token}/pay`, { reference })
+      .then(({ data }) => { setOrder(data); toast.success("Payment confirmed. We're on it."); })
+      .catch((e) => toast.error(axios.isAxiosError(e) ? e.response?.data?.message ?? "Payment is not confirmed yet. If you were charged, email us." : "Payment could not be confirmed yet."))
+      .finally(() => setBusy(false));
+  }, [token]);
+
+  const pay = async () => {
+    setBusy(true);
+    try {
+      const { data } = await publicApi.post(`/services/orders/track/${token}/initialize`);
+      openPaystackCheckout(data.authorizationUrl);
+    } catch (e) {
+      toast.error(axios.isAxiosError(e) ? e.response?.data?.message ?? "Could not start payment. Please try again." : e instanceof Error ? e.message : "Could not start payment.");
+      setBusy(false);
+    }
   };
 
   if (loading) {

@@ -1,0 +1,3 @@
+# Preserve package patches and vendored styles byte-for-byte across checkouts.
+patches/*.patch text eol=lf whitespace=-blank-at-eol
+vendor/shadcn/** text eol=lf

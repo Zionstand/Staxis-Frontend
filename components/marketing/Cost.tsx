@@ -79,7 +79,7 @@ export function Cost() {
             >
               {card.recommended && <span className="cost-badge">Recommended</span>}
               <div className="cost-tag">{card.tag}</div>
-              <h4>{card.title}</h4>
+              <h3>{card.title}</h3>
               <div className="cost-total">
                 {card.total}
                 <span className="per">{card.per}</span>

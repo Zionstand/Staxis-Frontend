@@ -3,11 +3,10 @@
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { usePaystackPayment } from "react-paystack";
 import { Loader } from "@/components/Loader";
 import { toast } from "sonner";
 import api from "@/lib/api";
-import { env } from "@/lib/env";
+import { paymentErrorMessage, openPaystackCheckout  } from "@/lib/payment-checkout";
 import { useAuth } from "@/store/useAuth";
 import {
   IconPlus,
@@ -29,8 +28,6 @@ import {
 } from "@/lib/ondemand";
 import "./services.css";
 
-const generateRef = () =>
-  `ODR_${Date.now()}_${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
 
 /* STAXIS pill classes. Labels still come from the shared *_STATUS_CONFIG maps
    so copy stays in one place. */
@@ -65,7 +62,6 @@ export default function ServicesStorefront() {
   const [loading, setLoading] = useState(true);
   const [cart, setCart] = useState<Record<string, number>>({});
   const [placing, setPlacing] = useState(false);
-  const [paystackRef, setPaystackRef] = useState(generateRef);
 
   useEffect(() => {
     Promise.all([
@@ -100,42 +96,17 @@ export default function ServicesStorefront() {
   );
   const cartTotal = cartLines.reduce((s, l) => s + l.lineTotal, 0);
 
-  const paystackConfig = {
-    reference: paystackRef,
-    email: user?.email ?? "",
-    amount: cartTotal * 100,
-    publicKey: env.NEXT_PUBLIC_PAYSTACK_KEY ?? "",
-    currency: "NGN",
-  };
-  const initializePayment = usePaystackPayment(paystackConfig as any);
-
   const add = (taskId: string) =>
     setCart((c) => ({ ...c, [taskId]: (c[taskId] ?? 0) + 1 }));
   const setQty = (taskId: string, qty: number) =>
     setCart((c) => {
       if (qty <= 0) {
-        const { [taskId]: _, ...rest } = c;
-        return rest;
+        const remaining = { ...c };
+        delete remaining[taskId];
+        return remaining;
       }
       return { ...c, [taskId]: qty };
     });
-
-  const onPaid = async (orderId: string, reference: string) => {
-    try {
-      await api.post(`/services/orders/${orderId}/pay`, { reference });
-      toast.success("Payment confirmed — we'll get started and keep you posted.");
-      setCart({});
-      setPaystackRef(generateRef());
-      api.get("/services/orders").then((r) => setOrders(r.data)).catch(() => {});
-    } catch (e: any) {
-      toast.error(
-        e?.response?.data?.message ??
-          "We couldn't confirm the payment. If you were charged, contact support.",
-      );
-    } finally {
-      setPlacing(false);
-    }
-  };
 
   const checkout = async () => {
     if (cartLines.length === 0) return;
@@ -145,16 +116,11 @@ export default function ServicesStorefront() {
       const { data: order } = await api.post("/services/orders", {
         items: cartLines.map((l) => ({ taskId: l.task.id, quantity: l.qty })),
       });
-      (initializePayment as any)({
-        onSuccess: (resp: any) => onPaid(order.id, resp?.reference ?? paystackRef),
-        onClose: () => {
-          setPlacing(false);
-          toast.info("Payment cancelled. Your cart is saved.");
-        },
-      });
-    } catch (e: any) {
+      const { data: checkout } = await api.post(`/services/orders/${order.id}/initialize`);
+      openPaystackCheckout(checkout.authorizationUrl);
+    } catch (e: unknown) {
       setPlacing(false);
-      toast.error(e?.response?.data?.message ?? "Could not start checkout.");
+      toast.error(paymentErrorMessage(e, "Could not start checkout."));
     }
   };
 

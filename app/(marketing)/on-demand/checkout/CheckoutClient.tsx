@@ -3,12 +3,12 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { usePaystackPayment } from "react-paystack";
 import { toast } from "sonner";
 import axios from "axios";
 import { env } from "@/lib/env";
 import { useAuth } from "@/store/useAuth";
 import api from "@/lib/api";
+import { openPaystackCheckout } from "@/lib/payment-checkout";
 import { ServiceCategory, ServiceTask, formatNaira } from "@/lib/ondemand";
 import { ArrowIcon } from "@/components/marketing/ArrowIcon";
 import "./checkout.css";
@@ -26,9 +26,6 @@ import "./checkout.css";
  * bounce them to /auth.
  */
 
-const generateRef = () =>
-  `ODG_${Date.now()}_${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
-
 const publicApi = axios.create({ baseURL: env.NEXT_PUBLIC_BACKEND_URL });
 
 function CheckoutInner() {
@@ -42,7 +39,6 @@ function CheckoutInner() {
   const [loading, setLoading] = useState(true);
   const [cart, setCart] = useState<Record<string, number>>({});
   const [busy, setBusy] = useState(false);
-  const [ref, setRef] = useState(generateRef);
 
   const [form, setForm] = useState({
     name: "",
@@ -62,14 +58,20 @@ function CheckoutInner() {
   const [prefilled, setPrefilled] = useState(false);
   useEffect(() => {
     if (!_hasHydrated || prefilled || !user) return;
-    const fullName = [user.firstName, user.lastName].filter(Boolean).join(" ").trim();
-    setForm((f) => ({
-      ...f,
-      name: f.name || fullName,
-      email: f.email || user.email || "",
-      phone: f.phone || user.phoneNumber || "",
-    }));
-    setPrefilled(true);
+    const timer = window.setTimeout(() => {
+      const fullName = [user.firstName, user.lastName]
+        .filter(Boolean)
+        .join(" ")
+        .trim();
+      setForm((f) => ({
+        ...f,
+        name: f.name || fullName,
+        email: f.email || user.email || "",
+        phone: f.phone || user.phoneNumber || "",
+      }));
+      setPrefilled(true);
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [_hasHydrated, user, prefilled]);
 
   useEffect(() => {
@@ -81,7 +83,9 @@ function CheckoutInner() {
         const initial = params.get("task");
         if (initial) setCart({ [initial]: 1 });
       })
-      .catch(() => toast.error("We couldn't load the catalogue. Please refresh."))
+      .catch(() =>
+        toast.error("We couldn't load the catalogue. Please refresh."),
+      )
       .finally(() => setLoading(false));
     // Query params are read once, on mount — later edits come from the UI.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -89,7 +93,8 @@ function CheckoutInner() {
 
   const taskById = useMemo(() => {
     const m = new Map<string, { task: ServiceTask; cat: ServiceCategory }>();
-    for (const c of catalogue) for (const t of c.tasks) m.set(t.id, { task: t, cat: c });
+    for (const c of catalogue)
+      for (const t of c.tasks) m.set(t.id, { task: t, cat: c });
     return m;
   }, [catalogue]);
 
@@ -99,7 +104,11 @@ function CheckoutInner() {
         .map(([id, qty]) => {
           const entry = taskById.get(id);
           if (!entry) return null;
-          return { ...entry, qty, lineTotal: (entry.task.fixedPrice ?? 0) * qty };
+          return {
+            ...entry,
+            qty,
+            lineTotal: (entry.task.fixedPrice ?? 0) * qty,
+          };
         })
         .filter(Boolean) as {
         task: ServiceTask;
@@ -113,14 +122,6 @@ function CheckoutInner() {
 
   const quoteTask = quoteTaskId ? taskById.get(quoteTaskId) : null;
 
-  const initializePayment = usePaystackPayment({
-    reference: ref,
-    email: form.email || "guest@staxis.io",
-    amount: total * 100,
-    publicKey: env.NEXT_PUBLIC_PAYSTACK_KEY ?? "",
-    currency: "NGN",
-  } as never);
-
   const setQty = (id: string, qty: number) =>
     setCart((c) => {
       if (qty <= 0) {
@@ -131,16 +132,21 @@ function CheckoutInner() {
       return { ...c, [id]: qty };
     });
 
-  const contactValid = form.email.trim().length > 3 && form.name.trim().length > 1;
+  const contactValid =
+    form.email.trim().length > 3 && form.name.trim().length > 1;
 
   /* ── Fixed-price purchase ─────────────────────────────────────────────── */
 
   const buy = async () => {
-    if (!contactValid) return toast.error("We need your name and email address.");
+    if (!contactValid)
+      return toast.error("We need your name and email address.");
     if (lines.length === 0) return toast.error("Your cart is empty.");
     setBusy(true);
     try {
-      const itemsPayload = lines.map((l) => ({ taskId: l.task.id, quantity: l.qty }));
+      const itemsPayload = lines.map((l) => ({
+        taskId: l.task.id,
+        quantity: l.qty,
+      }));
 
       // Signed-in buyers place the order against their own account (cookie-authed
       // `api`), so it lands in their dashboard directly — no guest account, no
@@ -155,35 +161,12 @@ function CheckoutInner() {
             guestCompany: form.company || undefined,
           });
 
-      (initializePayment as never as (o: unknown) => void)({
-        onSuccess: async (resp: { reference?: string }) => {
-          const reference = resp?.reference ?? ref;
-          try {
-            if (user) {
-              await api.post(`/services/orders/${order.id}/pay`, { reference });
-              toast.success("Payment confirmed. Your order is in your dashboard.");
-              router.push("/services");
-            } else {
-              await publicApi.post(
-                `/services/orders/track/${order.publicToken}/pay`,
-                { reference },
-              );
-              router.push(`/on-demand/track/${order.publicToken}`);
-            }
-          } catch (e) {
-            setBusy(false);
-            toast.error(
-              errMsg(e) ??
-                "We couldn't confirm the payment. If you were charged, email us and we'll sort it.",
-            );
-          }
-        },
-        onClose: () => {
-          setBusy(false);
-          setRef(generateRef());
-          toast.info("Payment cancelled. Your selection is still here.");
-        },
-      });
+      const { data: checkout } = user
+        ? await api.post(`/services/orders/${order.id}/initialize`)
+        : await publicApi.post(
+            `/services/orders/track/${order.publicToken}/initialize`,
+          );
+      openPaystackCheckout(checkout.authorizationUrl);
     } catch (e) {
       setBusy(false);
       toast.error(errMsg(e) ?? "Could not start checkout.");
@@ -193,7 +176,8 @@ function CheckoutInner() {
   /* ── Quote request ────────────────────────────────────────────────────── */
 
   const requestQuote = async () => {
-    if (!contactValid) return toast.error("We need your name and email address.");
+    if (!contactValid)
+      return toast.error("We need your name and email address.");
     if (form.summary.trim().length < 5) {
       return toast.error("Tell us briefly what you need.");
     }
@@ -209,7 +193,10 @@ function CheckoutInner() {
       // Signed-in: file the request under their account and send them to the
       // in-dashboard view. Guests: tokenised request + public quote page.
       if (user) {
-        const { data: request } = await api.post("/services/requests/mine", brief);
+        const { data: request } = await api.post(
+          "/services/requests/mine",
+          brief,
+        );
         toast.success("Request sent. We'll come back with a quote.");
         router.push(`/services/${request.id}`);
       } else {
@@ -238,9 +225,7 @@ function CheckoutInner() {
         <Link href="/on-demand" className="svc-link">
           ← Back to catalog
         </Link>
-        <h1>
-          {isQuoteMode ? "Tell us what you need." : "Confirm and pay."}
-        </h1>
+        <h1>{isQuoteMode ? "Tell us what you need." : "Confirm and pay."}</h1>
         <p>
           {isQuoteMode
             ? "Hourly and custom work gets scoped before it gets priced. Send this over and we'll come back with a fixed number — nothing starts until you approve it."
@@ -339,7 +324,8 @@ function CheckoutInner() {
                   onChange={(e) => set("afterHours", e.target.checked)}
                 />
                 <span>
-                  This needs to happen outside business hours (a surcharge may apply)
+                  This needs to happen outside business hours (a surcharge may
+                  apply)
                 </span>
               </label>
             </div>
@@ -387,11 +373,15 @@ function CheckoutInner() {
               <ol className="co-steps">
                 <li>
                   <div className="co-step-label">We scope it</div>
-                  <div className="co-step-meta">Usually within one business day</div>
+                  <div className="co-step-meta">
+                    Usually within one business day
+                  </div>
                 </li>
                 <li>
                   <div className="co-step-label">You get a fixed quote</div>
-                  <div className="co-step-meta">By email, with a link to approve</div>
+                  <div className="co-step-meta">
+                    By email, with a link to approve
+                  </div>
                 </li>
                 <li>
                   <div className="co-step-label">Work starts on approval</div>
@@ -465,8 +455,8 @@ function CheckoutInner() {
                 {busy ? "Processing…" : `Pay ${formatNaira(total)}`}
               </button>
               <p className="co-note">
-                Secured by Paystack. We never see your card details. Work starts as
-                soon as payment clears.
+                Secured by Paystack. We never see your card details. Work starts
+                as soon as payment clears.
               </p>
             </>
           )}

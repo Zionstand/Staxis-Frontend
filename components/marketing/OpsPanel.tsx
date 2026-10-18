@@ -68,7 +68,7 @@ export function OpsPanel() {
           <div className="ops-item" key={e.code}>
             <div className={`ops-icon ${e.icon}`}>{ICON_GLYPH[e.icon]}</div>
             <div className="ops-body">
-              <h6>{e.type}</h6>
+              <span className="ops-event-title">{e.type}</span>
               <p>{e.target}</p>
             </div>
             <div className="ops-time">

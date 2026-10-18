@@ -31,6 +31,7 @@
   --bone-2: #efebe3;
   --ash: #e2ddd3;
   --signal: #b01e28;
+  --signal-on-dark: #e56370;
   --signal-2: #8b1720;
   --signal-glow: rgba(176, 30, 40, 0.14);
   --ember: #e8b547;
@@ -680,7 +681,7 @@
   margin-bottom: 24px;
 }
 .staxis-marketing .hero h1 .accent {
-  color: var(--signal);
+  color: var(--signal-on-dark);
   font-style: italic;
   font-variation-settings: "opsz" 144;
   font-weight: 400;
@@ -836,7 +837,8 @@
 .staxis-marketing .ops-body {
   min-width: 0;
 }
-.staxis-marketing .ops-body h6 {
+.staxis-marketing .ops-event-title {
+  display: block;
   font-size: 13px;
   font-weight: 500;
   color: var(--bone);
@@ -1199,7 +1201,7 @@
 .staxis-marketing .cost-card.staxis .cost-tag {
   color: var(--ember);
 }
-.staxis-marketing .cost-card h4 {
+.staxis-marketing .cost-card h3 {
   font-family: var(--f-display);
   font-size: 26px;
   margin-bottom: 8px;
@@ -1304,7 +1306,7 @@
   line-height: 1.55;
   margin-bottom: 24px;
 }
-.staxis-marketing .footer-col h6 {
+.staxis-marketing .footer-col h2 {
   font-family: var(--f-mono);
   font-size: 10.5px;
   letter-spacing: 0.14em;
@@ -1603,7 +1605,7 @@
   align-items: center;
 }
 .staxis-marketing .tab-num {
-  color: var(--signal);
+  color: var(--signal-on-dark);
   font-weight: 600;
 }
 .staxis-marketing .tab:hover {
@@ -1697,7 +1699,7 @@
   border-bottom: 1px solid var(--line);
   margin-bottom: 24px;
 }
-.staxis-marketing .pv-header h5 {
+.staxis-marketing .pv-header h3 {
   font-family: var(--f-mono);
   font-size: 11px;
   letter-spacing: 0.12em;
@@ -1848,7 +1850,7 @@
   color: var(--signal);
   font-weight: 500;
 }
-.staxis-marketing .od-card h4 {
+.staxis-marketing .od-card h3 {
   font-family: var(--f-display);
   font-weight: 500;
   font-size: 22px;
@@ -1949,7 +1951,7 @@
 .staxis-marketing .addon-num {
   font-family: var(--f-mono);
   font-size: 10.5px;
-  color: var(--signal);
+  color: var(--signal-on-dark);
   letter-spacing: 0.1em;
 }
 .staxis-marketing .addon-name {
@@ -2145,7 +2147,7 @@
   font-variation-settings: "opsz" 144;
 }
 .staxis-marketing .testimonial-quote blockquote span {
-  color: var(--signal);
+  color: var(--signal-on-dark);
   font-style: italic;
   font-weight: 300;
 }
@@ -2223,7 +2225,7 @@
   margin-bottom: 16px;
   letter-spacing: -0.03em;
 }
-.staxis-marketing .ob-step h4 {
+.staxis-marketing .ob-step h3 {
   font-size: 17px;
   font-weight: 600;
   margin-bottom: 10px;
@@ -2444,7 +2446,7 @@
   margin-bottom: 24px;
 }
 .staxis-marketing .cta h2 span {
-  color: var(--signal);
+  color: var(--signal-on-dark);
   font-style: italic;
   font-weight: 300;
 }
@@ -2590,7 +2592,7 @@
   margin-bottom: 16px;
 }
 .staxis-marketing .plan-modal h3 .accent {
-  color: var(--signal);
+  color: var(--signal-on-dark);
   font-style: italic;
   font-variation-settings: "opsz" 144;
   font-weight: 400;
@@ -2631,44 +2633,5 @@
   }
 }
 
-/* ============ GSAP motion layer — starting states ============ */
-/*
- * These are the *pre-animation* states for the elements GSAP drives. They are
- * gated on `.staxis-motion`, a class set on <html> by the inline script in
- * MotionGate before first paint. Three consequences worth keeping in mind
- * before editing anything below:
- *
- *  1. No JavaScript → no class → no rule → the page renders exactly as the
- *     server sent it. Never move these declarations out from under the class.
- *  2. The rules must stay in this stylesheet, not in a component, because they
- *     have to be parsed and applied on the very first paint.
- *  3. The reduced-motion block above only clamps CSS animation and transition
- *     durations — it cannot touch a GSAP tween. Honouring the preference is
- *     done in JS via gsap.matchMedia(); the block here just makes sure the
- *     starting states are never applied in the first place, so a
- *     reduced-motion visitor sees finished content even if JS never runs.
- */
-.staxis-motion .staxis-marketing [data-reveal],
-.staxis-motion .staxis-marketing [data-hero],
-.staxis-motion .staxis-marketing [data-hero-title] {
-  opacity: 0;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .staxis-motion .staxis-marketing [data-reveal],
-  .staxis-motion .staxis-marketing [data-hero],
-  .staxis-motion .staxis-marketing [data-hero-title] {
-    opacity: 1;
-  }
-}
-
-/*
- * Hint the compositor for the two elements that animate largest — the hero
- * headline lines and the ops panel. Applied only while `.staxis-motion` is
- * active and removed by GSAP's clearProps once each lands; a permanent
- * `will-change` on many elements costs more memory than it saves.
- */
-.staxis-motion .staxis-marketing [data-hero="panel"],
-.staxis-motion .staxis-marketing [data-hero-title] {
-  will-change: transform, opacity;
-}
+/* Motion progressively enhances offscreen content after interaction. Never
+   hide server-rendered content while waiting for JavaScript or web fonts. */

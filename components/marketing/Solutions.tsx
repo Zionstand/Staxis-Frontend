@@ -146,7 +146,7 @@ export function Solutions() {
             <span className="eyebrow on-dark">Four managed tracks</span>
             <h2 className="display-lg">
               One platform.{" "}
-              <span className="italic-hl" style={{ color: "var(--signal)" }}>
+              <span className="italic-hl" style={{ color: "var(--signal-on-dark)" }}>
                 Four disciplines.
               </span>
             </h2>
@@ -204,7 +204,7 @@ export function Solutions() {
             </div>
             <div className="panel-visual">
               <div className="pv-header">
-                <h5>{track.visualTitle}</h5>
+                <h3>{track.visualTitle}</h3>
                 <span className="badge">{track.badge}</span>
               </div>
               <div className="pv-grid">

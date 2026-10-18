@@ -1,14 +1,12 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { usePaystackPayment } from "react-paystack";
 import { Loader } from "@/components/Loader";
 import { toast } from "sonner";
 import api from "@/lib/api";
-import { env } from "@/lib/env";
-import { useAuth } from "@/store/useAuth";
+import { paymentErrorMessage, openPaystackCheckout, readPaymentReference  } from "@/lib/payment-checkout";
 import {
   ServiceOrder,
   ServiceOrderStatus,
@@ -19,8 +17,6 @@ import {
 } from "@/lib/ondemand";
 import "../../services.css";
 
-const generateRef = () =>
-  `ODO_${Date.now()}_${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
 
 /* STAXIS pill class per order status. Labels still come from
    ORDER_STATUS_CONFIG so copy stays in one place. */
@@ -35,11 +31,10 @@ const ORDER_TAG: Record<ServiceOrderStatus, string> = {
 
 export default function ServiceOrderDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const { user } = useAuth();
   const [order, setOrder] = useState<ServiceOrder | null>(null);
   const [loading, setLoading] = useState(true);
   const [paying, setPaying] = useState(false);
-  const [payRef, setPayRef] = useState(generateRef);
+  const handledReference = useRef<string | null>(null);
 
   const load = useCallback(() => {
     api
@@ -53,44 +48,28 @@ export default function ServiceOrderDetailPage() {
     load();
   }, [load]);
 
-  const due = order?.total ?? 0;
-
-  const initializePayment = usePaystackPayment({
-    reference: payRef,
-    email: user?.email ?? "",
-    amount: Math.round(due * 100),
-    publicKey: env.NEXT_PUBLIC_PAYSTACK_KEY ?? "",
-    currency: "NGN",
-  } as never);
+  useEffect(() => {
+    const reference = readPaymentReference(new URLSearchParams(window.location.search));
+    if (!reference || handledReference.current === reference) return;
+    handledReference.current = reference;
+    setPaying(true);
+    api.post(`/services/orders/${id}/pay`, { reference })
+      .then(({ data }) => { setOrder(data); toast.success("Payment confirmed — we're on it."); })
+      .catch((err: unknown) => toast.error(paymentErrorMessage(err, "Payment is not confirmed yet. If you were charged, contact support.")))
+      .finally(() => setPaying(false));
+  }, [id]);
 
   // An order can sit in PENDING_PAYMENT if a checkout was abandoned after the
   // order was created — let the signed-in owner settle it from here.
-  const pay = () => {
-    if (!user?.email) return toast.error("Your account has no email to bill.");
+  const pay = async () => {
     setPaying(true);
-    (initializePayment as never as (o: unknown) => void)({
-      onSuccess: async (resp: { reference?: string }) => {
-        try {
-          const { data } = await api.post(`/services/orders/${id}/pay`, {
-            reference: resp?.reference ?? payRef,
-          });
-          setOrder(data);
-          toast.success("Payment confirmed — we're on it.");
-        } catch (err: any) {
-          toast.error(
-            err?.response?.data?.message ??
-              "We couldn't confirm the payment. If you were charged, contact support.",
-          );
-        } finally {
-          setPaying(false);
-        }
-      },
-      onClose: () => {
-        setPaying(false);
-        setPayRef(generateRef());
-        toast.info("Payment cancelled.");
-      },
-    });
+    try {
+      const { data } = await api.post(`/services/orders/${id}/initialize`);
+      openPaystackCheckout(data.authorizationUrl);
+    } catch (err: unknown) {
+      toast.error(paymentErrorMessage(err, "Could not start payment. Please try again."));
+      setPaying(false);
+    }
   };
 
   if (loading) {

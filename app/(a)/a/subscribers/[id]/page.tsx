@@ -2,11 +2,12 @@
 
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { toast } from "sonner";
 import api from "@/lib/api";
 import { Loader } from "@/components/Loader";
 import { useAdminPositionGuard } from "@/hooks/use-admin-position-guard";
+import { PAYMENT_RESOLUTION_LABELS, PendingResolutionDialog, type PaymentAuditTransaction } from "@/components/payments/pending-resolution-dialog";
 
 // ─── Types (unchanged data contract) ─────────────────────────────────────────
 interface CompanyDetail {
@@ -26,10 +27,7 @@ interface Plan {
   id: string; name: string; price: number; forLabel: string; features: string[];
   responseTime: string; track: { title: string; label: string; color: string };
 }
-interface Transaction {
-  id: string; amount: number; description: string; status: string;
-  date: string; paystackRef: string | null; type: string;
-}
+type Transaction = PaymentAuditTransaction;
 interface Ticket {
   id: string; subject: string; priority: string; status: string; createdAt: string;
 }
@@ -67,6 +65,7 @@ const STATUSES = ["ACTIVE", "TRIAL", "PAST_DUE", "CANCELLED"];
 export default function AdminSubscriberDetailPage() {
   useAdminPositionGuard(["SUPER_ADMIN", "ADMIN"]);
   const { id } = useParams<{ id: string }>();
+  const router = useRouter();
 
   const [data, setData] = useState<DetailData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -77,6 +76,8 @@ export default function AdminSubscriberDetailPage() {
   const [selectedAdminId, setSelectedAdminId] = useState("");
   const [assigning, setAssigning] = useState(false);
   const [removingId, setRemovingId] = useState<string | null>(null);
+  const [auditView, setAuditView] = useState(false);
+  const [resolvingTransaction, setResolvingTransaction] = useState<Transaction | null>(null);
 
   const fetchDetail = () => {
     setLoading(true);
@@ -92,7 +93,8 @@ export default function AdminSubscriberDetailPage() {
   };
 
   useEffect(() => {
-    if (id) { fetchDetail(); fetchManagers(); }
+    const timer = window.setTimeout(() => { if (id) { fetchDetail(); fetchManagers(); } }, 0);
+    return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
@@ -156,6 +158,7 @@ export default function AdminSubscriberDetailPage() {
   if (!data) return null;
 
   const { company, users, plans, transactions, tickets } = data;
+  const visibleTransactions = auditView ? transactions : transactions.filter((transaction) => !["HIDDEN", "RESOLVED"].includes(transaction.status.toUpperCase()));
   const openTickets = tickets.filter((t) => t.status === "OPEN" || t.status === "IN_PROGRESS").length;
 
   return (
@@ -240,14 +243,18 @@ export default function AdminSubscriberDetailPage() {
                 <div style={{ fontSize: 15, fontWeight: 600 }}>Transactions</div>
                 <div style={{ fontSize: 12.5, color: "var(--text-2)", marginTop: 2 }}>Payment history</div>
               </div>
+              <div style={{ display: "flex", gap: 6 }}>
+                <button className={`btn ${!auditView ? "btn-primary" : "btn-ghost"}`} type="button" aria-pressed={!auditView} onClick={() => setAuditView(false)}>Active history</button>
+                <button className={`btn ${auditView ? "btn-primary" : "btn-ghost"}`} type="button" aria-pressed={auditView} onClick={() => setAuditView(true)}>Audit view</button>
+              </div>
             </div>
-            {transactions.length === 0 ? (
-              <div className="empty"><div className="empty-title">No transactions yet.</div></div>
+            {visibleTransactions.length === 0 ? (
+              <div className="empty"><div className="empty-title">{auditView ? "No transactions yet." : "No active transactions."}</div></div>
             ) : (
               <table>
-                <thead><tr><th>Description</th><th>Date</th><th>Amount</th><th>Status</th></tr></thead>
+                <thead><tr><th>Description</th><th>Date</th><th>Amount</th><th>Status</th><th>{auditView ? "Audit / actions" : "Actions"}</th></tr></thead>
                 <tbody>
-                  {transactions.map((t) => (
+                  {visibleTransactions.map((t) => (
                     <tr key={t.id}>
                       <td>
                         <div className="td-primary">{t.description || "Payment"}</div>
@@ -256,9 +263,24 @@ export default function AdminSubscriberDetailPage() {
                       <td className="td-mono">{fmtDate(t.date)}</td>
                       <td className="td-mono">{naira(t.amount)}</td>
                       <td>
-                        <span className={`tag ${t.status === "SUCCESS" || t.status === "PAID" ? "tag-success" : t.status === "PENDING" ? "tag-warn" : "tag-danger"}`}>
+                        <span className={`tag ${["SUCCESS", "PAID", "COMPLETED"].includes(t.status.toUpperCase()) ? "tag-success" : t.status.toUpperCase() === "PENDING" ? "tag-warn" : ["REPLACED", "HIDDEN", "RESOLVED"].includes(t.status.toUpperCase()) ? "tag-neutral" : "tag-danger"}`}>
                           {t.status}
                         </span>
+                        {t.requiresReview && <div style={{ marginTop: 6 }}><span className="tag tag-warn">Needs admin review</span></div>}
+                      </td>
+                      <td>
+                        {t.requiresReview && <div className="td-sub" style={{ maxWidth: 280, marginBottom: 8 }}>
+                          Payment received for an older checkout. The newer active subscription was kept. Review this payment before deciding how to handle the funds.
+                          {auditView && t.reviewDetectedAt && <div>Detected {fmtDate(t.reviewDetectedAt)}</div>}
+                          {auditView && t.reviewedAgainstReference && <div className="td-mono" style={{ fontSize: 10, marginTop: 4, overflowWrap: "anywhere" }}>Newer payment: {t.reviewedAgainstReference}</div>}
+                        </div>}
+                        {["PENDING", "HIDDEN"].includes(t.status.toUpperCase()) && t.paystackRef && <button type="button" className="btn btn-ghost" onClick={() => setResolvingTransaction(t)}>Resolve</button>}
+                        {auditView && t.resolutionReason && <div>
+                          <div className="td-primary">{PAYMENT_RESOLUTION_LABELS[t.resolutionReason] ?? t.resolutionReason}</div>
+                          <div className="td-sub" style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere", maxWidth: 280 }}>{t.resolutionNote}</div>
+                          <div className="td-sub">{t.resolvedBy ? `${t.resolvedBy.firstName} ${t.resolvedBy.lastName} · ` : ""}{fmtDate(t.resolvedAt ?? null)}</div>
+                        </div>}
+                        {auditView && t.status.toUpperCase() === "HIDDEN" && !t.resolutionReason && <span className="td-sub">Removed from customer history · reference retained</span>}
                       </td>
                     </tr>
                   ))}
@@ -282,7 +304,7 @@ export default function AdminSubscriberDetailPage() {
                 <thead><tr><th>Subject</th><th>Priority</th><th>Status</th><th>Opened</th></tr></thead>
                 <tbody>
                   {tickets.map((t) => (
-                    <tr key={t.id} style={{ cursor: "pointer" }} onClick={() => window.location.assign(`/a/tickets/${t.id}`)}>
+                    <tr key={t.id} style={{ cursor: "pointer" }} onClick={() => router.push(`/a/tickets/${t.id}`)}>
                       <td><div className="td-primary">{t.subject}</div></td>
                       <td><span className={`tag ${PRIORITY_TAG[t.priority] ?? "tag-neutral"}`}>{t.priority}</span></td>
                       <td><span className={`tag ${TICKET_TAG[t.status] ?? "tag-neutral"}`}>{t.status.replace("_", " ")}</span></td>
@@ -400,6 +422,12 @@ export default function AdminSubscriberDetailPage() {
       </div>
 
       {/* Assign manager modal */}
+      {resolvingTransaction && <PendingResolutionDialog key={resolvingTransaction.id} transaction={resolvingTransaction}
+        onClose={() => setResolvingTransaction(null)} onResolved={(updated) => {
+          setData((current) => current ? { ...current, transactions: current.transactions.map((transaction) => transaction.id === updated.id ? updated : transaction) } : current);
+          setResolvingTransaction(null);
+          toast.success("Pending payment resolved. Audit reference retained.");
+        }} />}
       <div
         className={`modal-backdrop${showAssign ? " open" : ""}`}
         onClick={(e) => { if (e.target === e.currentTarget && !assigning) setShowAssign(false); }}

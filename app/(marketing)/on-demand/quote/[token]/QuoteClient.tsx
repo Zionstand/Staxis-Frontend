@@ -1,12 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { usePaystackPayment } from "react-paystack";
 import { toast } from "sonner";
 import axios from "axios";
 import { env } from "@/lib/env";
+import { openPaystackCheckout, readPaymentReference } from "@/lib/payment-checkout";
 import {
   STATUS_CONFIG,
   ServiceRequest,
@@ -23,9 +23,6 @@ import "../../checkout/checkout.css";
  */
 
 const publicApi = axios.create({ baseURL: env.NEXT_PUBLIC_BACKEND_URL });
-
-const generateRef = () =>
-  `ODQ_${Date.now()}_${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
 
 const PILL: Record<ServiceRequestStatus, string> = {
   REQUESTED: "",
@@ -46,7 +43,7 @@ export default function QuoteClient() {
   const [request, setRequest] = useState<ServiceRequest | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [ref, setRef] = useState(generateRef);
+  const handledReference = useRef<string | null>(null);
 
   const load = useCallback(() => {
     publicApi
@@ -62,13 +59,16 @@ export default function QuoteClient() {
 
   const due = request?.quotedAmount ?? 0;
 
-  const initializePayment = usePaystackPayment({
-    reference: ref,
-    email: request?.guestEmail ?? request?.user?.email ?? "guest@staxis.io",
-    amount: Math.round(due * 100),
-    publicKey: env.NEXT_PUBLIC_PAYSTACK_KEY ?? "",
-    currency: "NGN",
-  } as never);
+  useEffect(() => {
+    const reference = readPaymentReference(new URLSearchParams(window.location.search));
+    if (!reference || handledReference.current === reference) return;
+    handledReference.current = reference;
+    setBusy(true);
+    publicApi.post<ServiceRequest>(`/services/requests/track/${token}/pay`, { reference })
+      .then(({ data }) => { setRequest(data); toast.success("Payment confirmed. We're starting work."); })
+      .catch((e) => toast.error(errMsg(e) ?? "Payment is not confirmed yet. If you were charged, email us."))
+      .finally(() => setBusy(false));
+  }, [token]);
 
   const approve = async () => {
     setBusy(true);
@@ -85,31 +85,15 @@ export default function QuoteClient() {
     }
   };
 
-  const pay = () => {
+  const pay = async () => {
     setBusy(true);
-    (initializePayment as never as (o: unknown) => void)({
-      onSuccess: async (resp: { reference?: string }) => {
-        try {
-          const { data } = await publicApi.post<ServiceRequest>(
-            `/services/requests/track/${token}/pay`,
-            { reference: resp?.reference ?? ref },
-          );
-          setRequest(data);
-          toast.success("Payment confirmed. We're starting work.");
-        } catch (e) {
-          toast.error(
-            errMsg(e) ??
-              "We couldn't confirm the payment. If you were charged, email us.",
-          );
-        } finally {
-          setBusy(false);
-        }
-      },
-      onClose: () => {
-        setBusy(false);
-        setRef(generateRef());
-      },
-    });
+    try {
+      const { data } = await publicApi.post(`/services/requests/track/${token}/initialize`);
+      openPaystackCheckout(data.authorizationUrl);
+    } catch (e) {
+      toast.error(errMsg(e) ?? (e instanceof Error ? e.message : null) ?? "Could not start payment. Please try again.");
+      setBusy(false);
+    }
   };
 
   if (loading) {

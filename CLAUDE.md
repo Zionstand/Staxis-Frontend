@@ -184,7 +184,7 @@ Adding a var means updating **both** the `client` schema and the `experimental__
 
 ### Stack
 
-React 19 · TypeScript · Tailwind CSS 4 · shadcn/base-ui primitives in `components/ui/*` (56 of them) · Zustand · React Hook Form + Zod (`lib/zodSchema.tsx`) · Axios · Framer Motion · TipTap (rich text) · Recharts · Sonner · Tabler + Lucide icons · `react-paystack` · Turnstile. Path alias is `@/*` → repo root.
+React 19 · TypeScript · Tailwind CSS 4 · shadcn/base-ui primitives in `components/ui/*` (56 of them) · Zustand · React Hook Form + Zod (`lib/zodSchema.tsx`) · Axios · Framer Motion · TipTap (rich text) · Recharts · Sonner · Tabler + Lucide icons · server-initialized hosted Paystack checkout · Turnstile. Path alias is `@/*` → repo root.
 
 ## Gotchas
 

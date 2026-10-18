@@ -63,7 +63,7 @@ export function OnDemand({ catalogue }: { catalogue: ServiceCategory[] }) {
               prefetch={false}
             >
               <div className="od-num">{cat.name}</div>
-              <h4>{task.name}</h4>
+              <h3>{task.name}</h3>
               {task.description && <p>{task.description}</p>}
               <div className="od-foot">
                 <div className="od-price">

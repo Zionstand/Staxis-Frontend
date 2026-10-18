@@ -3,10 +3,12 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { usePaystackPayment } from "react-paystack";
 import api from "@/lib/api";
-import { env } from "@/lib/env";
-import { useAuth, type User } from "@/store/useAuth";
+import {
+  paymentErrorMessage,
+  openPaystackCheckout,
+} from "@/lib/payment-checkout";
+import { useAuth } from "@/store/useAuth";
 import {
   CheckoutLoginForm,
   CheckoutRegisterForm,
@@ -53,9 +55,6 @@ type CheckoutContext = {
     trackTitle: string;
   }[];
 };
-
-const generateRef = () =>
-  `REF_${Date.now()}_${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
 
 const CUSTOM_EMAIL = "staxis@zionstand.com";
 
@@ -107,14 +106,13 @@ export function CheckoutModal({
   billingCycle: BillingCycle;
 }) {
   const router = useRouter();
-  const { user, setUser } = useAuth();
+  const { user } = useAuth();
   const titleId = useId();
 
   const [context, setContext] = useState<CheckoutContext | null>(null);
   const [loadingContext, setLoadingContext] = useState(false);
   const [pending, setPending] = useState(false);
   const [authView, setAuthView] = useState<"login" | "register">("login");
-  const [paystackRef, setPaystackRef] = useState(generateRef);
   const modalRef = useRef<HTMLDivElement>(null);
 
   // Fetch what the signed-in visitor already holds. Runs on open (and again if
@@ -133,11 +131,14 @@ export function CheckoutModal({
   }, []);
 
   useEffect(() => {
-    if (open && user) void loadContext();
-    if (!open) {
-      setContext(null);
-      setAuthView("login");
-    }
+    const timer = window.setTimeout(() => {
+      if (open && user) void loadContext();
+      if (!open) {
+        setContext(null);
+        setAuthView("login");
+      }
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [open, user, loadContext]);
 
   // Persist the pick as soon as a signed-out visitor opens checkout, rather than
@@ -203,7 +204,10 @@ export function CheckoutModal({
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
 
-  const pricing = computePeriodAmount(selection?.monthlyPrice ?? 0, billingCycle);
+  const pricing = computePeriodAmount(
+    selection?.monthlyPrice ?? 0,
+    billingCycle,
+  );
 
   // A plan already held on this track is being upgraded, not added alongside —
   // the backend enforces the same one-per-track rule when it merges.
@@ -214,57 +218,26 @@ export function CheckoutModal({
     (p) => p.id === selection?.planId,
   );
 
-  const paystackConfig = {
-    reference: paystackRef,
-    email: context?.email ?? user?.email ?? "",
-    amount: Math.round(pricing.finalAmount * 100),
-    publicKey: env.NEXT_PUBLIC_PAYSTACK_KEY ?? "",
-    currency: "NGN",
-  };
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const initializePayment = usePaystackPayment(paystackConfig as any);
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const onPaymentSuccess = async (response: any) => {
+  const handlePay = async () => {
     if (!selection) return;
     setPending(true);
     try {
-      const res = await api.post("/payment/verify", {
-        reference: response?.reference ?? paystackRef,
+      const { data } = await api.post("/payment/initialize", {
         selectedPlans: [selection.planId],
-        amount: pricing.finalAmount,
-        discountAmount: pricing.discountAmount,
         billingCycle,
-        // The visitor only saw this one track. 'merge' keeps every other track
-        // they already pay for instead of replacing the whole subscription.
         mode: "merge",
+        autoRenew: false,
       });
-      if (res.data?.user) setUser(res.data.user as User);
-      toast.success("Payment successful. Your plan is active.");
-      onClose();
-      router.push("/dashboard");
-    } catch (error: any) {
+      openPaystackCheckout(data.authorizationUrl);
+    } catch (error: unknown) {
       toast.error(
-        error?.response?.data?.message ||
-          "We couldn't confirm that payment. If you were charged, contact support and quote your reference.",
+        paymentErrorMessage(
+          error,
+          "Could not start checkout. Please try again.",
+        ),
       );
-    } finally {
       setPending(false);
     }
-  };
-
-  const onPaymentClose = () => {
-    // Paystack reuses a reference only once; a fresh one lets them retry.
-    setPaystackRef(generateRef());
-    toast.info("Payment cancelled. Your selection is still here.");
-  };
-
-  const handlePay = () => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (initializePayment as any)({
-      onSuccess: onPaymentSuccess,
-      onClose: onPaymentClose,
-    });
   };
 
   /** Not enough account set up to charge — hand off to onboarding, carrying the pick. */
@@ -325,7 +298,10 @@ export function CheckoutModal({
           Tell us about your environment and we&apos;ll come back with a written
           proposal.
         </p>
-        <a href={`mailto:${CUSTOM_EMAIL}`} className="ck-submit ck-submit--link">
+        <a
+          href={`mailto:${CUSTOM_EMAIL}`}
+          className="ck-submit ck-submit--link"
+        >
           Request a custom proposal
         </a>
       </div>
@@ -421,8 +397,8 @@ export function CheckoutModal({
           One step first — we need your company details before we can bill you.
         </p>
         <p className="ck-note">
-          Your {selection.planName} selection is saved and will be waiting at the
-          payment step.
+          Your {selection.planName} selection is saved and will be waiting at
+          the payment step.
         </p>
         <button
           type="button"
@@ -523,7 +499,9 @@ export function CheckoutModal({
           {pending ? "Confirming…" : `Pay ${naira(pricing.finalAmount)}`}
         </button>
         <p className="ck-fine">
-          Secured by Paystack. Cancel anytime from your billing page.
+          {billingCycle === "monthly"
+            ? "This monthly plan change is a one-time payment. Any existing renewal agreement stays unchanged."
+            : `One-time ${billingCycle === "quarterly" ? "3-month" : "annual"} payment. Renew manually when the period ends.`}
         </p>
       </>
     );

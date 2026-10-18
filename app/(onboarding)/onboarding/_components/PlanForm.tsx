@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, CheckCircle2, X } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -11,16 +11,16 @@ import api from "@/lib/api";
 import { Loader } from "@/components/Loader";
 import { useAuth } from "@/store/useAuth";
 import type { User } from "@/store/useAuth";
-import { usePaystackPayment } from "react-paystack";
-import { env } from "@/lib/env";
+import {
+  paymentErrorMessage,
+  openPaystackCheckout,
+  readPaymentReference,
+} from "@/lib/payment-checkout";
 import {
   BILLING_OPTIONS,
   BILLING_MULTIPLIERS,
   BILLING_DISCOUNTS,
 } from "@/lib/billing-cycle";
-
-const generateRef = () =>
-  `REF_${Date.now()}_${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
 
 const CUSTOM_EMAIL = "staxis@zionstand.com";
 
@@ -53,7 +53,8 @@ export const PlanForm = ({
   onFinish: () => void;
   onBack: () => void;
 }) => {
-  const { user, setUser } = useAuth();
+  const { setUser } = useAuth();
+  const handledReference = useRef<string | null>(null);
   const [tracks, setTracks] = useState<ApiTrack[]>([]);
   const [loadingTracks, setLoadingTracks] = useState(true);
   const [activeTrackIndex, setActiveTrackIndex] = useState(0);
@@ -63,7 +64,6 @@ export const PlanForm = ({
     {},
   );
   const [pending, setPending] = useState(false);
-  const [paystackRef, setPaystackRef] = useState(generateRef);
   const [showAuditBanner, setShowAuditBanner] = useState(true);
   // Tracks the active bundle — its bundlePrice overrides sum-of-plans as the base price
   const [activeBundle, setActiveBundle] = useState<BundleInfo | null>(null);
@@ -175,7 +175,6 @@ export const PlanForm = ({
   const discountRate = BILLING_DISCOUNTS[billingCycle];
   const periodTotal = baseMonthlyPrice * multiplier;
   const billingDiscountAmount = Math.round(periodTotal * discountRate);
-  const discountAmount = bundleDiscountAmount + billingDiscountAmount;
   const finalAmount = periodTotal - billingDiscountAmount;
 
   const selectedRows = selectedPlanIds.map((id) => ({
@@ -185,54 +184,30 @@ export const PlanForm = ({
     price: planMap[id]?.price ?? 0,
   }));
 
-  // Paystack recurring plan only for single monthly subscription
-  const singlePlanPaystackId =
-    billingCycle === "monthly" && selectedPlanIds.length === 1
-      ? planMap[selectedPlanIds[0]]?.paystackMonthlyId
-      : undefined;
-
-  const paystackConfig = {
-    reference: paystackRef,
-    email: user?.email ?? "",
-    amount: finalAmount * 100,
-    publicKey: env.NEXT_PUBLIC_PAYSTACK_KEY ?? "",
-    currency: "NGN",
-    ...(singlePlanPaystackId ? { plan: singlePlanPaystackId } : {}),
-  };
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const initializePayment = usePaystackPayment(paystackConfig as any);
-
-  const onPaymentSuccess = async (response: any) => {
-    setPending(true);
-    try {
-      const data = await api.post("/payment/verify", {
-        reference: response.reference ?? paystackRef,
-        selectedPlans: selectedPlanIds,
-        amount: finalAmount,
-        discountAmount,
-        billingCycle,
-      });
-      if (data.data?.user) setUser(data.data.user as User);
-      toast.success("Payment successful! Welcome aboard.");
-      onFinish();
-    } catch (error: any) {
-      toast.error(
-        error?.response?.data?.message || "Payment verification failed",
-      );
-    } finally {
-      setPending(false);
-    }
-  };
-
-  const onPaymentClose = () => {
-    setPaystackRef(generateRef());
-    toast.info(
-      "Payment skipped. You can subscribe anytime from your dashboard.",
-      { duration: 5000 },
+  useEffect(() => {
+    const reference = readPaymentReference(
+      new URLSearchParams(window.location.search),
     );
-    onFinish();
-  };
+    if (!reference || handledReference.current === reference) return;
+    handledReference.current = reference;
+    setPending(true);
+    api
+      .post("/payment/reconcile", { reference })
+      .then(({ data }) => {
+        if (data?.user) setUser(data.user as User);
+        toast.success("Payment status confirmed.");
+        onFinish();
+      })
+      .catch((error) =>
+        toast.error(
+          paymentErrorMessage(
+            error,
+            "Payment is not confirmed yet. Check billing or contact Support.",
+          ),
+        ),
+      )
+      .finally(() => setPending(false));
+  }, [setUser, onFinish]);
 
   const handleSubmit = async () => {
     if (selectedPlanIds.length === 0) {
@@ -246,38 +221,18 @@ export const PlanForm = ({
         billingCycle,
       });
       if (data.data?.user) setUser(data.data.user as User);
-      setPending(false);
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (initializePayment as any)({
-        onSuccess: onPaymentSuccess,
-        onClose: onPaymentClose,
-      });
-    } catch (error: any) {
-      setPending(false);
-      toast.error(
-        error?.response?.data?.message || "Failed to save plan selection",
-      );
-    }
-  };
-
-  const handleStartTrial = async () => {
-    if (selectedPlanIds.length === 0) {
-      toast.error("Please select at least one plan to start your trial");
-      return;
-    }
-    setPending(true);
-    try {
-      const data = await api.post("/onboarding/trial", {
+      const checkout = await api.post("/payment/initialize", {
         selectedPlans: selectedPlanIds,
         billingCycle,
+        autoRenew:
+          billingCycle === "monthly" &&
+          selectedPlanIds.length === 1 &&
+          !activeBundle,
       });
-      if (data.data?.user) setUser(data.data.user as User);
-      toast.success("30-day free trial started! Welcome aboard.");
-      onFinish();
-    } catch (error: any) {
-      toast.error(error?.response?.data?.message || "Failed to start trial");
-    } finally {
+      openPaystackCheckout(checkout.data.authorizationUrl);
+    } catch (error: unknown) {
       setPending(false);
+      toast.error(paymentErrorMessage(error, "Failed to save plan selection"));
     }
   };
 
@@ -300,8 +255,8 @@ export const PlanForm = ({
         "Setup complete! You can subscribe to a plan anytime from your dashboard.",
       );
       onFinish();
-    } catch (error: any) {
-      toast.error(error?.response?.data?.message || "Failed to complete setup");
+    } catch (error: unknown) {
+      toast.error(paymentErrorMessage(error, "Failed to complete setup"));
     } finally {
       setPending(false);
     }
@@ -509,11 +464,15 @@ export const PlanForm = ({
         billingCycle={billingCycle}
       />
 
-      {billingCycle === "monthly" && singlePlanPaystackId && (
-        <p className="ob-note ob-note-success">
-          Recurring — Paystack will auto-renew monthly
-        </p>
-      )}
+      {billingCycle === "monthly" &&
+        selectedPlanIds.length === 1 &&
+        !activeBundle && (
+          <p className="ob-note ob-note-success">
+            Automatic renewal applies when this monthly plan supports recurring
+            billing. Billing shows the confirmed status and lets you stop future
+            renewals.
+          </p>
+        )}
       {billingCycle !== "monthly" && selectedPlanIds.length > 0 && (
         <p className="ob-note">
           One-time {billingCycle === "quarterly" ? "3-month" : "annual"} payment

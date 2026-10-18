@@ -71,7 +71,7 @@ export function Footer() {
 
           {COLUMNS.map((col) => (
             <div key={col.heading} className="footer-col">
-              <h6>{col.heading}</h6>
+              <h2>{col.heading}</h2>
               <ul>
                 {col.links.map((link) => (
                   <li key={`${col.heading}-${link.label}`}>

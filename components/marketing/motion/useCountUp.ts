@@ -30,7 +30,11 @@ export function useCountUp(deps: unknown[]) {
     const mm = gsap.matchMedia();
 
     mm.add("(prefers-reduced-motion: no-preference)", () => {
-      els.forEach((el) => {
+      const pending = els.filter(
+        (el) => el.getBoundingClientRect().top >= window.innerHeight,
+      );
+
+      pending.forEach((el) => {
         const parsed = VALUE_RE.exec(el.dataset.count ?? "");
         if (!parsed) return;
 

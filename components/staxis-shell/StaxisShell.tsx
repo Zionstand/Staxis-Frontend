@@ -278,6 +278,7 @@ const ADMIN_NAV: NavItem[] = [
   { label: "Services", href: "/a/services", icon: I.services },
   { label: "Requests", href: "/a/requests", icon: I.requests, attention: "requests" },
   { label: "Orders", href: "/a/orders", icon: I.orders, attention: "orders" },
+  { label: "Payments", href: "/a/payments", icon: I.audit },
   { label: "Tickets", href: "/a/tickets", icon: I.tickets },
   { label: "Blog", href: "/a/blog", icon: I.blog },
   { label: "SEO", href: "/a/seo", icon: I.seo },
@@ -317,7 +318,9 @@ export function StaxisShell({
   const [menuOpen, setMenuOpen] = useState(false);
 
   const isAdmin = variant === "admin";
-  const nav = isAdmin ? ADMIN_NAV : CLIENT_NAV;
+  const nav = isAdmin
+    ? ADMIN_NAV.filter((item) => item.href !== "/a/payments" || ["ADMIN", "SUPER_ADMIN"].includes(user?.adminPosition ?? ""))
+    : CLIENT_NAV;
   const navSecondary = isAdmin ? ADMIN_NAV_SECONDARY : CLIENT_NAV_SECONDARY;
 
   const fullName =

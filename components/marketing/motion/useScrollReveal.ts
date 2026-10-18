@@ -42,23 +42,25 @@ export function useScrollReveal(deps: unknown[]) {
         };
 
         if (motionReduced) {
-          // Content is hidden by CSS the moment the pre-paint script adds
-          // `.staxis-motion`, so "do nothing" would mean "show nothing".
+          // The deferred loader normally skips this branch, but keep the hook
+          // safe if the preference changes after the motion chunk has loaded.
           gsap.set(els, { opacity: 1, y: 0 });
           return;
         }
 
-        // Anything already scrolled past — a reload partway down the page, or a
-        // hash link like /#pricing landing mid-document — never crosses the
-        // trigger line going downward, so batch would leave it hidden forever.
-        // Those get their end state immediately and are excluded from the batch.
-        const above: HTMLElement[] = [];
+        // The motion layer may load after the first interaction, while an
+        // element is already visible. Leave those and anything already passed
+        // in its authored state; only animate content still below the viewport.
+        const visible: HTMLElement[] = [];
         const pending: HTMLElement[] = [];
         els.forEach((el) => {
-          (el.getBoundingClientRect().bottom < 0 ? above : pending).push(el);
+          (el.getBoundingClientRect().top >= window.innerHeight
+            ? pending
+            : visible
+          ).push(el);
         });
 
-        if (above.length) gsap.set(above, { opacity: 1, y: 0 });
+        if (visible.length) gsap.set(visible, { opacity: 1, y: 0 });
         if (!pending.length) return;
 
         gsap.set(pending, { opacity: 0, y: MOTION.rise });
@@ -90,7 +92,7 @@ export function useScrollReveal(deps: unknown[]) {
     // Re-runs per route: this hook is mounted from the marketing layout, which
     // does not remount on client-side navigation between / and /on-demand and
     // /solutions/*. Without the pathname dependency the new page's elements
-    // would stay at the opacity:0 the pre-paint CSS gave them.
+    // would never join their scroll-trigger batches.
     { dependencies: deps, revertOnUpdate: true },
   );
 }

@@ -1,12 +1,16 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { usePaystackPayment } from "react-paystack";
+import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { useAuth, type User } from "@/store/useAuth";
 import { postData } from "@/lib/api";
-import { env } from "@/lib/env";
+import {
+  paymentErrorMessage,
+  openPaystackCheckout,
+  readPaymentReference,
+} from "@/lib/payment-checkout";
 import {
   BILLING_OPTIONS,
   PENDING_CHECKOUT_KEY,
@@ -28,9 +32,6 @@ import "./checkout.css";
  * localStorage across that trip either way.
  */
 
-const generateRef = () =>
-  `STX_${Date.now()}_${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
-
 interface SuccessInfo {
   planNames: string;
   reference: string;
@@ -47,126 +48,128 @@ interface VerifyResponse {
 
 export default function CheckoutClient() {
   const { user, _hasHydrated, setUser } = useAuth();
+  const searchParams = useSearchParams();
+  const handledReference = useRef<string | null>(null);
   const [pending, setPending] = useState<PendingCheckout | null>(null);
   const [checkedStorage, setCheckedStorage] = useState(false);
-  const [paystackRef, setPaystackRef] = useState(generateRef);
   const [paying, setPaying] = useState(false);
   const [verifyError, setVerifyError] = useState<string | null>(null);
   const [success, setSuccess] = useState<SuccessInfo | null>(null);
 
   useEffect(() => {
-    const raw = localStorage.getItem(PENDING_CHECKOUT_KEY);
-    if (raw) {
-      try {
-        setPending(JSON.parse(raw) as PendingCheckout);
-      } catch {
-        localStorage.removeItem(PENDING_CHECKOUT_KEY);
+    const timer = window.setTimeout(() => {
+      const raw = localStorage.getItem(PENDING_CHECKOUT_KEY);
+      if (raw) {
+        try {
+          setPending(JSON.parse(raw) as PendingCheckout);
+        } catch {
+          localStorage.removeItem(PENDING_CHECKOUT_KEY);
+        }
       }
-    }
-    setCheckedStorage(true);
+      setCheckedStorage(true);
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
-  const selectedRows: SelectedRow[] = pending
-    ? Object.values(pending.selectedPlansByTrack).map((plan) => ({
-        planId: plan.id,
-        planName: plan.name,
-        trackTitle: plan.trackTitle,
-        price: plan.price,
-      }))
-    : [];
+  const selectedRows: SelectedRow[] = useMemo(
+    () =>
+      pending
+        ? Object.values(pending.selectedPlansByTrack).map((plan) => ({
+            planId: plan.id,
+            planName: plan.name,
+            trackTitle: plan.trackTitle,
+            price: plan.price,
+          }))
+        : [],
+    [pending],
+  );
 
-  const totals = pending
-    ? computeTotals(
-        selectedRows,
-        pending.billingCycle,
-        pending.activeBundle?.bundlePrice ?? null,
-      )
-    : null;
+  const totals = useMemo(
+    () =>
+      pending
+        ? computeTotals(
+            selectedRows,
+            pending.billingCycle,
+            pending.activeBundle?.bundlePrice ?? null,
+          )
+        : null,
+    [pending, selectedRows],
+  );
 
-  const singlePlanPaystackId =
-    pending &&
-    !pending.activeBundle &&
-    pending.billingCycle === "monthly" &&
-    selectedRows.length === 1
-      ? Object.values(pending.selectedPlansByTrack)[0]?.paystackMonthlyId
-      : undefined;
-
-  const config = {
-    reference: paystackRef,
-    email: user?.email ?? "",
-    amount: (totals?.finalAmount ?? 0) * 100,
-    publicKey: env.NEXT_PUBLIC_PAYSTACK_KEY ?? "",
-    currency: "NGN",
-    ...(singlePlanPaystackId ? { plan: singlePlanPaystackId } : {}),
-  };
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const initializePayment = usePaystackPayment(config as any);
-
-  // Paystack has already charged the card by the time this runs — a transient
-  // network blip here must not look like a lost payment, so retry a couple of
-  // times before surfacing the reference for manual support reconciliation.
-  async function verifyWithRetry(
-    reference: string,
-    attemptsLeft = 3,
-  ): Promise<VerifyResponse> {
-    try {
-      return await postData<VerifyResponse>("/payment/verify", {
+  const reconcile = useCallback(
+    async (reference: string) => {
+      const data = await postData<VerifyResponse>("/payment/reconcile", {
         reference,
-        selectedPlans: selectedRows.map((r) => r.planId),
-        amount: totals?.finalAmount ?? 0,
-        discountAmount: totals?.discountAmount ?? 0,
-        billingCycle: pending?.billingCycle ?? "monthly",
       });
-    } catch (err) {
-      if (attemptsLeft > 1) {
-        await new Promise((r) => setTimeout(r, 1500));
-        return verifyWithRetry(reference, attemptsLeft - 1);
-      }
-      throw err;
-    }
-  }
+      if (data.user) setUser(data.user);
+      localStorage.removeItem(PENDING_CHECKOUT_KEY);
+      setSuccess({
+        planNames: selectedRows.map((r) => r.planName).join(" + "),
+        reference,
+        total: totals?.finalAmount ?? 0,
+        date: new Date().toLocaleDateString("en-NG", {
+          year: "numeric",
+          month: "long",
+          day: "numeric",
+        }),
+        needsOnboarding: data.user?.onboardingCompleted === false,
+      });
+    },
+    [selectedRows, totals, setUser],
+  );
 
-  const handlePay = () => {
+  useEffect(() => {
+    const reference = readPaymentReference(searchParams);
+    if (
+      !reference ||
+      !checkedStorage ||
+      !_hasHydrated ||
+      !user ||
+      handledReference.current === reference
+    )
+      return;
+    const timer = window.setTimeout(() => {
+      handledReference.current = reference;
+      setPaying(true);
+      setVerifyError(null);
+      reconcile(reference)
+        .catch(() => {
+          setVerifyError(reference);
+          toast.error(
+            "Payment is not confirmed yet. Keep this reference and check again or contact Support.",
+          );
+        })
+        .finally(() => setPaying(false));
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [searchParams, reconcile, checkedStorage, _hasHydrated, user]);
+
+  const handlePay = async () => {
     if (!user || !pending || selectedRows.length === 0) return;
     setPaying(true);
     setVerifyError(null);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (initializePayment as any)({
-      onSuccess: async (response: { reference?: string }) => {
-        const reference = response?.reference ?? paystackRef;
-        try {
-          const data = await verifyWithRetry(reference);
-          if (data.user) setUser(data.user);
-          localStorage.removeItem(PENDING_CHECKOUT_KEY);
-          setSuccess({
-            planNames: selectedRows.map((r) => r.planName).join(" + "),
-            reference,
-            total: totals?.finalAmount ?? 0,
-            date: new Date().toLocaleDateString("en-NG", {
-              year: "numeric",
-              month: "long",
-              day: "numeric",
-            }),
-            needsOnboarding: data.user?.onboardingCompleted === false,
-          });
-        } catch {
-          // Never discard `pending` here — the card was charged, so a refresh
-          // must not lose the selection. The reference is the reconciliation
-          // handle if this needs a manual fix.
-          setVerifyError(reference);
-          toast.error(
-            "Payment went through but we couldn't confirm it automatically. Contact support with your reference — we'll sort it.",
-            { duration: 8000 },
-          );
-        } finally {
-          setPaying(false);
-        }
-      },
-      onClose: () => {
-        setPaying(false);
-        setPaystackRef(generateRef());
-      },
-    });
+    try {
+      const data = await postData<{ authorizationUrl: string }>(
+        "/payment/initialize",
+        {
+          selectedPlans: selectedRows.map((row) => row.planId),
+          billingCycle: pending.billingCycle,
+          autoRenew:
+            pending.billingCycle === "monthly" &&
+            selectedRows.length === 1 &&
+            !pending.activeBundle,
+        },
+      );
+      openPaystackCheckout(data.authorizationUrl);
+    } catch (error: unknown) {
+      setVerifyError(
+        paymentErrorMessage(
+          error,
+          "Could not start checkout. Please try again.",
+        ),
+      );
+      setPaying(false);
+    }
   };
 
   if (!checkedStorage || !_hasHydrated) {
@@ -223,7 +226,10 @@ export default function CheckoutClient() {
         <div className="pco-wrap pco-wrap-narrow">
           <div className="pco-empty">
             <h1>Nothing to check out yet.</h1>
-            <p>Pick a plan from one of our solution pages and it&apos;ll show up here.</p>
+            <p>
+              Pick a plan from one of our solution pages and it&apos;ll show up
+              here.
+            </p>
             <Link href="/" className="btn btn-primary">
               Browse plans →
             </Link>
@@ -264,7 +270,8 @@ export default function CheckoutClient() {
           {totals && totals.discountAmount > 0 && (
             <div className="pco-line discount">
               <span>
-                {totals.bundleDiscountAmount > 0 && totals.billingDiscountAmount > 0
+                {totals.bundleDiscountAmount > 0 &&
+                totals.billingDiscountAmount > 0
                   ? "Bundle + billing discount"
                   : totals.bundleDiscountAmount > 0
                     ? "Bundle discount"
@@ -278,9 +285,13 @@ export default function CheckoutClient() {
             <span>₦{(totals?.finalAmount ?? 0).toLocaleString()}</span>
           </div>
           <p className="pco-note">
-            {pending.billingCycle === "monthly"
-              ? "Recurring monthly subscription via Paystack. Cancel anytime from your dashboard."
-              : `One-time ${pending.billingCycle === "quarterly" ? "3-month" : "annual"} payment. Renew manually when your period ends.`}
+            {pending.billingCycle === "monthly" &&
+            selectedRows.length === 1 &&
+            !pending.activeBundle
+              ? "Automatic renewal applies when this monthly plan supports recurring billing. Check the confirmed status or stop future renewals in Billing."
+              : pending.billingCycle === "monthly"
+                ? "One-time monthly payment for these plans. Renew manually when this period ends."
+                : `One-time ${pending.billingCycle === "quarterly" ? "3-month" : "annual"} payment. Renew manually when your period ends.`}
           </p>
         </div>
 

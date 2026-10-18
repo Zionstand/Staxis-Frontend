@@ -5,9 +5,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import api from "@/lib/api";
-import { useAuth } from "@/store/useAuth";
-import { usePaystackPayment } from "react-paystack";
-import { env } from "@/lib/env";
+import {
+  paymentErrorMessage,
+  openPaystackCheckout,
+  readPaymentReference,
+} from "@/lib/payment-checkout";
 import { Loader } from "@/components/Loader";
 import {
   BILLING_OPTIONS,
@@ -44,13 +46,10 @@ interface ApiTrack {
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
-const generateRef = () =>
-  `REF_${Date.now()}_${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
 const CUSTOM_EMAIL = "staxis@zionstand.com";
 
 // ── Page ─────────────────────────────────────────────────────────────────────
 export default function RenewPage() {
-  const { user } = useAuth();
   const router = useRouter();
 
   const [tracks, setTracks] = useState<ApiTrack[]>([]);
@@ -64,7 +63,6 @@ export default function RenewPage() {
     {},
   );
   const [pending, setPending] = useState(false);
-  const [paystackRef, setPaystackRef] = useState(generateRef);
   const [currentPlanIds, setCurrentPlanIds] = useState<string[]>([]);
 
   const load = useCallback(() => {
@@ -101,7 +99,8 @@ export default function RenewPage() {
   }, []);
 
   useEffect(() => {
-    load();
+    const timer = window.setTimeout(load, 0);
+    return () => window.clearTimeout(timer);
   }, [load]);
 
   const activeTrack = tracks[activeTrackIndex];
@@ -137,62 +136,54 @@ export default function RenewPage() {
   const totalDiscount = bundleDiscount + cycleDiscount;
   const finalAmount = periodTotal - totalDiscount;
 
-  const singlePlanPaystackId =
-    billingCycle === "monthly" && selectedPlanIds.length === 1
-      ? planMap[selectedPlanIds[0]]?.paystackMonthlyId
-      : undefined;
+  useEffect(() => {
+    const reference = readPaymentReference(
+      new URLSearchParams(window.location.search),
+    );
+    if (!reference) return;
+    const timer = window.setTimeout(() => {
+      setPending(true);
+      api
+        .post("/payment/reconcile", { reference })
+        .then(() => {
+          toast.success("Payment status confirmed.");
+          router.replace("/billing");
+        })
+        .catch((error) =>
+          toast.error(
+            paymentErrorMessage(
+              error,
+              "Payment is not confirmed yet. Check your billing page or contact Support.",
+            ),
+          ),
+        )
+        .finally(() => setPending(false));
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [router]);
 
-  const paystackConfig = {
-    reference: paystackRef,
-    email: user?.email ?? "",
-    amount: finalAmount * 100,
-    publicKey: env.NEXT_PUBLIC_PAYSTACK_KEY ?? "",
-    currency: "NGN",
-    ...(singlePlanPaystackId ? { plan: singlePlanPaystackId } : {}),
-  };
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const initializePayment = usePaystackPayment(paystackConfig as any);
-
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const onPaymentSuccess = async (response: any) => {
-    setPending(true);
-    try {
-      await api.post("/payment/verify", {
-        reference: response.reference ?? paystackRef,
-        selectedPlans: selectedPlanIds,
-        amount: finalAmount,
-        discountAmount: totalDiscount,
-        billingCycle,
-      });
-      toast.success("Subscription renewed successfully!");
-      router.push("/dashboard");
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    } catch (error: any) {
-      toast.error(
-        error?.response?.data?.message ?? "Payment verification failed",
-      );
-    } finally {
-      setPending(false);
-    }
-  };
-
-  const onPaymentClose = () => {
-    setPaystackRef(generateRef());
-    toast.info("Payment cancelled. You can try again anytime.");
-  };
-
-  const handleRenew = () => {
+  const handleRenew = async () => {
     if (selectedPlanIds.length === 0) {
       toast.error("Please select at least one plan");
       return;
     }
     setPending(true);
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (initializePayment as any)({
-      onSuccess: onPaymentSuccess,
-      onClose: onPaymentClose,
-    });
-    setPending(false);
+    try {
+      const { data } = await api.post("/payment/initialize", {
+        selectedPlans: selectedPlanIds,
+        billingCycle,
+        autoRenew: billingCycle === "monthly" && selectedPlanIds.length === 1,
+      });
+      openPaystackCheckout(data.authorizationUrl);
+    } catch (error: unknown) {
+      toast.error(
+        paymentErrorMessage(
+          error,
+          "Could not start checkout. Please try again.",
+        ),
+      );
+      setPending(false);
+    }
   };
 
   // Shared header so the loading / error / empty states don't look like a
@@ -449,6 +440,19 @@ export default function RenewPage() {
                 <span>Total</span>
                 <span>{naira(finalAmount)}</span>
               </div>
+              {billingCycle === "monthly" && selectedPlanIds.length === 1 && (
+                <p className="renew-state-sub">
+                  Automatic renewal applies when this monthly plan supports
+                  recurring billing. Check the confirmed status or stop future
+                  renewals in Billing.
+                </p>
+              )}
+              {billingCycle === "monthly" && selectedPlanIds.length > 1 && (
+                <p className="renew-state-sub">
+                  This multi-plan monthly payment is one-time. Renew manually
+                  when the period ends.
+                </p>
+              )}
             </div>
           )}
 

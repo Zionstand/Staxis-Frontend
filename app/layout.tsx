@@ -10,12 +10,15 @@ import { JotformAgent } from "@/components/JotformAgent";
 // (they run useAuthGuard). Loading them once here puts the CSS variables on
 // <body> so every scope — .staxis-marketing / .staxis-auth / .staxis-app /
 // .onboarding-page — can reference them.
-import { fraunces, inter, jetbrainsMono } from "./fonts";
+import { jetbrainsMono } from "./fonts";
 
 const outfits = Outfit({
   subsets: ["latin"],
   weight: ["400", "500", "600", "700"],
   display: "swap",
+  // Marketing overrides this body family with Inter. Do not make its visitors
+  // download the dashboard's font before painting the hero.
+  preload: false,
 });
 
 const BASE_URL = "https://staxis.zionstand.com";
@@ -111,7 +114,6 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body
-        // className={`${outfits.className} ${fraunces.variable} ${inter.variable} ${jetbrainsMono.variable} antialiased`}
         className={`${outfits.className} ${jetbrainsMono.variable} antialiased`}
       >
         <ThemeProvider

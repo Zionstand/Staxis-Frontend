@@ -1,14 +1,12 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { usePaystackPayment } from "react-paystack";
 import { Loader } from "@/components/Loader";
 import { toast } from "sonner";
 import api from "@/lib/api";
-import { env } from "@/lib/env";
-import { useAuth } from "@/store/useAuth";
+import { paymentErrorMessage, openPaystackCheckout, readPaymentReference  } from "@/lib/payment-checkout";
 import {
   ServiceRequest,
   ServiceRequestStatus,
@@ -19,8 +17,6 @@ import {
 } from "@/lib/ondemand";
 import "../services.css";
 
-const generateRef = () =>
-  `ODQ_${Date.now()}_${Math.random().toString(36).substring(2, 9).toUpperCase()}`;
 
 /* STAXIS pill class per request status. Labels still come from
    STATUS_CONFIG so copy stays in one place. */
@@ -40,12 +36,11 @@ const REQUEST_TAG: Record<ServiceRequestStatus, string> = {
 
 export default function ServiceRequestDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const { user } = useAuth();
   const [request, setRequest] = useState<ServiceRequest | null>(null);
   const [loading, setLoading] = useState(true);
   const [approving, setApproving] = useState(false);
   const [paying, setPaying] = useState(false);
-  const [payRef, setPayRef] = useState(generateRef);
+  const handledReference = useRef<string | null>(null);
 
   const load = useCallback(() => {
     api
@@ -61,13 +56,16 @@ export default function ServiceRequestDetailPage() {
 
   const due = request?.quotedAmount ?? 0;
 
-  const initializePayment = usePaystackPayment({
-    reference: payRef,
-    email: user?.email ?? "",
-    amount: Math.round(due * 100),
-    publicKey: env.NEXT_PUBLIC_PAYSTACK_KEY ?? "",
-    currency: "NGN",
-  } as never);
+  useEffect(() => {
+    const reference = readPaymentReference(new URLSearchParams(window.location.search));
+    if (!reference || handledReference.current === reference) return;
+    handledReference.current = reference;
+    setPaying(true);
+    api.post(`/services/requests/${encodeURIComponent(id)}/pay`, { reference })
+      .then(({ data }) => { setRequest(data); toast.success("Payment confirmed — we're starting work."); })
+      .catch((err: unknown) => toast.error(paymentErrorMessage(err, "Payment is not confirmed yet. If you were charged, contact support.")))
+      .finally(() => setPaying(false));
+  }, [id]);
 
   const approve = async () => {
     setApproving(true);
@@ -75,39 +73,22 @@ export default function ServiceRequestDetailPage() {
       const { data } = await api.post(`/services/requests/${id}/approve`);
       setRequest(data);
       toast.success("Quote approved. We'll send your invoice shortly.");
-    } catch (err: any) {
-      toast.error(err?.response?.data?.message ?? "Could not approve. Try again.");
+    } catch (err: unknown) {
+      toast.error(paymentErrorMessage(err, "Could not approve. Try again."));
     } finally {
       setApproving(false);
     }
   };
 
-  const pay = () => {
-    if (!user?.email) return toast.error("Your account has no email to bill.");
+  const pay = async () => {
     setPaying(true);
-    (initializePayment as never as (o: unknown) => void)({
-      onSuccess: async (resp: { reference?: string }) => {
-        try {
-          const { data } = await api.post(`/services/requests/${id}/pay`, {
-            reference: resp?.reference ?? payRef,
-          });
-          setRequest(data);
-          toast.success("Payment confirmed — we're starting work.");
-        } catch (err: any) {
-          toast.error(
-            err?.response?.data?.message ??
-              "We couldn't confirm the payment. If you were charged, contact support.",
-          );
-        } finally {
-          setPaying(false);
-        }
-      },
-      onClose: () => {
-        setPaying(false);
-        setPayRef(generateRef());
-        toast.info("Payment cancelled.");
-      },
-    });
+    try {
+      const { data } = await api.post(`/services/requests/${id}/initialize`);
+      openPaystackCheckout(data.authorizationUrl);
+    } catch (err: unknown) {
+      toast.error(paymentErrorMessage(err, "Could not start payment. Please try again."));
+      setPaying(false);
+    }
   };
 
   if (loading) {
