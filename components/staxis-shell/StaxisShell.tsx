@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useAuth } from "@/store/useAuth";
 import { useSignout } from "@/hooks/use-signout";
 import { useUnreadCount } from "@/hooks/use-unread-count";
+import { usePortalSso } from "@/hooks/use-portal-sso";
 import {
   AttentionCounts,
   useAttentionCounts,
@@ -248,6 +249,17 @@ const I = {
       />
     </svg>
   ),
+  portal: (
+    <svg className="nav-icon" viewBox="0 0 20 20" fill="none">
+      <circle cx="10" cy="10" r="7" stroke="currentColor" strokeWidth="1.5" />
+      <path
+        d="M3 10h14M10 3c2 2 3 4.5 3 7s-1 5-3 7c-2-2-3-4.5-3-7s1-5 3-7z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+    </svg>
+  ),
 };
 
 const CLIENT_NAV: NavItem[] = [
@@ -311,6 +323,7 @@ export function StaxisShell({
   const handleSignout = useSignout();
   const { count: unreadCount, setCount: setUnreadCount } = useUnreadCount();
   const { counts: attention } = useAttentionCounts(variant);
+  const portal = usePortalSso();
 
   const [collapsed, setCollapsed] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -416,6 +429,23 @@ export function StaxisShell({
             {nav.map(renderNavLink)}
             <div className="sidebar-divider" />
             {navSecondary.map(renderNavLink)}
+            {portal.enabled && (
+              <button
+                type="button"
+                className="nav-link"
+                onClick={() => {
+                  setDrawerOpen(false);
+                  void portal.open();
+                }}
+                disabled={portal.opening}
+                style={{ width: "100%", textAlign: "left" }}
+              >
+                {I.portal}
+                <span className="nav-label">
+                  {portal.opening ? "Opening…" : "Domains and hosting"}
+                </span>
+              </button>
+            )}
             <button
               type="button"
               className="nav-link"
