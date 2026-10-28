@@ -34,8 +34,27 @@ export function usePortalSso() {
     try {
       const { url } = await postData<{ url: string }>("/portal/sso/handoff", {});
       window.location.assign(url);
-    } catch {
-      toast.error("Could not open Domains and hosting. Please try again.");
+    } catch (err) {
+      const data = (err as { response?: { data?: { code?: string; message?: string } } })
+        ?.response?.data;
+      if (data?.code === "email_not_verified") {
+        toast.error("Verify your email to open Domains and hosting.", {
+          action: {
+            label: "Send verification email",
+            onClick: () => {
+              postData("/auth/resend-verification", {})
+                .then(() => toast.success("Check your inbox for the link."))
+                .catch(() =>
+                  toast.error("Could not send the email. Please try again."),
+                );
+            },
+          },
+        });
+      } else if (data?.code === "company_required") {
+        toast.error("Finish setting up your company first, then try again.");
+      } else {
+        toast.error("Could not open Domains and hosting. Please try again.");
+      }
       setOpening(false);
     }
   }, [opening]);
