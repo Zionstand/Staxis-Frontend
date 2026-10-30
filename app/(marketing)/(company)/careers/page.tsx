@@ -3,6 +3,7 @@ import Link from "next/link";
 import { fetchSeo, buildMetadata } from "@/lib/seo";
 import { env } from "@/lib/env";
 import { ArrowIcon } from "@/components/marketing/ArrowIcon";
+import { EMPLOYMENT_LABEL, WORK_MODE_LABEL, fetchOpenRoles } from "@/lib/careers-api";
 
 const FALLBACK: Metadata = {
   title: "Careers | STAXIS by ZDT",
@@ -55,8 +56,9 @@ const VALUES = [
   },
 ];
 
-export default function CareersPage() {
+export default async function CareersPage() {
   const email = env.NEXT_PUBLIC_SUPPORT_EMAIL_ADDRESS;
+  const roles = await fetchOpenRoles();
 
   return (
     <div className="about-page">
@@ -87,18 +89,63 @@ export default function CareersPage() {
         </div>
       </section>
 
+      {/* Listed vacancies, managed from the admin area */}
+      {roles.length > 0 && (
+        <section id="open-roles">
+          <div className="mk-container">
+            <span className="eyebrow" data-reveal>Open roles</span>
+            <h2 className="display-md">
+              Join us as <span className="italic-hl">{roles.length === 1 ? "our " + roles[0].title : "one of these."}</span>
+            </h2>
+            <div className="roles-list">
+              {roles.map((r) => (
+                <div className="role-row" key={r.id} data-reveal>
+                  <div>
+                    <h3>
+                      <Link href={`/careers/${r.slug}`}>{r.title}</Link>
+                    </h3>
+                    <p className="role-meta">
+                      {r.department} · {r.location} · {WORK_MODE_LABEL[r.workMode]} · {EMPLOYMENT_LABEL[r.employmentType]}
+                    </p>
+                    <p>{r.summary}</p>
+                  </div>
+                  <Link href={`/careers/${r.slug}`} className="btn btn-ghost">
+                    View role
+                  </Link>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
       {/* Openings */}
       <section>
         <div className="mk-container">
-          <span className="eyebrow" data-reveal>Open roles</span>
-          <h2 className="display-md">
-            No listed vacancies <span className="italic-hl">right now.</span>
-          </h2>
-          <p className="body-lg lede">
-            We&apos;d rather say that plainly than keep stale adverts up. We do read
-            every open application, and we reach out first to people already on file
-            when a role opens. If any of the disciplines below is your work, send it in.
-          </p>
+          <span className="eyebrow" data-reveal>{roles.length > 0 ? "Open applications" : "Open roles"}</span>
+          {roles.length > 0 ? (
+            <>
+              <h2 className="display-md">
+                Not seeing <span className="italic-hl">your role?</span>
+              </h2>
+              <p className="body-lg lede">
+                We read every open application and reach out first to people already on
+                file when a role opens. If any of the disciplines below is your work,
+                send it in.
+              </p>
+            </>
+          ) : (
+            <>
+              <h2 className="display-md">
+                No listed vacancies <span className="italic-hl">right now.</span>
+              </h2>
+              <p className="body-lg lede">
+                We&apos;d rather say that plainly than keep stale adverts up. We do read
+                every open application, and we reach out first to people already on file
+                when a role opens. If any of the disciplines below is your work, send it in.
+              </p>
+            </>
+          )}
 
           <div className="roles-list">
             {DISCIPLINES.map((d) => (
