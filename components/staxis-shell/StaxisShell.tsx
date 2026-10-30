@@ -181,6 +181,17 @@ const I = {
       />
     </svg>
   ),
+  careers: (
+    <svg className="nav-icon" viewBox="0 0 20 20" fill="none">
+      <path
+        d="M3.5 7h13v8.5h-13V7zm4.5 0V5a1 1 0 011-1h2a1 1 0 011 1v2M3.5 11h13"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  ),
   holiday: (
     <svg className="nav-icon" viewBox="0 0 20 20" fill="none">
       <path
@@ -307,6 +318,7 @@ const ADMIN_NAV: NavItem[] = [
   { label: "SEO", href: "/a/seo", icon: I.seo },
   { label: "Broadcast", href: "/a/broadcast", icon: I.broadcast },
   { label: "Holidays", href: "/a/holidays", icon: I.holiday },
+  { label: "Careers", href: "/a/careers", icon: I.careers },
   { label: "Audit", href: "/a/audit", icon: I.audit },
   { label: "Team", href: "/a/team", icon: I.team },
 ];
@@ -344,7 +356,7 @@ export function StaxisShell({
 
   const isAdmin = variant === "admin";
   const nav = isAdmin
-    ? ADMIN_NAV.filter((item) => !["/a/payments", "/a/holidays"].includes(item.href) || ["ADMIN", "SUPER_ADMIN"].includes(user?.adminPosition ?? ""))
+    ? ADMIN_NAV.filter((item) => !["/a/payments", "/a/holidays", "/a/careers"].includes(item.href) || ["ADMIN", "SUPER_ADMIN"].includes(user?.adminPosition ?? ""))
     : CLIENT_NAV;
   const navSecondary = isAdmin ? ADMIN_NAV_SECONDARY : CLIENT_NAV_SECONDARY;
 
