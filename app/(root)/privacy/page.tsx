@@ -91,7 +91,7 @@ export default function PrivacyPage() {
           >
             <span>Effective 2 February 2026</span>
             <span>·</span>
-            <span>Last reviewed February 2026</span>
+            <span>Sub-processor list updated November 2026</span>
           </div>
         </div>
       </section>
@@ -431,30 +431,93 @@ export default function PrivacyPage() {
               </tr>
               <tr>
                 <Td>
-                  <strong>Neon (PostgreSQL)</strong>
+                  <strong>Flutterwave</strong>
                 </Td>
-                <Td>Cloud database hosting</Td>
-                <Td>USA (AWS us-east-1)</Td>
+                <Td>Payment processing for invoices (client portal)</Td>
+                <Td>Nigeria / Global</Td>
               </tr>
               <tr>
                 <Td>
-                  <strong>Amazon Web Services (S3)</strong>
+                  <strong>Neon (PostgreSQL)</strong>
                 </Td>
-                <Td>File and media storage (e.g. company logos)</Td>
+                <Td>Cloud database hosting</Td>
+                <Td>USA (AWS us-east-2)</Td>
+              </tr>
+              <tr>
+                <Td>
+                  <strong>Render</strong>
+                </Td>
+                <Td>Application hosting for the Staxis API and client portal</Td>
+                <Td>USA (Oregon and Ohio)</Td>
+              </tr>
+              <tr>
+                <Td>
+                  <strong>Vercel</strong>
+                </Td>
+                <Td>Hosting for the Staxis website and client portal pages</Td>
+                <Td>USA / Global</Td>
+              </tr>
+              <tr>
+                <Td>
+                  <strong>Cloudflare (R2, Turnstile)</strong>
+                </Td>
+                <Td>File and media storage (e.g. company logos, attachments) and bot protection on forms</Td>
                 <Td>USA / Global</Td>
               </tr>
               <tr>
                 <Td>
                   <strong>Mailjet</strong>
                 </Td>
-                <Td>Transactional email delivery</Td>
+                <Td>Transactional and service email delivery (Staxis app)</Td>
                 <Td>France / EU</Td>
+              </tr>
+              <tr>
+                <Td>
+                  <strong>Resend</strong>
+                </Td>
+                <Td>Invoice, reminder and monitoring email delivery (client portal)</Td>
+                <Td>USA</Td>
               </tr>
               <tr>
                 <Td>
                   <strong>Jotform</strong>
                 </Td>
-                <Td>In-app support chat agent</Td>
+                <Td>Support chat agent, loaded only if you choose to turn chat on</Td>
+                <Td>USA</Td>
+              </tr>
+              <tr>
+                <Td>
+                  <strong>Google</strong>
+                </Td>
+                <Td>Sign in with Google, if you choose it</Td>
+                <Td>USA / Global</Td>
+              </tr>
+              <tr>
+                <Td>
+                  <strong>Expo</strong>
+                </Td>
+                <Td>Push notifications to the mobile app</Td>
+                <Td>USA</Td>
+              </tr>
+              <tr>
+                <Td>
+                  <strong>UptimeRobot</strong>
+                </Td>
+                <Td>Website uptime monitoring of services we manage for you (domain names and web addresses only)</Td>
+                <Td>Outside Nigeria</Td>
+              </tr>
+              <tr>
+                <Td>
+                  <strong>Make</strong>
+                </Td>
+                <Td>Automation of lead and audit-tool submissions</Td>
+                <Td>Outside Nigeria</Td>
+              </tr>
+              <tr>
+                <Td>
+                  <strong>Anthropic</strong>
+                </Td>
+                <Td>AI-assisted support drafting in the client portal, only for clients who have agreed to it</Td>
                 <Td>USA</Td>
               </tr>
               <tr>
@@ -566,8 +629,8 @@ export default function PrivacyPage() {
         {/* 11 */}
         <Section number="11" title="International Data Transfers">
           <p>
-            Some of our sub-processors (e.g. Neon, AWS, Mailjet, Jotform) are
-            located outside Nigeria. Where personal data is transferred
+            Most of the sub-processors listed in Section 8 are located outside
+            Nigeria. Where personal data is transferred
             internationally, we ensure adequate protection through:
           </p>
           <ul>
@@ -662,7 +725,7 @@ export default function PrivacyPage() {
                   <strong>Complaint</strong>
                 </Td>
                 <Td>
-                  Lodge a complaint with the NDPC (ndpb.gov.ng) if you believe
+                  Lodge a complaint with the NDPC (ndpc.gov.ng) if you believe
                   your rights have been violated.
                 </Td>
               </tr>
@@ -791,12 +854,12 @@ export default function PrivacyPage() {
             lodge a complaint with the{" "}
             <strong>Nigeria Data Protection Commission (NDPC)</strong> at{" "}
             <a
-              href="https://ndpb.gov.ng"
+              href="https://ndpc.gov.ng"
               target="_blank"
               rel="noopener noreferrer"
               className="text-primary underline underline-offset-4"
             >
-              ndpb.gov.ng
+              ndpc.gov.ng
             </a>
             .
           </p>
