@@ -627,9 +627,11 @@ export default function TermsPage() {
         <Section number="13" title="Third-Party Services">
           <p>
             The Service integrates with or relies on third-party services
-            including Paystack (payments), AWS S3 (file storage), Neon
-            (database), Mailjet (email), and Jotform (support chat). Your use of
-            these services is subject to their own terms and privacy policies.
+            listed in our Privacy Policy (Section 8), including Paystack and
+            Flutterwave (payments), Neon (database), Render and Vercel
+            (hosting), Cloudflare (file storage), Mailjet and Resend (email),
+            and Jotform (support chat). Your use of these services is subject
+            to their own terms and privacy policies.
           </p>
           <p>
             ZDT is not responsible for any downtime, data loss, or other
