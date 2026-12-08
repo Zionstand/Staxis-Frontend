@@ -441,7 +441,7 @@ export default function PrivacyPage() {
                   <strong>Neon (PostgreSQL)</strong>
                 </Td>
                 <Td>Cloud database hosting</Td>
-                <Td>USA (AWS us-east-2)</Td>
+                <Td>USA (AWS us-east-1 and us-east-2)</Td>
               </tr>
               <tr>
                 <Td>
