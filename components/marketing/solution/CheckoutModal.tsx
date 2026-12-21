@@ -19,6 +19,7 @@ import {
   PER_LABEL,
   type BillingCycle,
 } from "@/lib/billing-cycle";
+import { PENDING_CHECKOUT_KEY } from "@/lib/pricing";
 import "./checkout-modal.css";
 
 /** The plan a visitor picked on a solution page. */
@@ -31,14 +32,6 @@ export type CheckoutSelection = {
   monthlyPrice: number;
   isCustom: boolean;
 };
-
-/**
- * Written when a visitor picks a plan but cannot pay yet. `PlanForm` in
- * onboarding already reads this key and pre-selects the plan and cycle — this
- * is the writer that went missing in the redesign, so the shape below must stay
- * exactly what that reader parses.
- */
-const PENDING_CHECKOUT_KEY = "care_pending_checkout";
 
 type CheckoutContext = {
   email: string;
@@ -78,7 +71,12 @@ function savePendingCheckout(
       PENDING_CHECKOUT_KEY,
       JSON.stringify({
         selectedPlansByTrack: {
-          [selection.trackId]: { id: selection.planId },
+          [selection.trackId]: {
+            id: selection.planId,
+            name: selection.planName,
+            trackTitle: selection.trackTitle,
+            price: selection.monthlyPrice,
+          },
         },
         billingCycle: cycle,
       }),

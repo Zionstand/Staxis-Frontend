@@ -5,7 +5,6 @@ import { Check, CheckCircle2, X } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { PlanSummary, type BillingCycle } from "./PlanSummary";
-import { BundleSection, type BundleInfo } from "./BundleSection";
 import { toast } from "sonner";
 import api from "@/lib/api";
 import { Loader } from "@/components/Loader";
@@ -24,7 +23,7 @@ import {
   PER_LABEL,
   naira,
 } from "@/lib/billing-cycle";
-import { bundleIdFor, computeTotals } from "@/lib/pricing";
+import { computeTotals, PENDING_CHECKOUT_KEY } from "@/lib/pricing";
 import { bankTransferAvailable, type BankTransfer } from "@/lib/bank-transfer";
 import { BankTransferCard } from "@/components/billing/BankTransferCard";
 
@@ -34,8 +33,16 @@ const DRAFT_KEY = "staxis_onboarding_plan_draft";
 type PlanDraft = {
   selectedPlans: Record<string, string>;
   billingCycle: BillingCycle;
-  activeBundle: BundleInfo | null;
+  focused?: boolean;
 };
+
+/**
+ * "chosen": only the plans the client already picked (the one they clicked to
+ * get here, their audit results, or what is saved on the account).
+ * "swap": the other plans in one service, to change that pick.
+ * "all": every service, for someone who arrived without picking anything.
+ */
+type PlanView = "chosen" | "swap" | "all";
 
 const ticketMessage = (error: unknown, fallback: string) => {
   const message = (
@@ -85,8 +92,7 @@ export const PlanForm = ({
   );
   const [pending, setPending] = useState(false);
   const [showAuditBanner, setShowAuditBanner] = useState(true);
-  // Tracks the active bundle — its bundlePrice overrides sum-of-plans as the base price
-  const [activeBundle, setActiveBundle] = useState<BundleInfo | null>(null);
+  const [view, setView] = useState<PlanView>("all");
 
   const [transfer, setTransfer] = useState<BankTransfer | null>(null);
   const [transferAvailable, setTransferAvailable] = useState(false);
@@ -116,8 +122,8 @@ export const PlanForm = ({
         if (match) prefilled[track.id] = match.id;
       }
       if (Object.keys(prefilled).length === 0) return false;
-      setActiveBundle(null);
       setSelectedPlans(prefilled);
+      setView("chosen");
       setShowAuditBanner(false);
       toast.info("Plans pre-selected based on your audit results.");
       return true;
@@ -135,35 +141,32 @@ export const PlanForm = ({
         setTracks(res.data);
         let restored = false;
 
-        // Pre-fill selections if user came from the home page checkout flow
-        const saved = localStorage.getItem("care_pending_checkout");
+        // The plan the client clicked on a solution page.
+        const saved = localStorage.getItem(PENDING_CHECKOUT_KEY);
         if (saved) {
           try {
-            const {
-              selectedPlansByTrack,
-              billingCycle: savedCycle,
-              activeBundle: savedBundle,
-            } = JSON.parse(saved) as {
-              selectedPlansByTrack: Record<string, { id: string }>;
-              billingCycle: BillingCycle;
-              activeBundle?: BundleInfo | null;
-            };
+            const { selectedPlansByTrack, billingCycle: savedCycle } =
+              JSON.parse(saved) as {
+                selectedPlansByTrack: Record<string, { id: string }>;
+                billingCycle: BillingCycle;
+              };
             const prefilled: Record<string, string> = {};
-            for (const [trackId, plan] of Object.entries(
-              selectedPlansByTrack,
-            )) {
-              prefilled[trackId] = plan.id;
+            for (const track of res.data as ApiTrack[]) {
+              const id = selectedPlansByTrack[track.id]?.id;
+              // A plan withdrawn since the click falls back to the full list.
+              if (track.plans.some((p) => p.id === id && !p.isCustom))
+                prefilled[track.id] = id;
             }
-            setSelectedPlans(prefilled);
-            setBillingCycle(savedCycle);
-            // Only a bundle saved with its plan list can be priced as a bundle.
-            if (savedBundle?.planIds) setActiveBundle(savedBundle);
-            restored = true;
-            toast.info("Your plan selection has been restored.");
+            if (Object.keys(prefilled).length > 0) {
+              setSelectedPlans(prefilled);
+              if (savedCycle) setBillingCycle(savedCycle);
+              setView("chosen");
+              restored = true;
+            }
           } catch {
-            // malformed — ignore
+            // malformed: ignore
           } finally {
-            localStorage.removeItem("care_pending_checkout");
+            localStorage.removeItem(PENDING_CHECKOUT_KEY);
           }
         }
 
@@ -188,8 +191,7 @@ export const PlanForm = ({
               restored = true;
               setSelectedPlans(draft.selectedPlans);
               if (draft.billingCycle) setBillingCycle(draft.billingCycle);
-              if (draft.activeBundle?.planIds)
-                setActiveBundle(draft.activeBundle);
+              if (draft.focused) setView("chosen");
             }
           } catch {
             // malformed: ignore
@@ -214,6 +216,7 @@ export const PlanForm = ({
             }
             if (Object.keys(prefilled).length > 0) {
               setSelectedPlans(prefilled);
+              setView("chosen");
               const cycle = BILLING_OPTIONS.find(
                 (o) => o.value === saved?.company?.subscriptionType,
               )?.value;
@@ -252,38 +255,36 @@ export const PlanForm = ({
         JSON.stringify({
           selectedPlans,
           billingCycle,
-          activeBundle,
+          focused: view !== "all",
         } satisfies PlanDraft),
       );
     } catch {
       // storage full or blocked: the draft is a convenience only
     }
-  }, [draftLoaded, selectedPlans, billingCycle, activeBundle]);
+  }, [draftLoaded, selectedPlans, billingCycle, view]);
 
   const activeTrack = tracks[activeTrackIndex];
 
-  const togglePlan = (trackId: string, planId: string) => {
-    // Any manual change exits bundle pricing mode
-    setActiveBundle(null);
-    setSelectedPlans((prev) => {
-      if (prev[trackId] === planId) {
-        const next = { ...prev };
-        delete next[trackId];
-        return next;
-      }
-      return { ...prev, [trackId]: planId };
-    });
+  const choosePlan = (trackId: string, planId: string) => {
+    if (view === "swap") {
+      setSelectedPlans((prev) => ({ ...prev, [trackId]: planId }));
+      setView("chosen");
+      return;
+    }
+    if (selectedPlans[trackId] === planId) removePlan(trackId);
+    else setSelectedPlans((prev) => ({ ...prev, [trackId]: planId }));
   };
 
-  // Called by BundleSection. Replaces the selection with exactly the bundle's
-  // plans: the server only honours the bundle price for that exact set.
-  const handleBundleSelect = (
-    plansByTrack: Record<string, string>,
-    bundleInfo: BundleInfo,
-  ) => {
-    setSelectedPlans(plansByTrack);
-    setActiveBundle(bundleInfo);
-    toast.success("Bundle plans pre-selected! Review your choices below.");
+  const removePlan = (trackId: string) =>
+    setSelectedPlans((prev) => {
+      const next = { ...prev };
+      delete next[trackId];
+      return next;
+    });
+
+  const swapPlan = (trackId: string) => {
+    setActiveTrackIndex(tracks.findIndex((t) => t.id === trackId));
+    setView("swap");
   };
 
   // Flat lookup: planId → plan + trackTitle
@@ -302,16 +303,9 @@ export const PlanForm = ({
     price: planMap[id]?.price ?? 0,
   }));
 
-  // Same rules the server charges by (lib/pricing.ts): the bundle price only
-  // while the selection is exactly the bundle, else 7.5% off 2+ plans, then the
-  // billing-cycle discount.
-  const bundleId = bundleIdFor(activeBundle, selectedPlanIds);
-  const pricedBundle = bundleId ? activeBundle : null;
-  const totals = computeTotals(
-    selectedRows,
-    billingCycle,
-    pricedBundle?.bundlePrice ?? null,
-  );
+  // Same rules the server charges by (lib/pricing.ts): 7.5% off 2+ plans, then
+  // the billing-cycle discount.
+  const totals = computeTotals(selectedRows, billingCycle, null);
 
   useEffect(() => {
     const reference = readPaymentReference(
@@ -353,11 +347,7 @@ export const PlanForm = ({
       const checkout = await api.post("/payment/initialize", {
         selectedPlans: selectedPlanIds,
         billingCycle,
-        ...(bundleId ? { bundleId } : {}),
-        autoRenew:
-          billingCycle === "monthly" &&
-          selectedPlanIds.length === 1 &&
-          !pricedBundle,
+        autoRenew: billingCycle === "monthly" && selectedPlanIds.length === 1,
       });
       try {
         sessionStorage.setItem(WELCOME_FLAG, "1");
@@ -390,7 +380,6 @@ export const PlanForm = ({
       const { data } = await api.post<BankTransfer>("/payment/transfer", {
         selectedPlans: selectedPlanIds,
         billingCycle,
-        ...(bundleId ? { bundleId } : {}),
       });
       setTransfer(data);
       try {
@@ -405,7 +394,10 @@ export const PlanForm = ({
       );
     } catch (error: unknown) {
       toast.error(
-        paymentErrorMessage(error, "We couldn't create your invoice. Please try again."),
+        paymentErrorMessage(
+          error,
+          "We couldn't create your invoice. Please try again.",
+        ),
       );
     } finally {
       setPending(false);
@@ -424,7 +416,10 @@ export const PlanForm = ({
       toast.success("Request sent. We'll contact you within one working day.");
     } catch (error: unknown) {
       toast.error(
-        ticketMessage(error, "We couldn't send your request. Please try again."),
+        ticketMessage(
+          error,
+          "We couldn't send your request. Please try again.",
+        ),
       );
     } finally {
       setPending(false);
@@ -457,6 +452,128 @@ export const PlanForm = ({
     }
   };
 
+  const shownTracks =
+    view === "chosen"
+      ? tracks.filter((track) => selectedPlans[track.id])
+      : activeTrack
+        ? [activeTrack]
+        : [];
+
+  const renderPlan = (track: ApiTrack, plan: ApiPlan) => {
+    const isSelected = selectedPlans[track.id] === plan.id;
+
+    if (plan.isCustom) {
+      return (
+        <div key={plan.id} className="ob-plan ob-plan-custom">
+          <div className="ob-plan-head">
+            <div>
+              <p className="ob-plan-name">{plan.name}</p>
+              <p className="ob-plan-for">{plan.forLabel}</p>
+            </div>
+            <span className="ob-tag ob-tag-signal">Custom</span>
+          </div>
+
+          <p className="ob-plan-price-custom">Custom Pricing</p>
+          <p className="ob-plan-sla">Scoped per engagement</p>
+          {plan.responseTime && (
+            <p className="ob-plan-sla">{plan.responseTime}</p>
+          )}
+
+          <p className="ob-feat-label">Included Features</p>
+          <ul className="ob-feats">
+            {plan.features.map((f, i) => (
+              <li key={i}>
+                <CheckCircle2 />
+                {f}
+              </li>
+            ))}
+          </ul>
+
+          <div className="ob-plan-cta">
+            <button
+              type="button"
+              className="btn btn-primary btn-block"
+              disabled={pending}
+              onClick={() => handleRequestCustom(plan, track.title)}
+            >
+              Request a call
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    const details = (
+      <>
+        <div className="ob-plan-head">
+          <div>
+            <p className="ob-plan-name">{plan.name}</p>
+            <p className="ob-plan-for">{plan.forLabel}</p>
+          </div>
+          {isSelected && (
+            <span className="ob-plan-check">
+              <Check />
+            </span>
+          )}
+        </div>
+
+        <p className="ob-plan-price">
+          <span className="naira">₦</span>
+          {(plan.price * BILLING_MULTIPLIERS[billingCycle]).toLocaleString(
+            "en-NG",
+          )}
+          <span className="unit">/{PER_LABEL[billingCycle]}</span>
+        </p>
+        {billingCycle !== "monthly" && (
+          <p className="ob-plan-setup">
+            {naira(plan.price)}/mo.{" "}
+            {Math.round(BILLING_DISCOUNTS[billingCycle] * 100)}% off at
+            checkout.
+          </p>
+        )}
+        {plan.setupFee && (
+          <p className="ob-plan-setup">
+            + ₦{plan.setupFee.toLocaleString()} setup fee
+          </p>
+        )}
+        {plan.responseTime && (
+          <p className="ob-plan-sla">{plan.responseTime}</p>
+        )}
+
+        <p className="ob-feat-label">Included Features</p>
+        <ul className="ob-feats">
+          {plan.features.map((f, i) => (
+            <li key={i}>
+              <CheckCircle2 />
+              {f}
+            </li>
+          ))}
+        </ul>
+      </>
+    );
+
+    // The chosen plan is shown, not picked, so it is not a button.
+    if (view === "chosen") {
+      return (
+        <div key={plan.id} className="ob-plan ob-plan-chosen selected">
+          {details}
+        </div>
+      );
+    }
+
+    return (
+      <button
+        key={plan.id}
+        type="button"
+        onClick={() => choosePlan(track.id, plan.id)}
+        aria-pressed={isSelected}
+        className={cn("ob-plan", isSelected && "selected")}
+      >
+        {details}
+      </button>
+    );
+  };
+
   if (loadingTracks) {
     return (
       <div className="ob-loading">
@@ -468,15 +585,26 @@ export const PlanForm = ({
   return (
     <div>
       <div className="ob-form-head">
-        <h2 className="ob-form-title">What should we look after?</h2>
+        <h2 className="ob-form-title">
+          {view === "chosen"
+            ? selectedPlanIds.length > 1
+              ? "Your plans"
+              : "Your plan"
+            : view === "swap"
+              ? "Choose a different plan"
+              : "What should we look after?"}
+        </h2>
         <p className="ob-form-sub">
-          Each tab is a different service. Choose a plan in any you need and
-          leave the rest empty. You can add more later.
+          {view === "chosen"
+            ? "Check the details, choose how often to pay, then continue to payment."
+            : view === "swap"
+              ? "Pick one to replace your current choice."
+              : "Each tab is a different service. Choose a plan in any you need and leave the rest empty. You can add more later."}
         </p>
       </div>
 
       {/* Audit banner — shown when user hasn't done the audit yet */}
-      {showAuditBanner && (
+      {view === "all" && showAuditBanner && (
         <div className="ob-banner">
           <div className="ob-banner-body">
             <span className="ob-banner-dot">
@@ -485,8 +613,8 @@ export const PlanForm = ({
             </span>
             <p className="ob-banner-text">
               <strong>Not sure which plan you need?</strong> Take our free
-              5-minute audit in a new tab. When you finish, the right plans
-              are picked for you here.
+              5-minute audit in a new tab. When you finish, the right plans are
+              picked for you here.
             </p>
           </div>
           <div className="ob-banner-actions">
@@ -531,156 +659,103 @@ export const PlanForm = ({
         </div>
       </div>
 
-      {/* Bundle quick-select */}
-      <BundleSection onSelectBundle={handleBundleSelect} />
-
-      {/* Track Tabs */}
-      <div className="ob-tracks">
-        {tracks.map((track, idx) => (
-          <button
-            key={track.id}
-            type="button"
-            onClick={() => setActiveTrackIndex(idx)}
-            className={cn("ob-track-tab", activeTrackIndex === idx && "active")}
-          >
-            {track.title}
-            {selectedPlans[track.id] && <span className="ob-track-dot" />}
-          </button>
-        ))}
-      </div>
-
-      {/* Active Track */}
-      {activeTrack && (
-        <div className="ob-track-panel">
-          <div className="ob-track-head">
-            <h3 className="ob-track-title">{activeTrack.title}</h3>
-            <span className={cn("ob-tag", activeTrack.color)}>
-              {activeTrack.label}
-            </span>
-          </div>
-          <p className="ob-track-sub">{activeTrack.subtitle}</p>
-
-          <div className="ob-plan-grid">
-            {activeTrack.plans.map((plan) => {
-              const isSelected = selectedPlans[activeTrack.id] === plan.id;
-
-              if (plan.isCustom) {
-                return (
-                  <div key={plan.id} className="ob-plan ob-plan-custom">
-                    <div className="ob-plan-head">
-                      <div>
-                        <p className="ob-plan-name">{plan.name}</p>
-                        <p className="ob-plan-for">{plan.forLabel}</p>
-                      </div>
-                      <span className="ob-tag ob-tag-signal">Custom</span>
-                    </div>
-
-                    <p className="ob-plan-price-custom">Custom Pricing</p>
-                    <p className="ob-plan-sla">Scoped per engagement</p>
-                    {plan.responseTime && (
-                      <p className="ob-plan-sla">{plan.responseTime}</p>
-                    )}
-
-                    <p className="ob-feat-label">Included Features</p>
-                    <ul className="ob-feats">
-                      {plan.features.map((f, i) => (
-                        <li key={i}>
-                          <CheckCircle2 />
-                          {f}
-                        </li>
-                      ))}
-                    </ul>
-
-                    <div className="ob-plan-cta">
-                      <button
-                        type="button"
-                        className="btn btn-primary btn-block"
-                        disabled={pending}
-                        onClick={() =>
-                          handleRequestCustom(plan, activeTrack.title)
-                        }
-                      >
-                        Request a call
-                      </button>
-                    </div>
-                  </div>
-                );
-              }
-
-              return (
-                <button
-                  key={plan.id}
-                  type="button"
-                  onClick={() => togglePlan(activeTrack.id, plan.id)}
-                  className={cn("ob-plan", isSelected && "selected")}
-                >
-                  <div className="ob-plan-head">
-                    <div>
-                      <p className="ob-plan-name">{plan.name}</p>
-                      <p className="ob-plan-for">{plan.forLabel}</p>
-                    </div>
-                    {isSelected && (
-                      <span className="ob-plan-check">
-                        <Check />
-                      </span>
-                    )}
-                  </div>
-
-                  <p className="ob-plan-price">
-                    <span className="naira">₦</span>
-                    {(
-                      plan.price * BILLING_MULTIPLIERS[billingCycle]
-                    ).toLocaleString("en-NG")}
-                    <span className="unit">/{PER_LABEL[billingCycle]}</span>
-                  </p>
-                  {billingCycle !== "monthly" && (
-                    <p className="ob-plan-setup">
-                      {naira(plan.price)}/mo.{" "}
-                      {Math.round(BILLING_DISCOUNTS[billingCycle] * 100)}% off
-                      at checkout.
-                    </p>
-                  )}
-                  {plan.setupFee && (
-                    <p className="ob-plan-setup">
-                      + ₦{plan.setupFee.toLocaleString()} setup fee
-                    </p>
-                  )}
-                  {plan.responseTime && (
-                    <p className="ob-plan-sla">{plan.responseTime}</p>
-                  )}
-
-                  <p className="ob-feat-label">Included Features</p>
-                  <ul className="ob-feats">
-                    {plan.features.map((f, i) => (
-                      <li key={i}>
-                        <CheckCircle2 />
-                        {f}
-                      </li>
-                    ))}
-                  </ul>
-                </button>
-              );
-            })}
-          </div>
+      {view === "all" && (
+        <div className="ob-tracks">
+          {tracks.map((track, idx) => (
+            <button
+              key={track.id}
+              type="button"
+              onClick={() => setActiveTrackIndex(idx)}
+              className={cn(
+                "ob-track-tab",
+                activeTrackIndex === idx && "active",
+              )}
+            >
+              {track.title}
+              {selectedPlans[track.id] && <span className="ob-track-dot" />}
+            </button>
+          ))}
         </div>
       )}
 
+      {shownTracks.map((track) => (
+        <div key={track.id} className="ob-track-panel">
+          <div className="ob-track-head">
+            <h3 className="ob-track-title">{track.title}</h3>
+            <span className={cn("ob-tag", track.color)}>{track.label}</span>
+          </div>
+          <p className="ob-track-sub">{track.subtitle}</p>
+
+          <div
+            className={cn(
+              "ob-plan-grid",
+              view === "chosen" && "ob-plan-single",
+            )}
+          >
+            {track.plans
+              .filter(
+                (plan) =>
+                  view !== "chosen" || plan.id === selectedPlans[track.id],
+              )
+              .map((plan) => renderPlan(track, plan))}
+          </div>
+
+          {view === "chosen" && (
+            <div className="ob-plan-links">
+              <button
+                type="button"
+                className="ob-skip-link"
+                disabled={pending}
+                onClick={() => swapPlan(track.id)}
+              >
+                Choose a different plan
+              </button>
+              {selectedPlanIds.length > 1 && (
+                <button
+                  type="button"
+                  className="ob-skip-link"
+                  disabled={pending}
+                  onClick={() => removePlan(track.id)}
+                >
+                  Remove
+                </button>
+              )}
+            </div>
+          )}
+          {view === "swap" && (
+            <div className="ob-plan-links">
+              <button
+                type="button"
+                className="ob-skip-link"
+                onClick={() => setView("chosen")}
+              >
+                Keep my current choice
+              </button>
+              <button
+                type="button"
+                className="ob-skip-link"
+                onClick={() => setView("all")}
+              >
+                Need another service? See them all
+              </button>
+            </div>
+          )}
+        </div>
+      ))}
+
       <PlanSummary
         selectedRows={selectedRows}
-        activeBundle={pricedBundle}
         totals={totals}
         billingCycle={billingCycle}
       />
 
-      {billingCycle === "monthly" &&
-        selectedPlanIds.length === 1 &&
-        !pricedBundle && (
-          <p className="ob-note ob-note-success">
-            Automatic renewal applies when this monthly plan supports recurring
-            billing. Billing shows the confirmed status and lets you stop future
-            renewals.
-          </p>
-        )}
+      {billingCycle === "monthly" && selectedPlanIds.length === 1 && (
+        <p className="ob-note ob-note-success">
+          Automatic renewal applies when this monthly plan supports recurring
+          billing. Billing shows the confirmed status and lets you stop future
+          renewals.
+        </p>
+      )}
       {billingCycle !== "monthly" && selectedPlanIds.length > 0 && (
         <p className="ob-note">
           One-time {billingCycle === "quarterly" ? "3-month" : "annual"}{" "}
