@@ -5,9 +5,8 @@ import { WHATSAPP_LINK } from "@/constants";
 import "./whatsapp-modal.css";
 
 export interface ChatContext {
-  planName: string | null;
-  trackName: string | null;
-  isBundle: boolean;
+  planName: string;
+  trackName: string;
 }
 
 interface Template {
@@ -50,52 +49,22 @@ function buildPlanTemplates(planName: string, trackName: string): Template[] {
   ];
 }
 
-function buildBundleTemplates(): Template[] {
-  return [
-    {
-      id: "bundle-enquiry",
-      icon: "📦",
-      title: "Bundle enquiry",
-      subtitle: "I want to explore complete coverage",
-      message: `Hi STAXIS team, I'm interested in bundling your services for complete coverage. Could you help me understand which bundle tier would best suit my business, and walk me through what's included?`,
-    },
-    {
-      id: "bundle-proposal",
-      icon: "📄",
-      title: "Request a formal proposal",
-      subtitle: "I'm ready to receive a written proposal",
-      message: `Hi STAXIS team, I've reviewed your bundle pricing and I'd like to receive a formal proposal for the complete coverage package. I'd like to understand the full scope, SLAs, and terms before signing on.`,
-    },
-    {
-      id: "bundle-compare",
-      icon: "⚖️",
-      title: "Help me compare options",
-      subtitle: "Individual plans vs bundle — help me decide",
-      message: `Hi STAXIS team, I'm weighing your individual plans against the bundle option and trying to figure out which makes more sense for my situation. Could we have a short chat to help me make the right decision for my business size and budget?`,
-    },
-  ];
+function templatesFor(context: ChatContext | null): Template[] {
+  return context ? buildPlanTemplates(context.planName, context.trackName) : [];
 }
 
 export function WhatsAppChatModal({ open, onClose, context }: WhatsAppChatModalProps) {
-  const isBundle = context?.isBundle ?? false;
-  const templates =
-    isBundle || !context?.planName || !context?.trackName
-      ? buildBundleTemplates()
-      : buildPlanTemplates(context.planName, context.trackName);
+  const templates = templatesFor(context);
 
   const [selectedId, setSelectedId] = useState<string>(templates[0]?.id ?? "");
   const [message, setMessage] = useState<string>(templates[0]?.message ?? "");
 
   useEffect(() => {
     if (open) {
-      const t =
-        isBundle || !context?.planName || !context?.trackName
-          ? buildBundleTemplates()
-          : buildPlanTemplates(context.planName, context.trackName);
+      const t = templatesFor(context);
       setSelectedId(t[0]?.id ?? "");
       setMessage(t[0]?.message ?? "");
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, context]);
 
   useEffect(() => {
@@ -140,16 +109,10 @@ export function WhatsAppChatModal({ open, onClose, context }: WhatsAppChatModalP
           </div>
           <div className="wam-head-text">
             <h3>
-              {isBundle
-                ? "Chat about our bundle"
-                : context?.planName
-                  ? `Chat about ${context.planName}`
-                  : "Chat with us"}
+              {context ? `Chat about ${context.planName}` : "Chat with us"}
             </h3>
             <p>
-              {isBundle
-                ? "Complete coverage across all four tracks"
-                : context?.trackName ?? "We typically reply within a few hours, business days"}
+              {context?.trackName ?? "We typically reply within a few hours, business days"}
             </p>
           </div>
           <button type="button" className="wam-close" aria-label="Close" onClick={onClose}>

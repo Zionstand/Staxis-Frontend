@@ -223,7 +223,7 @@ export const digitalSystems: SolutionData = {
     eyebrow: "Choose your tier",
     h2Lead: "Four plans.",
     h2Accent: "Sized to your surface area.",
-    body: "Every plan is monthly, cancellable anytime. Scale up when you add applications or infrastructure. Bundle with other tracks and save.",
+    body: "Every plan is monthly, cancellable anytime. Scale up when you add applications or infrastructure. Take plans in two or more tracks and get 7.5% off.",
     tiers: [
       {
         name: "Tier 01",
@@ -618,6 +618,6 @@ export const digitalSystems: SolutionData = {
     h2Lead: "Your infrastructure.",
     h2Accent: "Guarded and governed.",
     body: "30-minute call, then a written posture audit of your current systems. Attack surface, backup gaps, uptime risk, patching status, incident readiness. You get the report even if you don't sign.",
-    ghostLabel: "See bundle pricing",
+    ghostLabel: "See all services",
   },
 };

@@ -44,7 +44,7 @@ export function SolutionPage({
     useState<CheckoutSelection | null>(null);
 
   const openChat = (planName: string) => {
-    setChatContext({ planName, trackName: data.breadcrumb, isBundle: false });
+    setChatContext({ planName, trackName: data.breadcrumb });
     setChatOpen(true);
   };
 

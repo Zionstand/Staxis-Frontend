@@ -118,7 +118,7 @@ export const aiOperations: SolutionData = {
     eyebrow: "Choose your tier",
     h2Lead: "Four plans.",
     h2Accent: "From first module to full ops.",
-    body: "Monthly, cancellable anytime. One-time setup fee covers initial model configuration and integration. Bundle with other tracks and save.",
+    body: "Monthly, cancellable anytime. One-time setup fee covers initial model configuration and integration. Take plans in two or more tracks and get 7.5% off.",
     tiers: [
       {
         name: "Tier 01",
@@ -372,6 +372,6 @@ export const aiOperations: SolutionData = {
     h2Lead: "Your AI.",
     h2Accent: "In production.",
     body: "30-minute call, then a written AI opportunity audit of where automation would pay back fastest in your business. You get the audit even if you don't sign.",
-    ghostLabel: "See bundle pricing",
+    ghostLabel: "See all services",
   },
 };
