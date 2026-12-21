@@ -203,9 +203,13 @@ export const PlanSummary = ({
                 <div className="ob-sum-save">
                   <span className="ob-tag ob-tag-success">
                     You save ₦{discountAmount.toLocaleString()}{" "}
-                    {hasBillingDiscount
-                      ? `per ${config.label.toLowerCase()} period`
-                      : "per month"}
+                    {
+                      {
+                        monthly: "a month",
+                        quarterly: "every 3 months",
+                        annually: "a year",
+                      }[billingCycle]
+                    }
                   </span>
                 </div>
               )}

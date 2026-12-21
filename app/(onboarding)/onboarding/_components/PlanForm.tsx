@@ -15,11 +15,32 @@ import {
   paymentErrorMessage,
   openPaystackCheckout,
   readPaymentReference,
+  WELCOME_FLAG,
 } from "@/lib/payment-checkout";
-import { BILLING_OPTIONS } from "@/lib/billing-cycle";
+import {
+  BILLING_DISCOUNTS,
+  BILLING_MULTIPLIERS,
+  BILLING_OPTIONS,
+  PER_LABEL,
+  naira,
+} from "@/lib/billing-cycle";
 import { bundleIdFor, computeTotals } from "@/lib/pricing";
 
-const CUSTOM_EMAIL = "staxis@zionstand.com";
+/** The in-progress plan choice, kept so a refresh doesn't lose it. */
+const DRAFT_KEY = "staxis_onboarding_plan_draft";
+
+type PlanDraft = {
+  selectedPlans: Record<string, string>;
+  billingCycle: BillingCycle;
+  activeBundle: BundleInfo | null;
+};
+
+const ticketMessage = (error: unknown, fallback: string) => {
+  const message = (
+    error as { response?: { data?: { message?: string | string[] } } }
+  )?.response?.data?.message;
+  return (Array.isArray(message) ? message[0] : message) || fallback;
+};
 
 interface ApiPlan {
   id: string;
@@ -65,11 +86,40 @@ export const PlanForm = ({
   // Tracks the active bundle — its bundlePrice overrides sum-of-plans as the base price
   const [activeBundle, setActiveBundle] = useState<BundleInfo | null>(null);
 
+  const [requested, setRequested] = useState<string | null>(null);
+  const [draftLoaded, setDraftLoaded] = useState(false);
+
+  // Map audit-recommended plan ids onto tracks. Returns true if any applied.
+  const applyAuditPlans = (raw: string | null, allTracks: ApiTrack[]) => {
+    if (!raw) return false;
+    try {
+      const recommendedPlanIds: string[] = JSON.parse(raw);
+      const prefilled: Record<string, string> = {};
+      for (const track of allTracks) {
+        const match = track.plans.find((p) =>
+          recommendedPlanIds.includes(p.id),
+        );
+        if (match) prefilled[track.id] = match.id;
+      }
+      if (Object.keys(prefilled).length === 0) return false;
+      setActiveBundle(null);
+      setSelectedPlans(prefilled);
+      setShowAuditBanner(false);
+      toast.info("Plans pre-selected based on your audit results.");
+      return true;
+    } catch {
+      return false;
+    } finally {
+      localStorage.removeItem("auditRecommendedPlans");
+    }
+  };
+
   useEffect(() => {
     api
       .get("/plans")
       .then((res) => {
         setTracks(res.data);
+        let restored = false;
 
         // Pre-fill selections if user came from the home page checkout flow
         const saved = localStorage.getItem("care_pending_checkout");
@@ -94,6 +144,7 @@ export const PlanForm = ({
             setBillingCycle(savedCycle);
             // Only a bundle saved with its plan list can be priced as a bundle.
             if (savedBundle?.planIds) setActiveBundle(savedBundle);
+            restored = true;
             toast.info("Your plan selection has been restored.");
           } catch {
             // malformed — ignore
@@ -103,32 +154,65 @@ export const PlanForm = ({
         }
 
         // Pre-fill from audit recommendations
-        const auditRaw = localStorage.getItem("auditRecommendedPlans");
-        if (auditRaw && !saved) {
+        if (!restored) {
+          restored = applyAuditPlans(
+            localStorage.getItem("auditRecommendedPlans"),
+            res.data as ApiTrack[],
+          );
+        }
+
+        // Otherwise pick up where this client left off before a refresh.
+        if (!restored) {
           try {
-            const recommendedPlanIds: string[] = JSON.parse(auditRaw);
-            const prefilled: Record<string, string> = {};
-            for (const track of res.data as ApiTrack[]) {
-              const match = track.plans.find((p) =>
-                recommendedPlanIds.includes(p.id),
-              );
-              if (match) prefilled[track.id] = match.id;
-            }
-            if (Object.keys(prefilled).length > 0) {
-              setSelectedPlans(prefilled);
-              setShowAuditBanner(false);
-              toast.info("Plans pre-selected based on your audit results.");
+            const draft = JSON.parse(
+              localStorage.getItem(DRAFT_KEY) ?? "null",
+            ) as PlanDraft | null;
+            if (draft?.selectedPlans) {
+              setSelectedPlans(draft.selectedPlans);
+              if (draft.billingCycle) setBillingCycle(draft.billingCycle);
+              if (draft.activeBundle?.planIds)
+                setActiveBundle(draft.activeBundle);
             }
           } catch {
-            // malformed — ignore
-          } finally {
-            localStorage.removeItem("auditRecommendedPlans");
+            // malformed: ignore
           }
         }
+        setDraftLoaded(true);
       })
       .catch(() => toast.error("Failed to load plans"))
       .finally(() => setLoadingTracks(false));
   }, []);
+
+  // The audit opens in a new tab. When it finishes there, it writes its
+  // recommendations to localStorage, which fires this event here, so the
+  // client comes back to this tab with the plans already chosen.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === "auditRecommendedPlans" && e.newValue) {
+        applyAuditPlans(e.newValue, tracks);
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [tracks]);
+
+  // Save the choice as it changes (after the first restore, so an empty
+  // initial state never overwrites a saved draft).
+  useEffect(() => {
+    if (!draftLoaded) return;
+    try {
+      localStorage.setItem(
+        DRAFT_KEY,
+        JSON.stringify({
+          selectedPlans,
+          billingCycle,
+          activeBundle,
+        } satisfies PlanDraft),
+      );
+    } catch {
+      // storage full or blocked: the draft is a convenience only
+    }
+  }, [draftLoaded, selectedPlans, billingCycle, activeBundle]);
 
   const activeTrack = tracks[activeTrackIndex];
 
@@ -229,10 +313,86 @@ export const PlanForm = ({
           selectedPlanIds.length === 1 &&
           !pricedBundle,
       });
+      try {
+        sessionStorage.setItem(WELCOME_FLAG, "1");
+        localStorage.removeItem(DRAFT_KEY);
+      } catch {
+        // non-essential
+      }
       openPaystackCheckout(checkout.data.authorizationUrl);
     } catch (error: unknown) {
       setPending(false);
       toast.error(paymentErrorMessage(error, "Failed to save plan selection"));
+    }
+  };
+
+  // For organisations that need a proforma approved and pay by bank transfer.
+  // Raises a billing ticket with the exact selection and total; staff reply
+  // with the invoice and bank details.
+  const handleRequestInvoice = async () => {
+    if (selectedPlanIds.length === 0) {
+      toast.error("Please select at least one plan");
+      return;
+    }
+    setPending(true);
+    try {
+      const cycleLabel =
+        BILLING_OPTIONS.find((o) => o.value === billingCycle)?.label ??
+        billingCycle;
+      const lines = selectedRows.map(
+        (r) => `- ${r.planName} (${r.trackTitle}): ${naira(r.price)}/mo`,
+      );
+      const description = [
+        "Please send a proforma invoice so we can pay by bank transfer.",
+        "",
+        "Plans:",
+        ...lines,
+        pricedBundle ? `Bundle: ${pricedBundle.name}` : null,
+        `Billing: ${cycleLabel}`,
+        `Total shown at checkout: ${naira(totals.finalAmount)}`,
+      ]
+        .filter((l) => l !== null)
+        .join("\n");
+      // Save the choice too, so the subscription matches the invoice.
+      await api.post("/onboarding/plan", {
+        selectedPlans: selectedPlanIds,
+        billingCycle,
+      });
+      const { data } = await api.post<{ id?: string; ticket?: { id?: string } }>(
+        "/tickets",
+        {
+          subject: "Invoice request: bank transfer",
+          description,
+          category: "BILLING",
+        },
+      );
+      setRequested(data?.id ?? data?.ticket?.id ?? "sent");
+      toast.success("Invoice requested. We'll email it to you shortly.");
+    } catch (error: unknown) {
+      toast.error(
+        ticketMessage(error, "We couldn't send your request. Please try again."),
+      );
+    } finally {
+      setPending(false);
+    }
+  };
+
+  // Custom plans: an in-app request instead of opening the email app.
+  const handleRequestCustom = async (plan: ApiPlan, trackTitle: string) => {
+    setPending(true);
+    try {
+      await api.post("/tickets", {
+        subject: `Custom proposal: ${plan.name}`,
+        description: `Please contact us about a custom ${plan.name} plan (${trackTitle}).`,
+        category: "GENERAL",
+      });
+      toast.success("Request sent. We'll contact you within one working day.");
+    } catch (error: unknown) {
+      toast.error(
+        ticketMessage(error, "We couldn't send your request. Please try again."),
+      );
+    } finally {
+      setPending(false);
     }
   };
 
@@ -273,9 +433,10 @@ export const PlanForm = ({
   return (
     <div>
       <div className="ob-form-head">
-        <h2 className="ob-form-title">Choose Your Care Level</h2>
+        <h2 className="ob-form-title">What should we look after?</h2>
         <p className="ob-form-sub">
-          Pick one plan per track, then choose your billing cycle below.
+          Each tab is a different service. Choose a plan in any you need and
+          leave the rest empty. You can add more later.
         </p>
       </div>
 
@@ -288,8 +449,9 @@ export const PlanForm = ({
               <b />
             </span>
             <p className="ob-banner-text">
-              <strong>Not sure which plan you need?</strong> Take our free audit
-              first and we&apos;ll pre-select the right plans for you.
+              <strong>Not sure which plan you need?</strong> Take our free
+              5-minute audit in a new tab. When you finish, the right plans
+              are picked for you here.
             </p>
           </div>
           <div className="ob-banner-actions">
@@ -395,12 +557,16 @@ export const PlanForm = ({
                     </ul>
 
                     <div className="ob-plan-cta">
-                      <a
-                        href={`mailto:${CUSTOM_EMAIL}`}
+                      <button
+                        type="button"
                         className="btn btn-primary btn-block"
+                        disabled={pending}
+                        onClick={() =>
+                          handleRequestCustom(plan, activeTrack.title)
+                        }
                       >
-                        Request Custom Proposal
-                      </a>
+                        Request a call
+                      </button>
                     </div>
                   </div>
                 );
@@ -427,9 +593,18 @@ export const PlanForm = ({
 
                   <p className="ob-plan-price">
                     <span className="naira">₦</span>
-                    {plan.price.toLocaleString()}
-                    <span className="unit">/mo</span>
+                    {(
+                      plan.price * BILLING_MULTIPLIERS[billingCycle]
+                    ).toLocaleString("en-NG")}
+                    <span className="unit">/{PER_LABEL[billingCycle]}</span>
                   </p>
+                  {billingCycle !== "monthly" && (
+                    <p className="ob-plan-setup">
+                      {naira(plan.price)}/mo.{" "}
+                      {Math.round(BILLING_DISCOUNTS[billingCycle] * 100)}% off
+                      at checkout.
+                    </p>
+                  )}
                   {plan.setupFee && (
                     <p className="ob-plan-setup">
                       + ₦{plan.setupFee.toLocaleString()} setup fee
@@ -485,7 +660,7 @@ export const PlanForm = ({
           onClick={onBack}
           disabled={pending}
         >
-          Back to Company Info
+          Back
         </button>
         <div className="ob-actions-end">
           {/* <button
@@ -510,6 +685,30 @@ export const PlanForm = ({
           </button>
         </div>
       </div>
+
+      {requested ? (
+        <p className="ob-note ob-note-success">
+          Invoice requested. We&apos;ll email it with our bank details,
+          usually within one working day.{" "}
+          {requested !== "sent" ? (
+            <Link href={`/support/${requested}`}>View your request</Link>
+          ) : (
+            <Link href="/support">View your requests</Link>
+          )}
+        </p>
+      ) : (
+        <p className="ob-note">
+          Need an invoice approved first, or paying by bank transfer?{" "}
+          <button
+            type="button"
+            onClick={handleRequestInvoice}
+            disabled={selectedPlanIds.length === 0 || pending}
+            className="ob-skip-link"
+          >
+            Request an invoice instead
+          </button>
+        </p>
+      )}
 
       <p className="ob-note">
         Not ready to commit?{" "}

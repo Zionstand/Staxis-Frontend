@@ -1186,3 +1186,45 @@
   font-style: normal;
   margin-right: 0.04em;
 }
+
+/* Helper text under a field. Sits between the input and any error. */
+.onboarding-page .ob-hint {
+  margin-top: 6px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+
+/* Optional fields folded away so the required ones read as the whole form. */
+.onboarding-page .ob-more {
+  margin: 4px 0 20px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.onboarding-page .ob-more > summary {
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.onboarding-page .ob-more > summary::-webkit-details-marker {
+  display: none;
+}
+.onboarding-page .ob-more > summary::before {
+  content: "+";
+  font-family: var(--font-mono, monospace);
+  width: 1ch;
+}
+.onboarding-page .ob-more[open] > summary::before {
+  content: "−";
+}
+.onboarding-page .ob-more > summary:focus-visible {
+  outline: 2px solid var(--signal);
+  outline-offset: 3px;
+}
+.onboarding-page .ob-more-body {
+  margin-top: 16px;
+}
