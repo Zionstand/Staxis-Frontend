@@ -36,9 +36,9 @@ const STEPS = [
   {
     n: 3,
     label: "Plan and payment",
-    sub: "Choose what we manage",
+    sub: "Confirm what we manage",
     intro:
-      "Pick a plan, see exactly what you'll pay, then pay by card or ask for an invoice.",
+      "See exactly what you'll pay, then pay by card or ask for an invoice.",
   },
 ];
 

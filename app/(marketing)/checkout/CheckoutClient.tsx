@@ -14,7 +14,6 @@ import {
 import {
   BILLING_OPTIONS,
   PENDING_CHECKOUT_KEY,
-  bundleIdFor,
   computeTotals,
   type PendingCheckout,
   type SelectedRow,
@@ -22,15 +21,9 @@ import {
 import "./checkout.css";
 
 /**
- * Restored order-summary + payment screen (was the old homepage's
- * `CheckoutDialog`, a centered modal — this is its full-page STAXIS
- * equivalent, reached via `/checkout` after PlanCheckoutPanel).
- *
- * Reads the pending selection dropped by PlanCheckoutPanel in
- * `PENDING_CHECKOUT_KEY` (localStorage). Works whether the visitor arrives
- * straight from the panel (already logged in) or via a round trip through
- * /auth (login or fresh registration) — the selection survives in
- * localStorage across that trip either way.
+ * Order summary and payment for the plan saved in `PENDING_CHECKOUT_KEY`
+ * (localStorage) by a solution page's checkout modal. The selection survives a
+ * round trip through /auth.
  */
 
 interface SuccessInfo {
@@ -85,34 +78,12 @@ export default function CheckoutClient() {
     [pending],
   );
 
-  // Sent to the server, which only applies the bundle price when it gets the
-  // id and the plans match. A selection saved before bundle ids were stored
-  // has no planIds, so it is priced (and charged) as a plain multi-plan order.
-  const bundleId = useMemo(
-    () =>
-      pending?.activeBundle?.planIds
-        ? bundleIdFor(
-            {
-              id: pending.activeBundle.id,
-              planIds: pending.activeBundle.planIds,
-            },
-            selectedRows.map((r) => r.planId),
-          )
-        : undefined,
-    [pending, selectedRows],
-  );
-  const pricedBundle = bundleId ? (pending?.activeBundle ?? null) : null;
-
   const totals = useMemo(
     () =>
       pending
-        ? computeTotals(
-            selectedRows,
-            pending.billingCycle,
-            pricedBundle?.bundlePrice ?? null,
-          )
+        ? computeTotals(selectedRows, pending.billingCycle, null)
         : null,
-    [pending, selectedRows, pricedBundle],
+    [pending, selectedRows],
   );
 
   const reconcile = useCallback(
@@ -173,11 +144,8 @@ export default function CheckoutClient() {
         {
           selectedPlans: selectedRows.map((row) => row.planId),
           billingCycle: pending.billingCycle,
-          ...(bundleId ? { bundleId } : {}),
           autoRenew:
-            pending.billingCycle === "monthly" &&
-            selectedRows.length === 1 &&
-            !pricedBundle,
+            pending.billingCycle === "monthly" && selectedRows.length === 1,
         },
       );
       openPaystackCheckout(data.authorizationUrl);
@@ -273,11 +241,6 @@ export default function CheckoutClient() {
 
         <div className="pco-panel">
           <h2>Your order</h2>
-          {pricedBundle && (
-            <div className="pco-bundle-tag">
-              {pricedBundle.name} bundle active
-            </div>
-          )}
           {selectedRows.map((row) => (
             <div className="pco-line" key={row.planId}>
               <span>
@@ -290,17 +253,12 @@ export default function CheckoutClient() {
           {totals && totals.discountAmount > 0 && (
             <div className="pco-line discount">
               <span>
-                {totals.bundleDiscountAmount > 0 &&
+                {totals.multiPlanDiscountAmount > 0 &&
                 totals.billingDiscountAmount > 0
-                  ? "Bundle + billing discount"
-                  : totals.bundleDiscountAmount > 0
-                    ? "Bundle discount"
-                    : totals.multiPlanDiscountAmount > 0 &&
-                        totals.billingDiscountAmount > 0
-                      ? `Multi-plan (7.5%) + ${cycleLabel?.toLowerCase()} discount`
-                      : totals.multiPlanDiscountAmount > 0
-                        ? "Multi-plan discount (7.5%)"
-                        : `${cycleLabel} discount`}
+                  ? `Multi-plan (7.5%) + ${cycleLabel?.toLowerCase()} discount`
+                  : totals.multiPlanDiscountAmount > 0
+                    ? "Multi-plan discount (7.5%)"
+                    : `${cycleLabel} discount`}
               </span>
               <span>−₦{totals.discountAmount.toLocaleString()}</span>
             </div>
@@ -310,9 +268,7 @@ export default function CheckoutClient() {
             <span>₦{(totals?.finalAmount ?? 0).toLocaleString()}</span>
           </div>
           <p className="pco-note">
-            {pending.billingCycle === "monthly" &&
-            selectedRows.length === 1 &&
-            !pricedBundle
+            {pending.billingCycle === "monthly" && selectedRows.length === 1
               ? "Automatic renewal applies when this monthly plan supports recurring billing. Check the confirmed status or stop future renewals in Billing."
               : pending.billingCycle === "monthly"
                 ? "One-time monthly payment for these plans. Renew manually when this period ends."

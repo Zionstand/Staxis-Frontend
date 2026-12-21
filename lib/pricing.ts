@@ -1,5 +1,5 @@
-// Shared billing-cycle math for the plan checkout flow (PlanCheckoutPanel + the
-// /checkout page). Ported verbatim from the pre-redesign homepage pricing sheet
+// Shared billing-cycle math for the plan checkout flow (onboarding, renewal and
+// the /checkout page). Ported verbatim from the pre-redesign homepage pricing sheet
 // so the numbers a guest sees while picking a plan match what they're charged.
 
 export type BillingCycle = "monthly" | "quarterly" | "annually";
@@ -180,12 +180,10 @@ export interface ApiBundle {
 }
 
 export interface PendingCheckout {
-  selectedPlansByTrack: Record<string, ApiPlan & { trackTitle: string }>;
+  /** trackId → the plan the visitor clicked. */
+  selectedPlansByTrack: Record<
+    string,
+    { id: string; name: string; trackTitle: string; price: number }
+  >;
   billingCycle: BillingCycle;
-  activeBundle: {
-    id: string;
-    name: string;
-    bundlePrice: number;
-    planIds?: string[];
-  } | null;
 }
