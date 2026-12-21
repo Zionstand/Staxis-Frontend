@@ -16,8 +16,10 @@ export const fraunces = Fraunces({
   variable: "--font-display",
 });
 
+// latin-ext carries the Naira sign (U+20A6); "latin" alone does not, so prices
+// fell back to a system font. Browsers fetch that file only on pages using it.
 export const inter = Inter({
-  subsets: ["latin"],
+  subsets: ["latin", "latin-ext"],
   display: "swap",
   variable: "--font-body",
 });

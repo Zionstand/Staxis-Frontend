@@ -414,6 +414,15 @@ import { Loader } from "@/components/Loader";
 import { useAuth } from "@/store/useAuth";
 import { TicketModal } from "@/components/staxis-shell/TicketModal";
 import { OpenTicketButton } from "@/components/staxis-shell/OpenTicketButton";
+import { PaymentPrompt } from "@/components/billing/PaymentPrompt";
+import { WelcomeCard } from "@/components/billing/WelcomeCard";
+import {
+  dismissWelcome,
+  pendingWelcome,
+  transactionStatusLabel,
+  type BankTransfer,
+  type BankTransfersResponse,
+} from "@/lib/bank-transfer";
 
 // ─── Types (unchanged data contract from GET /user/dashboard) ────────────────
 interface Transaction {
@@ -505,12 +514,25 @@ export default function DashboardPage() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [ticketOpen, setTicketOpen] = useState(false);
+  const [openInvoice, setOpenInvoice] = useState<BankTransfer | null>(null);
+  const [welcome, setWelcome] = useState<string | null>(null);
 
   const load = () => {
     setLoading(true);
-    api
-      .get("/user/dashboard")
-      .then((res) => setData(res.data))
+    // Loaded together, so an unpaid client with an invoice is never first told
+    // to pay by card. If the invoice lookup fails, the dashboard still loads.
+    Promise.all([
+      api.get("/user/dashboard"),
+      api
+        .get<BankTransfersResponse>("/payment/transfer")
+        .then((res) => res.data)
+        .catch(() => null),
+    ])
+      .then(([res, transfers]) => {
+        setData(res.data);
+        setOpenInvoice(transfers?.transfers?.[0] ?? null);
+        setWelcome(pendingWelcome(transfers));
+      })
       .catch(() => {})
       .finally(() => setLoading(false));
   };
@@ -535,6 +557,7 @@ export default function DashboardPage() {
   const paymentVerified = company?.paymentVerified ?? false;
   const subscriptionType = company?.subscriptionType;
   const intervalLabel = getIntervalLabel(subscriptionType);
+  const needsPayment = !!data && status === "ACTIVE" && !paymentVerified;
   const isTrial = status === "TRIAL";
   const isPastDue = status === "PAST_DUE";
   const managers = data?.managers ?? [];
@@ -618,9 +641,33 @@ export default function DashboardPage() {
         </div>
       )}
 
+      {/* First payment was a transfer staff have just confirmed */}
+      {welcome && !needsPayment && (
+        <WelcomeCard
+          showDashboardLink={false}
+          onDismiss={() => {
+            dismissWelcome(welcome);
+            setWelcome(null);
+          }}
+        />
+      )}
+
+      {/* Not paid yet: one clear next step */}
+      {needsPayment && (
+        <PaymentPrompt
+          hasCompany={!!company}
+          planLabel={plans.length > 0 ? planLabel : null}
+          invoice={openInvoice}
+        />
+      )}
+
       {/* Quick actions */}
       <div className="quick-actions">
-        <OpenTicketButton onOpen={() => setTicketOpen(true)} showBillingEscape>
+        <OpenTicketButton
+          onOpen={() => setTicketOpen(true)}
+          showBillingEscape
+          hidePlanLink={needsPayment}
+        >
           <svg viewBox="0 0 20 20" fill="none">
             <path
               d="M10 4v12M4 10h12"
@@ -909,9 +956,9 @@ export default function DashboardPage() {
                     <td>{naira(t.amount)}</td>
                     <td>
                       <span
-                        className={`tag ${t.status === "SUCCESS" ? "tag-success" : t.status === "PENDING" ? "tag-warn" : "tag-neutral"}`}
+                        className={`tag ${["Paid", "SUCCESS"].includes(t.status) ? "tag-success" : ["Pending", "PENDING", "AwaitingTransfer"].includes(t.status) ? "tag-warn" : "tag-neutral"}`}
                       >
-                        {t.status}
+                        {transactionStatusLabel(t.status)}
                       </span>
                     </td>
                   </tr>

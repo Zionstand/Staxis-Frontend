@@ -8,7 +8,17 @@ import { Loader } from "@/components/Loader";
 import {
   paymentErrorMessage,
   readPaymentReference,
+  WELCOME_FLAG,
 } from "@/lib/payment-checkout";
+import { BankTransferCard } from "@/components/billing/BankTransferCard";
+import { WelcomeCard } from "@/components/billing/WelcomeCard";
+import {
+  dismissWelcome,
+  pendingWelcome,
+  transactionStatusLabel,
+  type BankTransfer,
+  type BankTransfersResponse,
+} from "@/lib/bank-transfer";
 import "./billing.css";
 
 // Data contract reused from GET /user/dashboard (same shape the dashboard uses).
@@ -71,6 +81,8 @@ export default function BillingPage() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [billingError, setBillingError] = useState(false);
+  // Shown once, after the first payment made from onboarding.
+  const [welcome, setWelcome] = useState(false);
   const [agreements, setAgreements] = useState<RenewalAgreement[]>([]);
   const [renewalError, setRenewalError] = useState(false);
   const [renewalLoading, setRenewalLoading] = useState(true);
@@ -78,6 +90,40 @@ export default function BillingPage() {
   const handledReference = useRef<string | null>(null);
   const dashboardRequest = useRef(0);
   const renewalRequest = useRef(0);
+  // Proforma invoices waiting for a bank transfer.
+  const [transfers, setTransfers] = useState<BankTransfer[]>([]);
+  // Reference of a first payment by transfer whose welcome is still unread.
+  const [transferWelcome, setTransferWelcome] = useState<string | null>(null);
+
+  const loadTransfers = useCallback(async () => {
+    try {
+      const { data: result } = await api.get<BankTransfersResponse>(
+        "/payment/transfer",
+      );
+      setTransfers(result?.transfers ?? []);
+      setTransferWelcome(pendingWelcome(result));
+    } catch {
+      // Not critical: card billing still works without this list.
+    }
+  }, []);
+
+  const cancelTransfer = async (transfer: BankTransfer) => {
+    if (
+      !window.confirm(
+        `Cancel invoice ${transfer.code}? Don't cancel if you've already paid it.`,
+      )
+    )
+      return;
+    try {
+      await api.post(
+        `/payment/transfer/${encodeURIComponent(transfer.reference)}/cancel`,
+      );
+      toast.success("Invoice cancelled.");
+      await loadTransfers();
+    } catch (error: unknown) {
+      toast.error(paymentErrorMessage(error, "Couldn't cancel this invoice."));
+    }
+  };
 
   const loadDashboard = useCallback(async () => {
     const request = ++dashboardRequest.current;
@@ -113,6 +159,7 @@ export default function BillingPage() {
     const timer = window.setTimeout(() => {
       void loadDashboard();
       void loadRenewal();
+      void loadTransfers();
     }, 0);
     const dashboardCounter = dashboardRequest;
     const renewalCounter = renewalRequest;
@@ -121,7 +168,7 @@ export default function BillingPage() {
       dashboardCounter.current++;
       renewalCounter.current++;
     };
-  }, [loadDashboard, loadRenewal]);
+  }, [loadDashboard, loadRenewal, loadTransfers]);
 
   useEffect(() => {
     const reference = readPaymentReference(
@@ -140,7 +187,17 @@ export default function BillingPage() {
             result.message ??
               "Payment received for review. Your current subscription is unchanged.",
           );
-        else toast.success("Payment status confirmed.");
+        else {
+          toast.success("Payment status confirmed.");
+          try {
+            if (sessionStorage.getItem(WELCOME_FLAG)) {
+              sessionStorage.removeItem(WELCOME_FLAG);
+              setWelcome(true);
+            }
+          } catch {
+            // storage blocked: the toast still confirms the payment
+          }
+        }
         await Promise.all([loadDashboard(), loadRenewal()]);
       })
       .catch((error) =>
@@ -222,6 +279,16 @@ export default function BillingPage() {
 
   return (
     <>
+      {(welcome || transferWelcome) && (
+        <WelcomeCard
+          onDismiss={() => {
+            if (transferWelcome) dismissWelcome(transferWelcome);
+            setTransferWelcome(null);
+            setWelcome(false);
+          }}
+        />
+      )}
+
       <div className="page-header">
         <div>
           <h1 className="page-title">Billing</h1>
@@ -230,6 +297,26 @@ export default function BillingPage() {
           </p>
         </div>
       </div>
+
+      {transfers.length > 0 && (
+        <div className="card card-lg" style={{ marginBottom: 24 }}>
+          <div className="card-header">
+            <div>
+              <div className="card-title">Awaiting your bank transfer</div>
+              <div className="card-sub">
+                Your plan starts once we confirm the payment
+              </div>
+            </div>
+          </div>
+          {transfers.map((transfer) => (
+            <BankTransferCard
+              key={transfer.reference}
+              transfer={transfer}
+              onCancel={() => cancelTransfer(transfer)}
+            />
+          ))}
+        </div>
+      )}
 
       {billingError && (
         <div className="card card-lg" role="alert">
@@ -515,9 +602,9 @@ export default function BillingPage() {
                       <td className="td-mono">{naira(t.amount)}</td>
                       <td>
                         <span
-                          className={`tag ${["SUCCESS", "PAID", "COMPLETED"].includes(t.status.toUpperCase()) ? "tag-success" : t.status.toUpperCase() === "PENDING" ? "tag-warn" : ["REPLACED", "HIDDEN", "RESOLVED"].includes(t.status.toUpperCase()) ? "tag-neutral" : "tag-danger"}`}
+                          className={`tag ${["SUCCESS", "PAID", "COMPLETED"].includes(t.status.toUpperCase()) ? "tag-success" : ["PENDING", "AWAITINGTRANSFER"].includes(t.status.toUpperCase()) ? "tag-warn" : ["REPLACED", "HIDDEN", "RESOLVED", "CANCELLED"].includes(t.status.toUpperCase()) ? "tag-neutral" : "tag-danger"}`}
                         >
-                          {t.status}
+                          {transactionStatusLabel(t.status)}
                         </span>
                       </td>
                     </tr>

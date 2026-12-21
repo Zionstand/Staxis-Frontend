@@ -15,14 +15,34 @@ import {
   paymentErrorMessage,
   openPaystackCheckout,
   readPaymentReference,
+  WELCOME_FLAG,
 } from "@/lib/payment-checkout";
 import {
-  BILLING_OPTIONS,
-  BILLING_MULTIPLIERS,
   BILLING_DISCOUNTS,
+  BILLING_MULTIPLIERS,
+  BILLING_OPTIONS,
+  PER_LABEL,
+  naira,
 } from "@/lib/billing-cycle";
+import { bundleIdFor, computeTotals } from "@/lib/pricing";
+import { bankTransferAvailable, type BankTransfer } from "@/lib/bank-transfer";
+import { BankTransferCard } from "@/components/billing/BankTransferCard";
 
-const CUSTOM_EMAIL = "staxis@zionstand.com";
+/** The in-progress plan choice, kept so a refresh doesn't lose it. */
+const DRAFT_KEY = "staxis_onboarding_plan_draft";
+
+type PlanDraft = {
+  selectedPlans: Record<string, string>;
+  billingCycle: BillingCycle;
+  activeBundle: BundleInfo | null;
+};
+
+const ticketMessage = (error: unknown, fallback: string) => {
+  const message = (
+    error as { response?: { data?: { message?: string | string[] } } }
+  )?.response?.data?.message;
+  return (Array.isArray(message) ? message[0] : message) || fallback;
+};
 
 interface ApiPlan {
   id: string;
@@ -68,21 +88,66 @@ export const PlanForm = ({
   // Tracks the active bundle — its bundlePrice overrides sum-of-plans as the base price
   const [activeBundle, setActiveBundle] = useState<BundleInfo | null>(null);
 
+  const [transfer, setTransfer] = useState<BankTransfer | null>(null);
+  const [transferAvailable, setTransferAvailable] = useState(false);
+
+  // The invoice option only shows where the API has bank details set up.
+  useEffect(() => {
+    let live = true;
+    void bankTransferAvailable().then((ok) => {
+      if (live) setTransferAvailable(ok);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  const [draftLoaded, setDraftLoaded] = useState(false);
+
+  // Map audit-recommended plan ids onto tracks. Returns true if any applied.
+  const applyAuditPlans = (raw: string | null, allTracks: ApiTrack[]) => {
+    if (!raw) return false;
+    try {
+      const recommendedPlanIds: string[] = JSON.parse(raw);
+      const prefilled: Record<string, string> = {};
+      for (const track of allTracks) {
+        const match = track.plans.find((p) =>
+          recommendedPlanIds.includes(p.id),
+        );
+        if (match) prefilled[track.id] = match.id;
+      }
+      if (Object.keys(prefilled).length === 0) return false;
+      setActiveBundle(null);
+      setSelectedPlans(prefilled);
+      setShowAuditBanner(false);
+      toast.info("Plans pre-selected based on your audit results.");
+      return true;
+    } catch {
+      return false;
+    } finally {
+      localStorage.removeItem("auditRecommendedPlans");
+    }
+  };
+
   useEffect(() => {
     api
       .get("/plans")
-      .then((res) => {
+      .then(async (res) => {
         setTracks(res.data);
+        let restored = false;
 
         // Pre-fill selections if user came from the home page checkout flow
         const saved = localStorage.getItem("care_pending_checkout");
         if (saved) {
           try {
-            const { selectedPlansByTrack, billingCycle: savedCycle } =
-              JSON.parse(saved) as {
-                selectedPlansByTrack: Record<string, { id: string }>;
-                billingCycle: BillingCycle;
-              };
+            const {
+              selectedPlansByTrack,
+              billingCycle: savedCycle,
+              activeBundle: savedBundle,
+            } = JSON.parse(saved) as {
+              selectedPlansByTrack: Record<string, { id: string }>;
+              billingCycle: BillingCycle;
+              activeBundle?: BundleInfo | null;
+            };
             const prefilled: Record<string, string> = {};
             for (const [trackId, plan] of Object.entries(
               selectedPlansByTrack,
@@ -91,6 +156,9 @@ export const PlanForm = ({
             }
             setSelectedPlans(prefilled);
             setBillingCycle(savedCycle);
+            // Only a bundle saved with its plan list can be priced as a bundle.
+            if (savedBundle?.planIds) setActiveBundle(savedBundle);
+            restored = true;
             toast.info("Your plan selection has been restored.");
           } catch {
             // malformed — ignore
@@ -100,32 +168,97 @@ export const PlanForm = ({
         }
 
         // Pre-fill from audit recommendations
-        const auditRaw = localStorage.getItem("auditRecommendedPlans");
-        if (auditRaw && !saved) {
+        if (!restored) {
+          restored = applyAuditPlans(
+            localStorage.getItem("auditRecommendedPlans"),
+            res.data as ApiTrack[],
+          );
+        }
+
+        // Otherwise pick up where this client left off before a refresh.
+        if (!restored) {
           try {
-            const recommendedPlanIds: string[] = JSON.parse(auditRaw);
+            const draft = JSON.parse(
+              localStorage.getItem(DRAFT_KEY) ?? "null",
+            ) as PlanDraft | null;
+            if (
+              draft?.selectedPlans &&
+              Object.keys(draft.selectedPlans).length > 0
+            ) {
+              restored = true;
+              setSelectedPlans(draft.selectedPlans);
+              if (draft.billingCycle) setBillingCycle(draft.billingCycle);
+              if (draft.activeBundle?.planIds)
+                setActiveBundle(draft.activeBundle);
+            }
+          } catch {
+            // malformed: ignore
+          }
+        }
+
+        // No draft here (another device, or an invoice was already requested):
+        // use the plans saved on the account.
+        if (!restored) {
+          try {
+            const { data: saved } = await api.get<{
+              company?: {
+                plans?: { id: string }[];
+                subscriptionType?: string;
+              } | null;
+            }>("/user/dashboard");
+            const ids = saved?.company?.plans?.map((p) => p.id) ?? [];
             const prefilled: Record<string, string> = {};
             for (const track of res.data as ApiTrack[]) {
-              const match = track.plans.find((p) =>
-                recommendedPlanIds.includes(p.id),
-              );
+              const match = track.plans.find((p) => ids.includes(p.id));
               if (match) prefilled[track.id] = match.id;
             }
             if (Object.keys(prefilled).length > 0) {
               setSelectedPlans(prefilled);
-              setShowAuditBanner(false);
-              toast.info("Plans pre-selected based on your audit results.");
+              const cycle = BILLING_OPTIONS.find(
+                (o) => o.value === saved?.company?.subscriptionType,
+              )?.value;
+              if (cycle) setBillingCycle(cycle);
             }
           } catch {
-            // malformed — ignore
-          } finally {
-            localStorage.removeItem("auditRecommendedPlans");
+            // Not fatal: the client picks plans again.
           }
         }
+        setDraftLoaded(true);
       })
       .catch(() => toast.error("Failed to load plans"))
       .finally(() => setLoadingTracks(false));
   }, []);
+
+  // The audit opens in a new tab. When it finishes there, it writes its
+  // recommendations to localStorage, which fires this event here, so the
+  // client comes back to this tab with the plans already chosen.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === "auditRecommendedPlans" && e.newValue) {
+        applyAuditPlans(e.newValue, tracks);
+      }
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [tracks]);
+
+  // Save the choice as it changes (after the first restore, so an empty
+  // initial state never overwrites a saved draft).
+  useEffect(() => {
+    if (!draftLoaded) return;
+    try {
+      localStorage.setItem(
+        DRAFT_KEY,
+        JSON.stringify({
+          selectedPlans,
+          billingCycle,
+          activeBundle,
+        } satisfies PlanDraft),
+      );
+    } catch {
+      // storage full or blocked: the draft is a convenience only
+    }
+  }, [draftLoaded, selectedPlans, billingCycle, activeBundle]);
 
   const activeTrack = tracks[activeTrackIndex];
 
@@ -142,12 +275,13 @@ export const PlanForm = ({
     });
   };
 
-  // Called by BundleSection — merges all bundle plan selections + locks in bundle price
+  // Called by BundleSection. Replaces the selection with exactly the bundle's
+  // plans: the server only honours the bundle price for that exact set.
   const handleBundleSelect = (
     plansByTrack: Record<string, string>,
     bundleInfo: BundleInfo,
   ) => {
-    setSelectedPlans((prev) => ({ ...prev, ...plansByTrack }));
+    setSelectedPlans(plansByTrack);
     setActiveBundle(bundleInfo);
     toast.success("Bundle plans pre-selected! Review your choices below.");
   };
@@ -161,28 +295,23 @@ export const PlanForm = ({
   }
 
   const selectedPlanIds = Object.values(selectedPlans);
-  const subtotal = selectedPlanIds.reduce(
-    (sum, id) => sum + (planMap[id]?.price ?? 0),
-    0,
-  );
-
-  // Two-level pricing: bundle discount (admin-set price) + billing cycle discount
-  const bundleDiscountAmount = activeBundle
-    ? Math.max(0, subtotal - activeBundle.bundlePrice)
-    : 0;
-  const baseMonthlyPrice = activeBundle ? activeBundle.bundlePrice : subtotal;
-  const multiplier = BILLING_MULTIPLIERS[billingCycle];
-  const discountRate = BILLING_DISCOUNTS[billingCycle];
-  const periodTotal = baseMonthlyPrice * multiplier;
-  const billingDiscountAmount = Math.round(periodTotal * discountRate);
-  const finalAmount = periodTotal - billingDiscountAmount;
-
   const selectedRows = selectedPlanIds.map((id) => ({
     planId: id,
     planName: planMap[id]?.name ?? id,
     trackTitle: planMap[id]?.trackTitle ?? "",
     price: planMap[id]?.price ?? 0,
   }));
+
+  // Same rules the server charges by (lib/pricing.ts): the bundle price only
+  // while the selection is exactly the bundle, else 7.5% off 2+ plans, then the
+  // billing-cycle discount.
+  const bundleId = bundleIdFor(activeBundle, selectedPlanIds);
+  const pricedBundle = bundleId ? activeBundle : null;
+  const totals = computeTotals(
+    selectedRows,
+    billingCycle,
+    pricedBundle?.bundlePrice ?? null,
+  );
 
   useEffect(() => {
     const reference = readPaymentReference(
@@ -224,15 +353,81 @@ export const PlanForm = ({
       const checkout = await api.post("/payment/initialize", {
         selectedPlans: selectedPlanIds,
         billingCycle,
+        ...(bundleId ? { bundleId } : {}),
         autoRenew:
           billingCycle === "monthly" &&
           selectedPlanIds.length === 1 &&
-          !activeBundle,
+          !pricedBundle,
       });
+      try {
+        sessionStorage.setItem(WELCOME_FLAG, "1");
+        localStorage.removeItem(DRAFT_KEY);
+      } catch {
+        // non-essential
+      }
       openPaystackCheckout(checkout.data.authorizationUrl);
     } catch (error: unknown) {
       setPending(false);
       toast.error(paymentErrorMessage(error, "Failed to save plan selection"));
+    }
+  };
+
+  // For organisations that need a proforma approved and pay by bank transfer.
+  // The API prices the selection exactly as card checkout would and emails a
+  // proforma; the plan starts once staff confirm the money has arrived.
+  const handleRequestInvoice = async () => {
+    if (selectedPlanIds.length === 0) {
+      toast.error("Please select at least one plan");
+      return;
+    }
+    setPending(true);
+    try {
+      const saved = await api.post("/onboarding/plan", {
+        selectedPlans: selectedPlanIds,
+        billingCycle,
+      });
+      if (saved.data?.user) setUser(saved.data.user as User);
+      const { data } = await api.post<BankTransfer>("/payment/transfer", {
+        selectedPlans: selectedPlanIds,
+        billingCycle,
+        ...(bundleId ? { bundleId } : {}),
+      });
+      setTransfer(data);
+      try {
+        localStorage.removeItem(DRAFT_KEY);
+      } catch {
+        // non-essential
+      }
+      toast.success(
+        data.reused
+          ? "You already have this invoice. Here it is again."
+          : "Invoice ready. We've emailed it to you too.",
+      );
+    } catch (error: unknown) {
+      toast.error(
+        paymentErrorMessage(error, "We couldn't create your invoice. Please try again."),
+      );
+    } finally {
+      setPending(false);
+    }
+  };
+
+  // Custom plans: an in-app request instead of opening the email app.
+  const handleRequestCustom = async (plan: ApiPlan, trackTitle: string) => {
+    setPending(true);
+    try {
+      await api.post("/tickets", {
+        subject: `Custom proposal: ${plan.name}`,
+        description: `Please contact us about a custom ${plan.name} plan (${trackTitle}).`,
+        category: "GENERAL",
+      });
+      toast.success("Request sent. We'll contact you within one working day.");
+    } catch (error: unknown) {
+      toast.error(
+        ticketMessage(error, "We couldn't send your request. Please try again."),
+      );
+    } finally {
+      setPending(false);
     }
   };
 
@@ -273,9 +468,10 @@ export const PlanForm = ({
   return (
     <div>
       <div className="ob-form-head">
-        <h2 className="ob-form-title">Choose Your Care Level</h2>
+        <h2 className="ob-form-title">What should we look after?</h2>
         <p className="ob-form-sub">
-          Pick one plan per track, then choose your billing cycle below.
+          Each tab is a different service. Choose a plan in any you need and
+          leave the rest empty. You can add more later.
         </p>
       </div>
 
@@ -288,8 +484,9 @@ export const PlanForm = ({
               <b />
             </span>
             <p className="ob-banner-text">
-              <strong>Not sure which plan you need?</strong> Take our free audit
-              first and we&apos;ll pre-select the right plans for you.
+              <strong>Not sure which plan you need?</strong> Take our free
+              5-minute audit in a new tab. When you finish, the right plans
+              are picked for you here.
             </p>
           </div>
           <div className="ob-banner-actions">
@@ -395,12 +592,16 @@ export const PlanForm = ({
                     </ul>
 
                     <div className="ob-plan-cta">
-                      <a
-                        href={`mailto:${CUSTOM_EMAIL}`}
+                      <button
+                        type="button"
                         className="btn btn-primary btn-block"
+                        disabled={pending}
+                        onClick={() =>
+                          handleRequestCustom(plan, activeTrack.title)
+                        }
                       >
-                        Request Custom Proposal
-                      </a>
+                        Request a call
+                      </button>
                     </div>
                   </div>
                 );
@@ -426,9 +627,19 @@ export const PlanForm = ({
                   </div>
 
                   <p className="ob-plan-price">
-                    ₦{plan.price.toLocaleString()}
-                    <span className="unit">/mo</span>
+                    <span className="naira">₦</span>
+                    {(
+                      plan.price * BILLING_MULTIPLIERS[billingCycle]
+                    ).toLocaleString("en-NG")}
+                    <span className="unit">/{PER_LABEL[billingCycle]}</span>
                   </p>
+                  {billingCycle !== "monthly" && (
+                    <p className="ob-plan-setup">
+                      {naira(plan.price)}/mo.{" "}
+                      {Math.round(BILLING_DISCOUNTS[billingCycle] * 100)}% off
+                      at checkout.
+                    </p>
+                  )}
                   {plan.setupFee && (
                     <p className="ob-plan-setup">
                       + ₦{plan.setupFee.toLocaleString()} setup fee
@@ -456,17 +667,14 @@ export const PlanForm = ({
 
       <PlanSummary
         selectedRows={selectedRows}
-        subtotal={subtotal}
-        activeBundle={activeBundle}
-        bundleDiscountAmount={bundleDiscountAmount}
-        billingDiscountAmount={billingDiscountAmount}
-        finalAmount={finalAmount}
+        activeBundle={pricedBundle}
+        totals={totals}
         billingCycle={billingCycle}
       />
 
       {billingCycle === "monthly" &&
         selectedPlanIds.length === 1 &&
-        !activeBundle && (
+        !pricedBundle && (
           <p className="ob-note ob-note-success">
             Automatic renewal applies when this monthly plan supports recurring
             billing. Billing shows the confirmed status and lets you stop future
@@ -475,8 +683,8 @@ export const PlanForm = ({
         )}
       {billingCycle !== "monthly" && selectedPlanIds.length > 0 && (
         <p className="ob-note">
-          One-time {billingCycle === "quarterly" ? "3-month" : "annual"} payment
-          no auto-renewal
+          One-time {billingCycle === "quarterly" ? "3-month" : "annual"}{" "}
+          payment. No auto-renewal.
         </p>
       )}
 
@@ -487,7 +695,7 @@ export const PlanForm = ({
           onClick={onBack}
           disabled={pending}
         >
-          Back to Company Info
+          Back
         </button>
         <div className="ob-actions-end">
           {/* <button
@@ -512,6 +720,28 @@ export const PlanForm = ({
           </button>
         </div>
       </div>
+
+      {transfer ? (
+        <>
+          <BankTransferCard transfer={transfer} />
+          <p className="ob-note">
+            You can find this invoice any time under{" "}
+            <Link href="/billing">Billing</Link>.
+          </p>
+        </>
+      ) : transferAvailable ? (
+        <p className="ob-note">
+          Need an invoice approved first, or paying by bank transfer?{" "}
+          <button
+            type="button"
+            onClick={handleRequestInvoice}
+            disabled={selectedPlanIds.length === 0 || pending}
+            className="ob-skip-link"
+          >
+            Get an invoice to pay by transfer
+          </button>
+        </p>
+      ) : null}
 
       <p className="ob-note">
         Not ready to commit?{" "}

@@ -45,3 +45,10 @@ export function paymentErrorMessage(error: unknown, fallback: string): string {
   }
   return fallback;
 }
+
+/**
+ * Set in sessionStorage just before onboarding hands off to Paystack. Paystack
+ * returns to /billing, which reads it to greet a first-time client with what
+ * happens next instead of only a toast.
+ */
+export const WELCOME_FLAG = "staxis_welcome_after_payment";

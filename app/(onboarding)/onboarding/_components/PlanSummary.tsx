@@ -3,6 +3,7 @@
 import { ShoppingCart, Tag, Zap } from "lucide-react";
 import type { BundleInfo } from "./BundleSection";
 import type { BillingCycle } from "@/lib/billing-cycle";
+import { MULTI_PLAN_DISCOUNT, type CheckoutTotals } from "@/lib/pricing";
 
 // Re-exported so existing importers of this module keep working; the single
 // definition now lives in lib/billing-cycle.ts alongside the rates.
@@ -17,11 +18,10 @@ interface SelectedPlanRow {
 
 interface PlanSummaryProps {
   selectedRows: SelectedPlanRow[];
-  subtotal: number; // sum of monthly plan prices
-  activeBundle: BundleInfo | null; // set when a bundle is selected
-  bundleDiscountAmount: number; // savings from admin-set bundle price
-  billingDiscountAmount: number; // savings from billing cycle (quarterly/annual)
-  finalAmount: number; // amount actually charged
+  /** Set only while the bundle price actually applies (see PlanForm). */
+  activeBundle: BundleInfo | null;
+  /** From lib/pricing computeTotals: the same numbers the server charges. */
+  totals: CheckoutTotals;
   billingCycle: BillingCycle;
 }
 
@@ -56,19 +56,25 @@ const BILLING_CONFIG: Record<
 
 export const PlanSummary = ({
   selectedRows,
-  subtotal,
   activeBundle,
-  bundleDiscountAmount,
-  billingDiscountAmount,
-  finalAmount,
+  totals,
   billingCycle,
 }: PlanSummaryProps) => {
   const config = BILLING_CONFIG[billingCycle];
-  const hasBillingDiscount = config.discountRate > 0;
-  const hasBundleDiscount = bundleDiscountAmount > 0;
-  const hasAnyDiscount = hasBundleDiscount || hasBillingDiscount;
-  const baseMonthlyPrice = activeBundle ? activeBundle.bundlePrice : subtotal;
-  const periodTotal = baseMonthlyPrice * config.multiplier;
+  const {
+    subtotal,
+    periodSubtotal,
+    bundleDiscountAmount,
+    multiPlanDiscountAmount,
+    billingDiscountAmount,
+    discountAmount,
+    finalAmount,
+  } = totals;
+  const hasBillingDiscount = billingDiscountAmount > 0;
+  const hasBundleDiscount = activeBundle != null && bundleDiscountAmount > 0;
+  const hasMultiPlanDiscount = multiPlanDiscountAmount > 0;
+  const hasAnyDiscount = discountAmount > 0;
+  const multiPlanPct = `${MULTI_PLAN_DISCOUNT * 100}%`;
 
   return (
     <section className="ob-summary">
@@ -83,7 +89,7 @@ export const PlanSummary = ({
               ? "No plans selected yet. Pick from the tracks above."
               : hasBillingDiscount
                 ? `${config.label} billing — ${config.discountRate * 100}% discount applied!`
-                : "Monthly billing — no discount."}
+                : "Monthly billing."}
           </p>
         </div>
       </div>
@@ -101,7 +107,11 @@ export const PlanSummary = ({
                 ? `${activeBundle!.name} bundle pricing`
                 : hasBundleDiscount
                   ? `Bundle + ${config.label} billing`
-                  : `${config.label} billing — ${config.discountRate * 100}% off`}
+                  : hasMultiPlanDiscount && hasBillingDiscount
+                    ? `Multi-plan + ${config.label} billing`
+                    : hasMultiPlanDiscount
+                      ? `Multi-plan discount (${multiPlanPct})`
+                      : `${config.label} billing — ${config.discountRate * 100}% off`}
             </div>
           )}
 
@@ -121,8 +131,7 @@ export const PlanSummary = ({
             ))}
 
             <div className="ob-sum-lines">
-              {/* Bundle discount line */}
-              {hasBundleDiscount && (
+              {hasBundleDiscount ? (
                 <>
                   <div className="ob-sum-line struck">
                     <span>Plans subtotal</span>
@@ -133,17 +142,17 @@ export const PlanSummary = ({
                       <Zap />
                       Bundle savings ({activeBundle!.name})
                     </span>
-                    <span>− ₦{bundleDiscountAmount.toLocaleString()}/mo</span>
+                    <span>
+                      − ₦{(subtotal - activeBundle!.bundlePrice).toLocaleString()}
+                      /mo
+                    </span>
                   </div>
                   <div className="ob-sum-line">
                     <span>Bundle price</span>
-                    <span>₦{baseMonthlyPrice.toLocaleString()}/mo</span>
+                    <span>₦{activeBundle!.bundlePrice.toLocaleString()}/mo</span>
                   </div>
                 </>
-              )}
-
-              {/* Non-bundle path: just show monthly base */}
-              {!hasBundleDiscount && (
+              ) : (
                 <div className="ob-sum-line">
                   <span>Monthly base</span>
                   <span>₦{subtotal.toLocaleString()}/mo</span>
@@ -155,7 +164,19 @@ export const PlanSummary = ({
                   <span>
                     {config.label} total (×{config.multiplier})
                   </span>
-                  <span>₦{periodTotal.toLocaleString()}</span>
+                  <span>
+                    ₦{(periodSubtotal - bundleDiscountAmount).toLocaleString()}
+                  </span>
+                </div>
+              )}
+
+              {hasMultiPlanDiscount && (
+                <div className="ob-sum-line saving">
+                  <span className="with-icon">
+                    <Tag />
+                    Multi-plan discount ({multiPlanPct})
+                  </span>
+                  <span>− ₦{multiPlanDiscountAmount.toLocaleString()}</span>
                 </div>
               )}
 
@@ -172,7 +193,8 @@ export const PlanSummary = ({
               <div className="ob-sum-total">
                 <span className="ob-sum-total-label">Total charged</span>
                 <span className="ob-sum-total-value">
-                  ₦{finalAmount.toLocaleString()}
+                  <span className="naira">₦</span>
+                  {finalAmount.toLocaleString()}
                   <span className="unit">{config.periodSuffix}</span>
                 </span>
               </div>
@@ -180,11 +202,14 @@ export const PlanSummary = ({
               {hasAnyDiscount && (
                 <div className="ob-sum-save">
                   <span className="ob-tag ob-tag-success">
-                    You save ₦
-                    {(bundleDiscountAmount + billingDiscountAmount).toLocaleString()}{" "}
-                    {hasBillingDiscount
-                      ? `per ${config.label.toLowerCase()} period`
-                      : "per month"}
+                    You save ₦{discountAmount.toLocaleString()}{" "}
+                    {
+                      {
+                        monthly: "a month",
+                        quarterly: "every 3 months",
+                        annually: "a year",
+                      }[billingCycle]
+                    }
                   </span>
                 </div>
               )}

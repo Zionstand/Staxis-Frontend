@@ -14,11 +14,18 @@ import { Loader } from "@/components/Loader";
 import {
   BILLING_OPTIONS,
   BILLING_MULTIPLIERS,
-  BILLING_DISCOUNTS,
   PER_LABEL,
   naira,
   type BillingCycle,
 } from "@/lib/billing-cycle";
+import {
+  bundleIdFor,
+  computeTotals,
+  isUsableBundle,
+  type ApiBundle,
+} from "@/lib/pricing";
+import { bankTransferAvailable, type BankTransfer } from "@/lib/bank-transfer";
+import { BankTransferCard } from "@/components/billing/BankTransferCard";
 import "./renew.css";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -64,12 +71,39 @@ export default function RenewPage() {
   );
   const [pending, setPending] = useState(false);
   const [currentPlanIds, setCurrentPlanIds] = useState<string[]>([]);
+  const [bundles, setBundles] = useState<ApiBundle[]>([]);
+  const [transferAvailable, setTransferAvailable] = useState(false);
+  // The invoice, with the selection it was issued for.
+  const [invoice, setInvoice] = useState<{
+    key: string;
+    transfer: BankTransfer;
+  } | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    void bankTransferAvailable().then((ok) => {
+      if (live) setTransferAvailable(ok);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
 
   const load = useCallback(() => {
     setLoadingTracks(true);
     setLoadError(false);
-    Promise.all([api.get("/plans"), api.get("/user/dashboard")])
-      .then(([plansRes, dashRes]) => {
+    Promise.all([
+      api.get("/plans"),
+      api.get("/user/dashboard"),
+      // Without bundles the page still works, at the standard discount.
+      api.get<ApiBundle[]>("/bundles").catch(() => ({ data: [] })),
+    ])
+      .then(([plansRes, dashRes, bundlesRes]) => {
+        setBundles(
+          Array.isArray(bundlesRes.data)
+            ? bundlesRes.data.filter(isUsableBundle)
+            : [],
+        );
         const tracksData: ApiTrack[] = plansRes.data;
         setTracks(tracksData);
         const company = dashRes.data?.company;
@@ -123,18 +157,36 @@ export default function RenewPage() {
   }
 
   const selectedPlanIds = Object.values(selectedPlans);
-  const subtotal = selectedPlanIds.reduce(
-    (sum, id) => sum + (planMap[id]?.price ?? 0),
-    0,
-  );
   const multiplier = BILLING_MULTIPLIERS[billingCycle];
-  const discountRate = BILLING_DISCOUNTS[billingCycle];
-  const periodTotal = subtotal * multiplier;
-  const bundleDiscount =
-    selectedPlanIds.length >= 2 ? Math.round(periodTotal * 0.075) : 0;
-  const cycleDiscount = Math.round(periodTotal * discountRate);
-  const totalDiscount = bundleDiscount + cycleDiscount;
-  const finalAmount = periodTotal - totalDiscount;
+  const rows = selectedPlanIds
+    .filter((id) => planMap[id])
+    .map((id) => ({
+      planId: id,
+      planName: planMap[id].name,
+      trackTitle: planMap[id].trackTitle,
+      price: planMap[id].price,
+    }));
+  // When the selection is exactly a bundle, charge the bundle price, unless
+  // the standard multi-plan discount happens to be cheaper.
+  let totals = computeTotals(rows, billingCycle, null);
+  let bundle: ApiBundle | null = null;
+  for (const candidate of bundles) {
+    const planIds = candidate.plans.map(({ plan }) => plan.id);
+    if (!bundleIdFor({ id: candidate.id, planIds }, selectedPlanIds)) continue;
+    const priced = computeTotals(rows, billingCycle, candidate.bundlePrice);
+    if (priced.finalAmount < totals.finalAmount) {
+      totals = priced;
+      bundle = candidate;
+    }
+  }
+  const { finalAmount } = totals;
+  const purchase = {
+    selectedPlans: selectedPlanIds,
+    billingCycle,
+    ...(bundle ? { bundleId: bundle.id } : {}),
+  };
+  const purchaseKey = JSON.stringify(purchase);
+  const transfer = invoice?.key === purchaseKey ? invoice.transfer : null;
 
   useEffect(() => {
     const reference = readPaymentReference(
@@ -170,8 +222,7 @@ export default function RenewPage() {
     setPending(true);
     try {
       const { data } = await api.post("/payment/initialize", {
-        selectedPlans: selectedPlanIds,
-        billingCycle,
+        ...purchase,
         autoRenew: billingCycle === "monthly" && selectedPlanIds.length === 1,
       });
       openPaystackCheckout(data.authorizationUrl);
@@ -182,6 +233,33 @@ export default function RenewPage() {
           "Could not start checkout. Please try again.",
         ),
       );
+      setPending(false);
+    }
+  };
+
+  // The current plan stays as it is until staff confirm the money arrived.
+  const handleRequestInvoice = async () => {
+    if (selectedPlanIds.length === 0) return;
+    setPending(true);
+    try {
+      const { data } = await api.post<BankTransfer>(
+        "/payment/transfer",
+        purchase,
+      );
+      setInvoice({ key: purchaseKey, transfer: data });
+      toast.success(
+        data.reused
+          ? "You already have this invoice. Here it is again."
+          : "Invoice ready. We've emailed it to you too.",
+      );
+    } catch (error: unknown) {
+      toast.error(
+        paymentErrorMessage(
+          error,
+          "We couldn't create your invoice. Please try again.",
+        ),
+      );
+    } finally {
       setPending(false);
     }
   };
@@ -420,19 +498,27 @@ export default function RenewPage() {
                   <b>{naira((planMap[id]?.price ?? 0) * multiplier)}</b>
                 </div>
               ))}
-              {bundleDiscount > 0 && (
+              {totals.bundleDiscountAmount > 0 && (
                 <div className="sum-row">
-                  <span>Bundle discount</span>
+                  <span>{bundle?.name} bundle</span>
                   <b style={{ color: "var(--success)" }}>
-                    −{naira(bundleDiscount)}
+                    −{naira(totals.bundleDiscountAmount)}
                   </b>
                 </div>
               )}
-              {cycleDiscount > 0 && (
+              {totals.multiPlanDiscountAmount > 0 && (
+                <div className="sum-row">
+                  <span>Multi-plan discount</span>
+                  <b style={{ color: "var(--success)" }}>
+                    −{naira(totals.multiPlanDiscountAmount)}
+                  </b>
+                </div>
+              )}
+              {totals.billingDiscountAmount > 0 && (
                 <div className="sum-row">
                   <span>{billingCycle} discount</span>
                   <b style={{ color: "var(--success)" }}>
-                    −{naira(cycleDiscount)}
+                    −{naira(totals.billingDiscountAmount)}
                   </b>
                 </div>
               )}
@@ -474,6 +560,21 @@ export default function RenewPage() {
           >
             🔒 Secured by Paystack · invoice emailed on payment
           </p>
+          {transfer ? (
+            <div style={{ marginTop: 16 }}>
+              <BankTransferCard transfer={transfer} />
+            </div>
+          ) : transferAvailable ? (
+            <button
+              type="button"
+              className="btn btn-ghost btn-block"
+              style={{ marginTop: 12 }}
+              onClick={() => void handleRequestInvoice()}
+              disabled={pending || selectedPlanIds.length === 0}
+            >
+              Get an invoice to pay by transfer
+            </button>
+          ) : null}
         </div>
       </div>
     </>
