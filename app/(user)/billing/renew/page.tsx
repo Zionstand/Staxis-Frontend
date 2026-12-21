@@ -71,6 +71,8 @@ export default function RenewPage() {
   );
   const [pending, setPending] = useState(false);
   const [currentPlanIds, setCurrentPlanIds] = useState<string[]>([]);
+  // End of the period already paid for, when there are days left in it.
+  const [paidUntil, setPaidUntil] = useState<Date | null>(null);
   const [bundles, setBundles] = useState<ApiBundle[]>([]);
   const [transferAvailable, setTransferAvailable] = useState(false);
   // The invoice, with the selection it was issued for.
@@ -111,6 +113,17 @@ export default function RenewPage() {
           const existingPlanIds: string[] =
             company.plans?.map((p: ApiPlan) => p.id) ?? [];
           setCurrentPlanIds(existingPlanIds);
+          const ends = company.nextBilling
+            ? new Date(company.nextBilling)
+            : null;
+          setPaidUntil(
+            company.paymentVerified &&
+              company.status !== "CANCELLED" &&
+              ends &&
+              ends.getTime() > Date.now()
+              ? ends
+              : null,
+          );
           const prefilled: Record<string, string> = {};
           for (const track of tracksData) {
             const match = track.plans.find((p) =>
@@ -157,6 +170,15 @@ export default function RenewPage() {
   }
 
   const selectedPlanIds = Object.values(selectedPlans);
+  // Mirrors the server: only a renewal of the same plans keeps the days left.
+  const samePlans =
+    selectedPlanIds.length === currentPlanIds.length &&
+    selectedPlanIds.every((id) => currentPlanIds.includes(id));
+  const paidUntilLabel = paidUntil?.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
   const multiplier = BILLING_MULTIPLIERS[billingCycle];
   const rows = selectedPlanIds
     .filter((id) => planMap[id])
@@ -526,6 +548,13 @@ export default function RenewPage() {
                 <span>Total</span>
                 <span>{naira(finalAmount)}</span>
               </div>
+              {paidUntilLabel && (
+                <p className="renew-state-sub">
+                  {samePlans
+                    ? `You keep the days you have left. Your new period starts when the current one ends on ${paidUntilLabel}.`
+                    : `Changing plans starts a new period on the day you pay. Unused days on your current plans, paid until ${paidUntilLabel}, are not carried over.`}
+                </p>
+              )}
               {billingCycle === "monthly" && selectedPlanIds.length === 1 && (
                 <p className="renew-state-sub">
                   Automatic renewal applies when this monthly plan supports
