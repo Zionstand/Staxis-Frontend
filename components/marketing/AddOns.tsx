@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { WHATSAPP_LINK } from "@/constants";
 
 type AddOn = { num: string; name: string; desc: string; price: string };
 
@@ -60,6 +60,13 @@ const ADDONS: AddOn[] = [
   },
 ];
 
+// Add-ons are arranged by the team, not bought at checkout, so the button opens
+// WhatsApp with the chosen one already named.
+const askLink = (a: AddOn) =>
+  `${WHATSAPP_LINK}?text=${encodeURIComponent(
+    `Hi STAXIS team, I'm interested in the "${a.name}" add-on (${a.price}). Could you tell me how to add it?`,
+  )}`;
+
 export function AddOns() {
   return (
     <section className="addons">
@@ -80,13 +87,15 @@ export function AddOns() {
               <span className="addon-name">{a.name}</span>
               <span className="addon-desc">{a.desc}</span>
               <span className="addon-price">{a.price}</span>
-              <Link
+              <a
                 className="addon-btn"
-                href="/auth?view=register"
-                prefetch={false}
+                href={askLink(a)}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Ask about ${a.name} on WhatsApp`}
               >
-                Add
-              </Link>
+                Ask about this
+              </a>
             </div>
           ))}
         </div>
