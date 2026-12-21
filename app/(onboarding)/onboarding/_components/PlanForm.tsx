@@ -25,6 +25,8 @@ import {
   naira,
 } from "@/lib/billing-cycle";
 import { bundleIdFor, computeTotals } from "@/lib/pricing";
+import { bankTransferAvailable, type BankTransfer } from "@/lib/bank-transfer";
+import { BankTransferCard } from "@/components/billing/BankTransferCard";
 
 /** The in-progress plan choice, kept so a refresh doesn't lose it. */
 const DRAFT_KEY = "staxis_onboarding_plan_draft";
@@ -86,7 +88,19 @@ export const PlanForm = ({
   // Tracks the active bundle — its bundlePrice overrides sum-of-plans as the base price
   const [activeBundle, setActiveBundle] = useState<BundleInfo | null>(null);
 
-  const [requested, setRequested] = useState<string | null>(null);
+  const [transfer, setTransfer] = useState<BankTransfer | null>(null);
+  const [transferAvailable, setTransferAvailable] = useState(false);
+
+  // The invoice option only shows where the API has bank details set up.
+  useEffect(() => {
+    let live = true;
+    void bankTransferAvailable().then((ok) => {
+      if (live) setTransferAvailable(ok);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
   const [draftLoaded, setDraftLoaded] = useState(false);
 
   // Map audit-recommended plan ids onto tracks. Returns true if any applied.
@@ -327,8 +341,8 @@ export const PlanForm = ({
   };
 
   // For organisations that need a proforma approved and pay by bank transfer.
-  // Raises a billing ticket with the exact selection and total; staff reply
-  // with the invoice and bank details.
+  // The API prices the selection exactly as card checkout would and emails a
+  // proforma; the plan starts once staff confirm the money has arrived.
   const handleRequestInvoice = async () => {
     if (selectedPlanIds.length === 0) {
       toast.error("Please select at least one plan");
@@ -336,41 +350,30 @@ export const PlanForm = ({
     }
     setPending(true);
     try {
-      const cycleLabel =
-        BILLING_OPTIONS.find((o) => o.value === billingCycle)?.label ??
-        billingCycle;
-      const lines = selectedRows.map(
-        (r) => `- ${r.planName} (${r.trackTitle}): ${naira(r.price)}/mo`,
-      );
-      const description = [
-        "Please send a proforma invoice so we can pay by bank transfer.",
-        "",
-        "Plans:",
-        ...lines,
-        pricedBundle ? `Bundle: ${pricedBundle.name}` : null,
-        `Billing: ${cycleLabel}`,
-        `Total shown at checkout: ${naira(totals.finalAmount)}`,
-      ]
-        .filter((l) => l !== null)
-        .join("\n");
-      // Save the choice too, so the subscription matches the invoice.
-      await api.post("/onboarding/plan", {
+      const saved = await api.post("/onboarding/plan", {
         selectedPlans: selectedPlanIds,
         billingCycle,
       });
-      const { data } = await api.post<{ id?: string; ticket?: { id?: string } }>(
-        "/tickets",
-        {
-          subject: "Invoice request: bank transfer",
-          description,
-          category: "BILLING",
-        },
+      if (saved.data?.user) setUser(saved.data.user as User);
+      const { data } = await api.post<BankTransfer>("/payment/transfer", {
+        selectedPlans: selectedPlanIds,
+        billingCycle,
+        ...(bundleId ? { bundleId } : {}),
+      });
+      setTransfer(data);
+      try {
+        localStorage.removeItem(DRAFT_KEY);
+      } catch {
+        // non-essential
+      }
+      toast.success(
+        data.reused
+          ? "You already have this invoice. Here it is again."
+          : "Invoice ready. We've emailed it to you too.",
       );
-      setRequested(data?.id ?? data?.ticket?.id ?? "sent");
-      toast.success("Invoice requested. We'll email it to you shortly.");
     } catch (error: unknown) {
       toast.error(
-        ticketMessage(error, "We couldn't send your request. Please try again."),
+        paymentErrorMessage(error, "We couldn't create your invoice. Please try again."),
       );
     } finally {
       setPending(false);
@@ -686,17 +689,15 @@ export const PlanForm = ({
         </div>
       </div>
 
-      {requested ? (
-        <p className="ob-note ob-note-success">
-          Invoice requested. We&apos;ll email it with our bank details,
-          usually within one working day.{" "}
-          {requested !== "sent" ? (
-            <Link href={`/support/${requested}`}>View your request</Link>
-          ) : (
-            <Link href="/support">View your requests</Link>
-          )}
-        </p>
-      ) : (
+      {transfer ? (
+        <>
+          <BankTransferCard transfer={transfer} />
+          <p className="ob-note">
+            You can find this invoice any time under{" "}
+            <Link href="/billing">Billing</Link>.
+          </p>
+        </>
+      ) : transferAvailable ? (
         <p className="ob-note">
           Need an invoice approved first, or paying by bank transfer?{" "}
           <button
@@ -705,10 +706,10 @@ export const PlanForm = ({
             disabled={selectedPlanIds.length === 0 || pending}
             className="ob-skip-link"
           >
-            Request an invoice instead
+            Get an invoice to pay by transfer
           </button>
         </p>
-      )}
+      ) : null}
 
       <p className="ob-note">
         Not ready to commit?{" "}

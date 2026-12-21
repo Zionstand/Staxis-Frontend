@@ -26,6 +26,8 @@ type PaymentRow = {
   resolvedAt: string | null;
   canRecheck: boolean;
   canResolve: boolean;
+  transferCode: string | null;
+  canConfirmTransfer: boolean;
 };
 type Ledger = {
   payments: PaymentRow[];
@@ -42,7 +44,15 @@ const statuses = [
   "Resolved",
   "Hidden",
   "Review",
+  "AwaitingTransfer",
+  "Cancelled",
 ];
+const statusLabel = (value: string) =>
+  value === "all"
+    ? "All statuses"
+    : value === "AwaitingTransfer"
+      ? "Awaiting transfer"
+      : value;
 const money = (amount: number, currency: string) =>
   `${currency === "NGN" ? "₦" : `${currency} `}${(amount ?? 0).toLocaleString("en-NG")}`;
 const dateLabel = (value: string) =>
@@ -64,6 +74,15 @@ export default function PaymentsPage() {
   const [reason, setReason] = useState("CUSTOMER_DECLINED");
   const [note, setNote] = useState("");
   const [loadError, setLoadError] = useState(false);
+  // Bank transfer confirmation: the amount that actually reached the account.
+  const [transferTarget, setTransferTarget] = useState<PaymentRow | null>(
+    null,
+  );
+  const [transferMode, setTransferMode] = useState<"confirm" | "cancel">(
+    "confirm",
+  );
+  const [received, setReceived] = useState("");
+  const [transferNote, setTransferNote] = useState("");
   const requestSequence = useRef(0);
 
   useEffect(() => {
@@ -120,6 +139,64 @@ export default function PaymentsPage() {
       load();
     } catch (error: unknown) {
       toast.error(paymentErrorMessage(error, "Could not recheck payment."));
+    } finally {
+      setWorking(null);
+    }
+  };
+
+  const openTransfer = (row: PaymentRow, mode: "confirm" | "cancel") => {
+    setTransferMode(mode);
+    setReceived(mode === "confirm" ? String(row.amount) : "");
+    setTransferNote("");
+    setTransferTarget(row);
+  };
+
+  const submitTransfer = async () => {
+    const row = transferTarget;
+    if (!row?.reference || !transferNote.trim()) return;
+    const amountReceived = Number(received);
+    if (
+      transferMode === "confirm" &&
+      (!Number.isFinite(amountReceived) || amountReceived <= 0)
+    ) {
+      toast.error("Enter the amount that reached the account.");
+      return;
+    }
+    setWorking(row.reference);
+    try {
+      const path = encodeURIComponent(row.reference);
+      if (transferMode === "confirm") {
+        const { data } = await api.post<{
+          requiresReview?: boolean;
+          message?: string;
+        }>(`/payment/admin/payments/${path}/confirm-transfer`, {
+          amountReceived,
+          note: transferNote.trim(),
+        });
+        if (data?.requiresReview) {
+          toast.warning(
+            data.message ?? "Recorded, but it needs a review before it applies.",
+          );
+        } else {
+          toast.success("Transfer confirmed. The subscription is active.");
+        }
+      } else {
+        await api.post(`/payment/admin/payments/${path}/cancel-transfer`, {
+          note: transferNote.trim(),
+        });
+        toast.success("Invoice cancelled.");
+      }
+      setTransferTarget(null);
+      load();
+    } catch (error: unknown) {
+      toast.error(
+        paymentErrorMessage(
+          error,
+          transferMode === "confirm"
+            ? "Could not confirm this transfer."
+            : "Could not cancel this invoice.",
+        ),
+      );
     } finally {
       setWorking(null);
     }
@@ -186,7 +263,7 @@ export default function PaymentsPage() {
             >
               {statuses.map((value) => (
                 <option key={value} value={value}>
-                  {value === "all" ? "All statuses" : value}
+                  {statusLabel(value)}
                 </option>
               ))}
             </select>
@@ -233,6 +310,12 @@ export default function PaymentsPage() {
                           {row.reference ?? "No provider reference"} ·{" "}
                           {row.source}
                         </div>
+                        {row.transferCode && (
+                          <div className="td-sub">
+                            Bank transfer · narration{" "}
+                            <span className="td-mono">{row.transferCode}</span>
+                          </div>
+                        )}
                         {row.requiresReview && (
                           <div className="td-sub">
                             Review: {row.reviewReason ?? "Needs review"}
@@ -291,9 +374,9 @@ export default function PaymentsPage() {
                       </td>
                       <td>
                         <span
-                          className={`tag ${row.status === "Paid" ? "tag-success" : row.status === "Pending" || row.status === "Review" ? "tag-warn" : row.status === "Failed" ? "tag-danger" : "tag-neutral"}`}
+                          className={`tag ${row.status === "Paid" ? "tag-success" : row.status === "Pending" || row.status === "Review" || row.status === "AwaitingTransfer" ? "tag-warn" : row.status === "Failed" ? "tag-danger" : "tag-neutral"}`}
                         >
-                          {row.status}
+                          {statusLabel(row.status)}
                         </span>
                       </td>
                       <td>
@@ -310,6 +393,24 @@ export default function PaymentsPage() {
                                 ? "Checking…"
                                 : "Recheck"}
                             </button>
+                          )}
+                          {row.canConfirmTransfer && (
+                            <>
+                              <button
+                                className="btn btn-primary btn-sm"
+                                disabled={working === row.reference}
+                                onClick={() => openTransfer(row, "confirm")}
+                              >
+                                Confirm transfer
+                              </button>
+                              <button
+                                className="btn btn-ghost btn-sm"
+                                disabled={working === row.reference}
+                                onClick={() => openTransfer(row, "cancel")}
+                              >
+                                Cancel invoice
+                              </button>
+                            </>
                           )}
                           {row.canResolve && (
                             <button
@@ -360,6 +461,86 @@ export default function PaymentsPage() {
           </div>
         </div>
       </div>
+      {transferTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="transfer-title"
+          className="modal-backdrop open"
+        >
+          <div className="modal">
+            <div className="modal-header">
+              <h2 id="transfer-title" className="modal-title">
+                {transferMode === "confirm"
+                  ? "Confirm bank transfer"
+                  : "Cancel proforma invoice"}
+              </h2>
+            </div>
+            <div className="modal-body">
+              <p className="td-sub" style={{ marginBottom: 16 }}>
+                {transferTarget.company?.name ?? transferTarget.contact?.email}{" "}
+                · narration{" "}
+                <span className="td-mono">{transferTarget.transferCode}</span>{" "}
+                · invoice total{" "}
+                {money(transferTarget.amount, transferTarget.currency)}
+              </p>
+              {transferMode === "confirm" && (
+                <div className="form-group">
+                  <label className="form-label" htmlFor="transfer-received">
+                    Amount received (₦) <span className="req">*</span>
+                  </label>
+                  <input
+                    id="transfer-received"
+                    className="form-input"
+                    inputMode="decimal"
+                    value={received}
+                    onChange={(e) => setReceived(e.target.value)}
+                  />
+                </div>
+              )}
+              <div className="form-group">
+                <label className="form-label" htmlFor="transfer-note">
+                  Admin note <span className="req">*</span>
+                </label>
+                <textarea
+                  id="transfer-note"
+                  className="form-input"
+                  maxLength={1000}
+                  placeholder={
+                    transferMode === "confirm"
+                      ? "e.g. Seen on GTB statement 21 Dec, sender Grace Academy"
+                      : "Why this invoice is being cancelled"
+                  }
+                  value={transferNote}
+                  onChange={(e) => setTransferNote(e.target.value)}
+                />
+              </div>
+              <p className="td-sub">
+                {transferMode === "confirm"
+                  ? "Only confirm money you can see in the account. The amount must match the invoice exactly; a part payment is refused. This activates the subscription and emails the client a receipt."
+                  : "The client can request a new invoice afterwards. No message is sent."}
+              </p>
+            </div>
+            <div className="modal-foot">
+              <button
+                className="btn btn-ghost"
+                onClick={() => setTransferTarget(null)}
+              >
+                Back
+              </button>
+              <button
+                className="btn btn-primary"
+                disabled={!transferNote.trim() || !!working}
+                onClick={() => void submitTransfer()}
+              >
+                {transferMode === "confirm"
+                  ? "Confirm and activate"
+                  : "Cancel invoice"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {resolveTarget && (
         <div
           role="dialog"

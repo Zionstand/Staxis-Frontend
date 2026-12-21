@@ -10,6 +10,8 @@ import {
   readPaymentReference,
   WELCOME_FLAG,
 } from "@/lib/payment-checkout";
+import { BankTransferCard } from "@/components/billing/BankTransferCard";
+import type { BankTransfer } from "@/lib/bank-transfer";
 import "./billing.css";
 
 // Data contract reused from GET /user/dashboard (same shape the dashboard uses).
@@ -81,6 +83,37 @@ export default function BillingPage() {
   const handledReference = useRef<string | null>(null);
   const dashboardRequest = useRef(0);
   const renewalRequest = useRef(0);
+  // Proforma invoices waiting for a bank transfer.
+  const [transfers, setTransfers] = useState<BankTransfer[]>([]);
+
+  const loadTransfers = useCallback(async () => {
+    try {
+      const { data: result } = await api.get<{ transfers: BankTransfer[] }>(
+        "/payment/transfer",
+      );
+      setTransfers(result?.transfers ?? []);
+    } catch {
+      // Not critical: card billing still works without this list.
+    }
+  }, []);
+
+  const cancelTransfer = async (transfer: BankTransfer) => {
+    if (
+      !window.confirm(
+        `Cancel invoice ${transfer.code}? Don't cancel if you've already paid it.`,
+      )
+    )
+      return;
+    try {
+      await api.post(
+        `/payment/transfer/${encodeURIComponent(transfer.reference)}/cancel`,
+      );
+      toast.success("Invoice cancelled.");
+      await loadTransfers();
+    } catch (error: unknown) {
+      toast.error(paymentErrorMessage(error, "Couldn't cancel this invoice."));
+    }
+  };
 
   const loadDashboard = useCallback(async () => {
     const request = ++dashboardRequest.current;
@@ -116,6 +149,7 @@ export default function BillingPage() {
     const timer = window.setTimeout(() => {
       void loadDashboard();
       void loadRenewal();
+      void loadTransfers();
     }, 0);
     const dashboardCounter = dashboardRequest;
     const renewalCounter = renewalRequest;
@@ -124,7 +158,7 @@ export default function BillingPage() {
       dashboardCounter.current++;
       renewalCounter.current++;
     };
-  }, [loadDashboard, loadRenewal]);
+  }, [loadDashboard, loadRenewal, loadTransfers]);
 
   useEffect(() => {
     const reference = readPaymentReference(
@@ -288,6 +322,26 @@ export default function BillingPage() {
           </p>
         </div>
       </div>
+
+      {transfers.length > 0 && (
+        <div className="card card-lg" style={{ marginBottom: 24 }}>
+          <div className="card-header">
+            <div>
+              <div className="card-title">Awaiting your bank transfer</div>
+              <div className="card-sub">
+                Your plan starts once we confirm the payment
+              </div>
+            </div>
+          </div>
+          {transfers.map((transfer) => (
+            <BankTransferCard
+              key={transfer.reference}
+              transfer={transfer}
+              onCancel={() => cancelTransfer(transfer)}
+            />
+          ))}
+        </div>
+      )}
 
       {billingError && (
         <div className="card card-lg" role="alert">
