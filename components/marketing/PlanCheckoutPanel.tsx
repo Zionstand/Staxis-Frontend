@@ -13,7 +13,9 @@ import {
   type SelectedRow,
   BILLING_OPTIONS,
   PENDING_CHECKOUT_KEY,
+  bundleIdFor,
   computeTotals,
+  isUsableBundle,
 } from "@/lib/pricing";
 import "./plan-checkout.css";
 
@@ -64,7 +66,7 @@ export function PlanCheckoutPanel({
       .then(([tracksRes, bundlesRes]) => {
         if (cancelled) return;
         setTracks(tracksRes);
-        setBundles(bundlesRes);
+        setBundles(bundlesRes.filter(isUsableBundle));
 
         if (trackHint) {
           const hintLower = trackHint.toLowerCase();
@@ -155,10 +157,21 @@ export function PlanCheckoutPanel({
     }),
   );
 
+  // The bundle price only applies while the selection is exactly its plans;
+  // otherwise the server prices the plans as a normal order.
+  const bundlePlanIds = activeBundle?.plans.map((bp) => bp.plan.id) ?? [];
+  const pricedBundle =
+    activeBundle &&
+    bundleIdFor(
+      { id: activeBundle.id, planIds: bundlePlanIds },
+      selectedRows.map((r) => r.planId),
+    )
+      ? activeBundle
+      : null;
   const totals = computeTotals(
     selectedRows,
     billingCycle,
-    activeBundle?.bundlePrice ?? null,
+    pricedBundle?.bundlePrice ?? null,
   );
 
   const handleContinue = () => {
@@ -176,11 +189,12 @@ export function PlanCheckoutPanel({
       JSON.stringify({
         selectedPlansByTrack: selectedPlansByTrackOut,
         billingCycle,
-        activeBundle: activeBundle
+        activeBundle: pricedBundle
           ? {
-              id: activeBundle.id,
-              name: activeBundle.name,
-              bundlePrice: activeBundle.bundlePrice,
+              id: pricedBundle.id,
+              name: pricedBundle.name,
+              bundlePrice: pricedBundle.bundlePrice,
+              planIds: bundlePlanIds,
             }
           : null,
       }),
@@ -435,6 +449,16 @@ export function PlanCheckoutPanel({
                       </span>
                       <span>
                         −₦{totals.bundleDiscountAmount.toLocaleString()}
+                      </span>
+                    </div>
+                  )}
+                  {totals.multiPlanDiscountAmount > 0 && (
+                    <div className="pkc-summary-row discount">
+                      <span>
+                        <Tag size={11} /> Multi-plan discount (7.5%)
+                      </span>
+                      <span>
+                        −₦{totals.multiPlanDiscountAmount.toLocaleString()}
                       </span>
                     </div>
                   )}

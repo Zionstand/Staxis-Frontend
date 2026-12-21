@@ -16,11 +16,8 @@ import {
   openPaystackCheckout,
   readPaymentReference,
 } from "@/lib/payment-checkout";
-import {
-  BILLING_OPTIONS,
-  BILLING_MULTIPLIERS,
-  BILLING_DISCOUNTS,
-} from "@/lib/billing-cycle";
+import { BILLING_OPTIONS } from "@/lib/billing-cycle";
+import { bundleIdFor, computeTotals } from "@/lib/pricing";
 
 const CUSTOM_EMAIL = "staxis@zionstand.com";
 
@@ -78,11 +75,15 @@ export const PlanForm = ({
         const saved = localStorage.getItem("care_pending_checkout");
         if (saved) {
           try {
-            const { selectedPlansByTrack, billingCycle: savedCycle } =
-              JSON.parse(saved) as {
-                selectedPlansByTrack: Record<string, { id: string }>;
-                billingCycle: BillingCycle;
-              };
+            const {
+              selectedPlansByTrack,
+              billingCycle: savedCycle,
+              activeBundle: savedBundle,
+            } = JSON.parse(saved) as {
+              selectedPlansByTrack: Record<string, { id: string }>;
+              billingCycle: BillingCycle;
+              activeBundle?: BundleInfo | null;
+            };
             const prefilled: Record<string, string> = {};
             for (const [trackId, plan] of Object.entries(
               selectedPlansByTrack,
@@ -91,6 +92,8 @@ export const PlanForm = ({
             }
             setSelectedPlans(prefilled);
             setBillingCycle(savedCycle);
+            // Only a bundle saved with its plan list can be priced as a bundle.
+            if (savedBundle?.planIds) setActiveBundle(savedBundle);
             toast.info("Your plan selection has been restored.");
           } catch {
             // malformed — ignore
@@ -142,12 +145,13 @@ export const PlanForm = ({
     });
   };
 
-  // Called by BundleSection — merges all bundle plan selections + locks in bundle price
+  // Called by BundleSection. Replaces the selection with exactly the bundle's
+  // plans: the server only honours the bundle price for that exact set.
   const handleBundleSelect = (
     plansByTrack: Record<string, string>,
     bundleInfo: BundleInfo,
   ) => {
-    setSelectedPlans((prev) => ({ ...prev, ...plansByTrack }));
+    setSelectedPlans(plansByTrack);
     setActiveBundle(bundleInfo);
     toast.success("Bundle plans pre-selected! Review your choices below.");
   };
@@ -161,28 +165,23 @@ export const PlanForm = ({
   }
 
   const selectedPlanIds = Object.values(selectedPlans);
-  const subtotal = selectedPlanIds.reduce(
-    (sum, id) => sum + (planMap[id]?.price ?? 0),
-    0,
-  );
-
-  // Two-level pricing: bundle discount (admin-set price) + billing cycle discount
-  const bundleDiscountAmount = activeBundle
-    ? Math.max(0, subtotal - activeBundle.bundlePrice)
-    : 0;
-  const baseMonthlyPrice = activeBundle ? activeBundle.bundlePrice : subtotal;
-  const multiplier = BILLING_MULTIPLIERS[billingCycle];
-  const discountRate = BILLING_DISCOUNTS[billingCycle];
-  const periodTotal = baseMonthlyPrice * multiplier;
-  const billingDiscountAmount = Math.round(periodTotal * discountRate);
-  const finalAmount = periodTotal - billingDiscountAmount;
-
   const selectedRows = selectedPlanIds.map((id) => ({
     planId: id,
     planName: planMap[id]?.name ?? id,
     trackTitle: planMap[id]?.trackTitle ?? "",
     price: planMap[id]?.price ?? 0,
   }));
+
+  // Same rules the server charges by (lib/pricing.ts): the bundle price only
+  // while the selection is exactly the bundle, else 7.5% off 2+ plans, then the
+  // billing-cycle discount.
+  const bundleId = bundleIdFor(activeBundle, selectedPlanIds);
+  const pricedBundle = bundleId ? activeBundle : null;
+  const totals = computeTotals(
+    selectedRows,
+    billingCycle,
+    pricedBundle?.bundlePrice ?? null,
+  );
 
   useEffect(() => {
     const reference = readPaymentReference(
@@ -224,10 +223,11 @@ export const PlanForm = ({
       const checkout = await api.post("/payment/initialize", {
         selectedPlans: selectedPlanIds,
         billingCycle,
+        ...(bundleId ? { bundleId } : {}),
         autoRenew:
           billingCycle === "monthly" &&
           selectedPlanIds.length === 1 &&
-          !activeBundle,
+          !pricedBundle,
       });
       openPaystackCheckout(checkout.data.authorizationUrl);
     } catch (error: unknown) {
@@ -426,7 +426,8 @@ export const PlanForm = ({
                   </div>
 
                   <p className="ob-plan-price">
-                    ₦{plan.price.toLocaleString()}
+                    <span className="naira">₦</span>
+                    {plan.price.toLocaleString()}
                     <span className="unit">/mo</span>
                   </p>
                   {plan.setupFee && (
@@ -456,17 +457,14 @@ export const PlanForm = ({
 
       <PlanSummary
         selectedRows={selectedRows}
-        subtotal={subtotal}
-        activeBundle={activeBundle}
-        bundleDiscountAmount={bundleDiscountAmount}
-        billingDiscountAmount={billingDiscountAmount}
-        finalAmount={finalAmount}
+        activeBundle={pricedBundle}
+        totals={totals}
         billingCycle={billingCycle}
       />
 
       {billingCycle === "monthly" &&
         selectedPlanIds.length === 1 &&
-        !activeBundle && (
+        !pricedBundle && (
           <p className="ob-note ob-note-success">
             Automatic renewal applies when this monthly plan supports recurring
             billing. Billing shows the confirmed status and lets you stop future
@@ -475,8 +473,8 @@ export const PlanForm = ({
         )}
       {billingCycle !== "monthly" && selectedPlanIds.length > 0 && (
         <p className="ob-note">
-          One-time {billingCycle === "quarterly" ? "3-month" : "annual"} payment
-          no auto-renewal
+          One-time {billingCycle === "quarterly" ? "3-month" : "annual"}{" "}
+          payment. No auto-renewal.
         </p>
       )}
 

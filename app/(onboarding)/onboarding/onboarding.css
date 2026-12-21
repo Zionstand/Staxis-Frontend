@@ -1177,3 +1177,12 @@
     flex: 1;
   }
 }
+
+/* The display face (Fraunces, latin subset) has no Naira sign, so a big price
+   showed "N126,000". Set the sign in the body face, which has it. */
+.onboarding-page .naira {
+  font-family: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 600;
+  font-style: normal;
+  margin-right: 0.04em;
+}
