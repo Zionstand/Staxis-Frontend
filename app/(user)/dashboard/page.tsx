@@ -415,7 +415,14 @@ import { useAuth } from "@/store/useAuth";
 import { TicketModal } from "@/components/staxis-shell/TicketModal";
 import { OpenTicketButton } from "@/components/staxis-shell/OpenTicketButton";
 import { PaymentPrompt } from "@/components/billing/PaymentPrompt";
-import { transactionStatusLabel, type BankTransfer } from "@/lib/bank-transfer";
+import { WelcomeCard } from "@/components/billing/WelcomeCard";
+import {
+  dismissWelcome,
+  pendingWelcome,
+  transactionStatusLabel,
+  type BankTransfer,
+  type BankTransfersResponse,
+} from "@/lib/bank-transfer";
 
 // ─── Types (unchanged data contract from GET /user/dashboard) ────────────────
 interface Transaction {
@@ -508,6 +515,7 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [ticketOpen, setTicketOpen] = useState(false);
   const [openInvoice, setOpenInvoice] = useState<BankTransfer | null>(null);
+  const [welcome, setWelcome] = useState<string | null>(null);
 
   const load = () => {
     setLoading(true);
@@ -516,13 +524,14 @@ export default function DashboardPage() {
     Promise.all([
       api.get("/user/dashboard"),
       api
-        .get<{ transfers?: BankTransfer[] }>("/payment/transfer")
-        .then((res) => res.data?.transfers?.[0] ?? null)
+        .get<BankTransfersResponse>("/payment/transfer")
+        .then((res) => res.data)
         .catch(() => null),
     ])
-      .then(([res, invoice]) => {
+      .then(([res, transfers]) => {
         setData(res.data);
-        setOpenInvoice(invoice);
+        setOpenInvoice(transfers?.transfers?.[0] ?? null);
+        setWelcome(pendingWelcome(transfers));
       })
       .catch(() => {})
       .finally(() => setLoading(false));
@@ -630,6 +639,17 @@ export default function DashboardPage() {
             Pay Now
           </Link>
         </div>
+      )}
+
+      {/* First payment was a transfer staff have just confirmed */}
+      {welcome && !needsPayment && (
+        <WelcomeCard
+          showDashboardLink={false}
+          onDismiss={() => {
+            dismissWelcome(welcome);
+            setWelcome(null);
+          }}
+        />
       )}
 
       {/* Not paid yet: one clear next step */}

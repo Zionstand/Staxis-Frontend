@@ -46,6 +46,7 @@ const statuses = [
   "Review",
   "AwaitingTransfer",
   "Cancelled",
+  "Expired",
 ];
 const statusLabel = (value: string) =>
   value === "all"

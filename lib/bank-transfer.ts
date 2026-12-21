@@ -22,6 +22,34 @@ export type BankTransfer = {
   reused?: boolean;
 };
 
+/** GET /payment/transfer */
+export type BankTransfersResponse = {
+  transfers?: BankTransfer[];
+  /** Set while the client's first payment was a recently confirmed transfer. */
+  welcome?: { reference: string } | null;
+};
+
+const welcomeKey = (reference: string) => `staxis_welcome_seen_${reference}`;
+
+/** The welcome to show, or null once this browser has dismissed it. */
+export function pendingWelcome(response?: BankTransfersResponse | null) {
+  const reference = response?.welcome?.reference;
+  if (!reference) return null;
+  try {
+    return localStorage.getItem(welcomeKey(reference)) ? null : reference;
+  } catch {
+    return reference;
+  }
+}
+
+export function dismissWelcome(reference: string) {
+  try {
+    localStorage.setItem(welcomeKey(reference), "1");
+  } catch {
+    // storage blocked: it stays dismissed until the page reloads
+  }
+}
+
 /** Transaction status as clients read it. */
 export const transactionStatusLabel = (status: string) =>
   status === "AwaitingTransfer" ? "Awaiting transfer" : status;
