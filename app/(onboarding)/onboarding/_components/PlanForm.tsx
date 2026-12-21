@@ -131,7 +131,7 @@ export const PlanForm = ({
   useEffect(() => {
     api
       .get("/plans")
-      .then((res) => {
+      .then(async (res) => {
         setTracks(res.data);
         let restored = false;
 
@@ -181,7 +181,11 @@ export const PlanForm = ({
             const draft = JSON.parse(
               localStorage.getItem(DRAFT_KEY) ?? "null",
             ) as PlanDraft | null;
-            if (draft?.selectedPlans) {
+            if (
+              draft?.selectedPlans &&
+              Object.keys(draft.selectedPlans).length > 0
+            ) {
+              restored = true;
               setSelectedPlans(draft.selectedPlans);
               if (draft.billingCycle) setBillingCycle(draft.billingCycle);
               if (draft.activeBundle?.planIds)
@@ -189,6 +193,34 @@ export const PlanForm = ({
             }
           } catch {
             // malformed: ignore
+          }
+        }
+
+        // No draft here (another device, or an invoice was already requested):
+        // use the plans saved on the account.
+        if (!restored) {
+          try {
+            const { data: saved } = await api.get<{
+              company?: {
+                plans?: { id: string }[];
+                subscriptionType?: string;
+              } | null;
+            }>("/user/dashboard");
+            const ids = saved?.company?.plans?.map((p) => p.id) ?? [];
+            const prefilled: Record<string, string> = {};
+            for (const track of res.data as ApiTrack[]) {
+              const match = track.plans.find((p) => ids.includes(p.id));
+              if (match) prefilled[track.id] = match.id;
+            }
+            if (Object.keys(prefilled).length > 0) {
+              setSelectedPlans(prefilled);
+              const cycle = BILLING_OPTIONS.find(
+                (o) => o.value === saved?.company?.subscriptionType,
+              )?.value;
+              if (cycle) setBillingCycle(cycle);
+            }
+          } catch {
+            // Not fatal: the client picks plans again.
           }
         }
         setDraftLoaded(true);

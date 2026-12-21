@@ -11,7 +11,10 @@ import {
   WELCOME_FLAG,
 } from "@/lib/payment-checkout";
 import { BankTransferCard } from "@/components/billing/BankTransferCard";
-import type { BankTransfer } from "@/lib/bank-transfer";
+import {
+  transactionStatusLabel,
+  type BankTransfer,
+} from "@/lib/bank-transfer";
 import "./billing.css";
 
 // Data contract reused from GET /user/dashboard (same shape the dashboard uses).
@@ -627,9 +630,9 @@ export default function BillingPage() {
                       <td className="td-mono">{naira(t.amount)}</td>
                       <td>
                         <span
-                          className={`tag ${["SUCCESS", "PAID", "COMPLETED"].includes(t.status.toUpperCase()) ? "tag-success" : t.status.toUpperCase() === "PENDING" ? "tag-warn" : ["REPLACED", "HIDDEN", "RESOLVED"].includes(t.status.toUpperCase()) ? "tag-neutral" : "tag-danger"}`}
+                          className={`tag ${["SUCCESS", "PAID", "COMPLETED"].includes(t.status.toUpperCase()) ? "tag-success" : ["PENDING", "AWAITINGTRANSFER"].includes(t.status.toUpperCase()) ? "tag-warn" : ["REPLACED", "HIDDEN", "RESOLVED", "CANCELLED"].includes(t.status.toUpperCase()) ? "tag-neutral" : "tag-danger"}`}
                         >
-                          {t.status}
+                          {transactionStatusLabel(t.status)}
                         </span>
                       </td>
                     </tr>

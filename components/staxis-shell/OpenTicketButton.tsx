@@ -24,6 +24,7 @@ export function OpenTicketButton({
   children,
   style,
   showBillingEscape = false,
+  hidePlanLink = false,
 }: {
   /** Opens the ticket modal. */
   onOpen: () => void;
@@ -34,6 +35,8 @@ export function OpenTicketButton({
   style?: React.CSSProperties;
   /** Also offer the billing-ticket route when gated. */
   showBillingEscape?: boolean;
+  /** When gated, drop the plan link: the page already shows the next step. */
+  hidePlanLink?: boolean;
 }) {
   const { subscription, loading } = useSubscription();
 
@@ -51,9 +54,11 @@ export function OpenTicketButton({
 
   return (
     <div className="ticket-gate" style={style}>
-      <Link href="/billing/renew" className={className}>
-        Create a subscription plan
-      </Link>
+      {!hidePlanLink && (
+        <Link href="/billing/renew" className={className}>
+          Create a subscription plan
+        </Link>
+      )}
       {showBillingEscape && (
         <button
           type="button"

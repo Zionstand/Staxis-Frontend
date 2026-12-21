@@ -22,6 +22,10 @@ export type BankTransfer = {
   reused?: boolean;
 };
 
+/** Transaction status as clients read it. */
+export const transactionStatusLabel = (status: string) =>
+  status === "AwaitingTransfer" ? "Awaiting transfer" : status;
+
 export async function bankTransferAvailable(): Promise<boolean> {
   try {
     const { data } = await api.get<{ available?: boolean }>(
