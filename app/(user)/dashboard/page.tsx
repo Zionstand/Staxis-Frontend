@@ -840,8 +840,8 @@ export default function DashboardPage() {
           </div>
           <div className="metric-foot">
             {bundleDiscount > 0
-              ? `Bundle savings: ${naira(bundleDiscount)}${intervalLabel}`
-              : "No active bundle discount"}
+              ? `Discount: ${naira(bundleDiscount)}${intervalLabel}`
+              : "No discount applied"}
           </div>
           <div className="spend-bar">
             <div className="spend-bar-head">

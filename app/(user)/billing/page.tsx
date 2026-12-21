@@ -402,7 +402,7 @@ export default function BillingPage() {
                   Renewal status<b>{renewalLabel}</b>
                 </div>
                 <div>
-                  Bundle savings
+                  Discount
                   <b>
                     {bundleDiscount > 0
                       ? `${naira(bundleDiscount)} applied`

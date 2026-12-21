@@ -117,7 +117,7 @@ export const dataAnalytics: SolutionData = {
     eyebrow: "Choose your tier",
     h2Lead: "Four plans.",
     h2Accent: "Sized to what you decide with.",
-    body: "Monthly, cancellable anytime. One-time setup fee covers data source integration and initial dashboard build. Bundle with other tracks and save.",
+    body: "Monthly, cancellable anytime. One-time setup fee covers data source integration and initial dashboard build. Take plans in two or more tracks and get 7.5% off.",
     tiers: [
       {
         name: "Tier 01",
@@ -370,6 +370,6 @@ export const dataAnalytics: SolutionData = {
     h2Lead: "Your data.",
     h2Accent: "Turned into decisions.",
     body: "30-minute call, then a written data audit of what you already collect, what's missing, and what you'd learn by connecting it. You get the audit even if you don't sign.",
-    ghostLabel: "See bundle pricing",
+    ghostLabel: "See all services",
   },
 };

@@ -208,7 +208,7 @@ export const businessIt: SolutionData = {
     eyebrow: "Choose your tier",
     h2Lead: "Four plans.",
     h2Accent: "Sized to your team.",
-    body: "Every plan is monthly, cancellable anytime, no long-term contract. Upgrade or downgrade as you grow. Bundle with other tracks and save.",
+    body: "Every plan is monthly, cancellable anytime, no long-term contract. Upgrade or downgrade as you grow. Take plans in two or more tracks and get 7.5% off.",
     tiers: [
       {
         name: "Tier 01",
@@ -607,6 +607,6 @@ export const businessIt: SolutionData = {
     h2Lead: "Your business IT.",
     h2Accent: "Fully managed.",
     body: "30-minute call, then a written audit of your current environment. You get a real report even if you don't sign. About half of audit recipients don't. That's fine.",
-    ghostLabel: "See bundle pricing",
+    ghostLabel: "See all services",
   },
 };

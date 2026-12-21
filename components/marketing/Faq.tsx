@@ -16,7 +16,7 @@ const FAQS: QA[] = [
   },
   {
     q: "Can I choose only one service area?",
-    a: "Yes. Pick any single track (Business IT, Digital Systems, Data, AI Ops) or bundle for a discount. You can also add tracks later as the business grows without changing your contract.",
+    a: "Yes. Pick any single track (Business IT, Digital Systems, Data, AI Ops) or take plans in two or more and get 7.5% off automatically. You can also add tracks later as the business grows without changing your contract.",
   },
   {
     q: "How does the free audit actually work?",
