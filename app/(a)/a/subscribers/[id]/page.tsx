@@ -8,6 +8,7 @@ import api from "@/lib/api";
 import { Loader } from "@/components/Loader";
 import { useAdminPositionGuard } from "@/hooks/use-admin-position-guard";
 import { PAYMENT_RESOLUTION_LABELS, PendingResolutionDialog, type PaymentAuditTransaction } from "@/components/payments/pending-resolution-dialog";
+import { SUBSCRIPTION_STATE_LABEL, SUBSCRIPTION_STATE_TAG, subscriptionState } from "@/lib/subscription-state";
 
 // ─── Types (unchanged data contract) ─────────────────────────────────────────
 interface CompanyDetail {
@@ -50,9 +51,6 @@ const naira = (n: number) => `₦${(n ?? 0).toLocaleString("en-NG")}`;
 const fmtDate = (d: string | null) =>
   d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "—";
 
-const STATUS_TAG: Record<string, string> = {
-  ACTIVE: "tag-success", TRIAL: "tag-info", PAST_DUE: "tag-warn", CANCELLED: "tag-neutral",
-};
 const TICKET_TAG: Record<string, string> = {
   OPEN: "tag-info", IN_PROGRESS: "tag-warn", ON_HOLD: "tag-neutral",
   RESOLVED: "tag-success", CLOSED: "tag-neutral",
@@ -175,8 +173,8 @@ export default function AdminSubscriberDetailPage() {
           </p>
         </div>
         <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-          <span className={`tag ${STATUS_TAG[company.status] ?? "tag-neutral"}`}>
-            {company.status.replace("_", " ")}
+          <span className={`tag ${SUBSCRIPTION_STATE_TAG[subscriptionState(company)]}`}>
+            {SUBSCRIPTION_STATE_LABEL[subscriptionState(company)]}
           </span>
           <select
             className="form-select"

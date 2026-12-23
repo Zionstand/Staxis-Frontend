@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import api from "@/lib/api";
 import { Loader } from "@/components/Loader";
 import { useAdminPositionGuard } from "@/hooks/use-admin-position-guard";
+import { SUBSCRIPTION_STATE_LABEL, SUBSCRIPTION_STATE_TAG, subscriptionState } from "@/lib/subscription-state";
 
 interface Subscriber {
   id: string;
@@ -19,12 +20,6 @@ interface Subscriber {
   users: Array<{ id: string; firstName: string; lastName: string; email: string }>;
 }
 
-const STATUS_TAG: Record<string, string> = {
-  ACTIVE: "tag-success",
-  TRIAL: "tag-info",
-  PAST_DUE: "tag-warn",
-  CANCELLED: "tag-danger",
-};
 
 const naira = (n: number) => `₦${(n ?? 0).toLocaleString("en-NG")}`;
 const fmtDate = (d: string | null) =>
@@ -68,12 +63,12 @@ export default function SubscriberManagement() {
     }
   };
 
-  const count = (s: string) => subscribers.filter((x) => x.status === s).length;
+  const count = (s: string) => subscribers.filter((x) => subscriptionState(x) === s).length;
   const mrr = subscribers
-    .filter((s) => s.status === "ACTIVE")
+    .filter((s) => subscriptionState(s) === "ACTIVE")
     .reduce((sum, s) => sum + (s.amount ?? 0), 0);
   const visible =
-    statusFilter === "ALL" ? subscribers : subscribers.filter((s) => s.status === statusFilter);
+    statusFilter === "ALL" ? subscribers : subscribers.filter((s) => subscriptionState(s) === statusFilter);
 
   if (!allowed) return null;
 
@@ -121,6 +116,7 @@ export default function SubscriberManagement() {
             <select className="filter-select" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
               <option value="ALL">All statuses</option>
               <option value="ACTIVE">Active</option>
+              <option value="AWAITING_PAYMENT">Awaiting payment</option>
               <option value="TRIAL">Trial</option>
               <option value="PAST_DUE">Past due</option>
               <option value="CANCELLED">Cancelled</option>
@@ -160,8 +156,9 @@ export default function SubscriberManagement() {
                   </td>
                   <td className="td-mono">{naira(s.amount)}</td>
                   <td>
-                    <span className={`tag ${STATUS_TAG[s.status] ?? "tag-neutral"}`}>{s.status}</span>
-                    {!s.paymentVerified && <span className="tag tag-warn" style={{ marginLeft: 6 }}>Unpaid</span>}
+                    <span className={`tag ${SUBSCRIPTION_STATE_TAG[subscriptionState(s)]}`}>
+                      {SUBSCRIPTION_STATE_LABEL[subscriptionState(s)]}
+                    </span>
                   </td>
                   <td className="td-mono">{fmtDate(s.nextBilling)}</td>
                   <td className="td-actions" onClick={(e) => e.stopPropagation()}>
