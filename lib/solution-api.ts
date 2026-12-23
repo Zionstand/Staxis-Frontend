@@ -73,7 +73,7 @@ async function fetchSolutionRaw(
     const res = await fetch(
       `${process.env.NEXT_PUBLIC_BACKEND_URL}/solutions/${slug}`,
       {
-        next: { revalidate: 60, tags: [`solution-${slug}`] },
+        next: { revalidate: 600, tags: ["plans", "solutions", `solution-${slug}`] },
         signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
       },
     );

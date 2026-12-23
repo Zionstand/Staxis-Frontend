@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { IconBell, IconCheck, IconTrash, IconLoader2 } from "@tabler/icons-react";
+import { IconBell, IconCheck, IconTrash, IconLoader2, IconX } from "@tabler/icons-react";
 import { cn } from "@/lib/utils";
 import { formatDate } from "@/lib/utils";
 import "./notification-panel.css";
@@ -85,6 +85,16 @@ export function NotificationSheet({
         if (!open) return;
         fetchPage(1, tab, true);
     }, [fetchPage, open, tab]);
+
+    // Close on Escape while open
+    useEffect(() => {
+        if (!open) return;
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (e.key === "Escape") onOpenChange(false);
+        };
+        document.addEventListener("keydown", onKeyDown);
+        return () => document.removeEventListener("keydown", onKeyDown);
+    }, [open, onOpenChange]);
 
     // ── Actions ────────────────────────────────────────────────────────────────
 
@@ -174,6 +184,8 @@ export function NotificationSheet({
                 role="dialog"
                 aria-modal="true"
                 aria-label="Notifications"
+                aria-hidden={!open}
+                inert={!open}
             >
                 {/* Header */}
                 <div className="notif-head">
@@ -184,11 +196,21 @@ export function NotificationSheet({
                                 <span className="tag tag-danger">{unreadInList} unread</span>
                             )}
                         </div>
-                        {unreadInList > 0 && (
-                            <button className="btn btn-ghost btn-sm" onClick={handleMarkAll} type="button">
-                                <IconCheck size={13} /> Mark all read
+                        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                            {unreadInList > 0 && (
+                                <button className="btn btn-ghost btn-sm" onClick={handleMarkAll} type="button">
+                                    <IconCheck size={13} /> Mark all read
+                                </button>
+                            )}
+                            <button
+                                type="button"
+                                className="icon-btn"
+                                onClick={() => onOpenChange(false)}
+                                aria-label="Close notifications"
+                            >
+                                <IconX size={16} aria-hidden="true" />
                             </button>
-                        )}
+                        </div>
                     </div>
                     <div className="notif-tabs">
                         {(["all", "unread"] as Tab[]).map((t) => (
@@ -234,6 +256,18 @@ export function NotificationSheet({
                                         key={n.id}
                                         className={cn("notif-item", !n.isRead && "unread", link && "clickable")}
                                         onClick={() => link && handleClick(n)}
+                                        role={link ? "button" : undefined}
+                                        tabIndex={link ? 0 : undefined}
+                                        onKeyDown={
+                                            link
+                                                ? (e) => {
+                                                      if (e.key === "Enter" || e.key === " ") {
+                                                          e.preventDefault();
+                                                          handleClick(n);
+                                                      }
+                                                  }
+                                                : undefined
+                                        }
                                     >
                                         <div className="notif-icon">{config?.icon ?? "🔔"}</div>
                                         <div className="notif-body">
@@ -251,8 +285,9 @@ export function NotificationSheet({
                                                     className="notif-act"
                                                     onClick={(e) => { e.stopPropagation(); handleMarkOne(n.id); }}
                                                     title="Mark as read"
+                                                    aria-label="Mark notification as read"
                                                 >
-                                                    <IconCheck size={14} />
+                                                    <IconCheck size={14} aria-hidden="true" />
                                                 </button>
                                             )}
                                             <button
@@ -260,8 +295,9 @@ export function NotificationSheet({
                                                 className="notif-act"
                                                 onClick={(e) => { e.stopPropagation(); handleDelete(n.id); }}
                                                 title="Delete"
+                                                aria-label="Delete notification"
                                             >
-                                                <IconTrash size={14} />
+                                                <IconTrash size={14} aria-hidden="true" />
                                             </button>
                                         </div>
                                     </div>

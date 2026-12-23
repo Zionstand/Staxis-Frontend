@@ -30,7 +30,7 @@ const errorOf = (err: unknown, fallback: string) => {
 };
 
 export default function CareersAdminPage() {
-  useAdminPositionGuard(["SUPER_ADMIN", "ADMIN"]);
+  const { allowed } = useAdminPositionGuard(["SUPER_ADMIN", "ADMIN"]);
   const [roles, setRoles] = useState<JobOpening[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
@@ -44,7 +44,10 @@ export default function CareersAdminPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  useEffect(load, [load]);
+  useEffect(() => {
+    if (!allowed) return;
+    load();
+  }, [allowed, load]);
 
   const act = async (key: string, run: () => Promise<unknown>, done: string) => {
     setBusy(key);
@@ -61,6 +64,8 @@ export default function CareersAdminPage() {
 
   const published = roles.filter((r) => r.status === "PUBLISHED").length;
   const drafts = roles.filter((r) => r.status === "DRAFT").length;
+
+  if (!allowed) return null;
 
   return (
     <>

@@ -211,32 +211,6 @@ export function AuditPage() {
         localStorage.setItem("auditRecommendedPlans", JSON.stringify(planIds));
       }
 
-      // Make.com webhook (non-blocking)
-      if (env.NEXT_PUBLIC_MAKE_AUDIT_WEBHOOK_URL) {
-        const band = getBand(data.scorePct);
-        const recommendedTiers = data.recommendations.map((r) => r.label).filter(Boolean).join(", ");
-        const recommendedPlans = data.recommendations.map((r) => r.plan?.name).filter(Boolean).join(", ");
-
-        fetch(env.NEXT_PUBLIC_MAKE_AUDIT_WEBHOOK_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            name: lead.name,
-            email: lead.email,
-            score: data.totalScore,
-            scorePct: data.scorePct,
-            qualTier: band,
-            source: "Audit Tool",
-            status: "New",
-            tierInterest: recommendedTiers,
-            recommendedPlans,
-            submissionId: data.submissionId,
-            submittedAt: new Date().toISOString(),
-            auditUrl: `${env.NEXT_PUBLIC_FRONTEND_URL}/audit`,
-          }),
-        }).catch(() => {});
-      }
-
       setStep("results");
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch {

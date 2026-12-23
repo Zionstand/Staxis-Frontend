@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 
 // The Jotform support chat. Its script comes from a US company and sets its own cookies, so it
 // is not loaded until the visitor turns chat on. The choice is remembered in this browser only.
@@ -32,17 +33,22 @@ function loadAgent() {
 }
 
 export function JotformAgent() {
+  const pathname = usePathname();
+  const isCheckout =
+    Boolean(pathname?.startsWith("/checkout")) ||
+    Boolean(pathname?.startsWith("/on-demand/checkout"));
   const [choice, setChoice] = useState<"yes" | "no" | "unset" | null>(null);
   const [asking, setAsking] = useState(false);
 
   useEffect(() => {
+    if (isCheckout) return;
     const saved = read();
     const c = saved === "yes" ? "yes" : saved === "no" ? "no" : "unset";
     setChoice(c);
     if (c === "yes") loadAgent();
-  }, []);
+  }, [isCheckout]);
 
-  if (choice === null || choice === "yes") return null;
+  if (isCheckout || choice === null || choice === "yes") return null;
 
   const enable = () => {
     write("yes");

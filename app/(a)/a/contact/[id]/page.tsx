@@ -21,7 +21,7 @@ const NEXT_STATUS: { to: ContactStatus; label: string }[] = [
 ];
 
 export default function AdminContactDetailPage() {
-  useAdminPositionGuard(["SUPER_ADMIN", "ADMIN", "MODERATOR"]);
+  const { allowed } = useAdminPositionGuard(["SUPER_ADMIN", "ADMIN", "MODERATOR"]);
   const { id } = useParams<{ id: string }>();
   const [message, setMessage] = useState<ContactMessage | null>(null);
   const [loading, setLoading] = useState(true);
@@ -40,8 +40,9 @@ export default function AdminContactDetailPage() {
   }, [id]);
 
   useEffect(() => {
+    if (!allowed) return;
     load();
-  }, [load]);
+  }, [allowed, load]);
 
   const setStatus = async (status: ContactStatus, withNote = false) => {
     setSaving(true);
@@ -58,6 +59,8 @@ export default function AdminContactDetailPage() {
       setSaving(false);
     }
   };
+
+  if (!allowed) return null;
 
   if (loading) {
     return (

@@ -7,6 +7,7 @@ import { fraunces, inter, jetbrainsMono } from "../fonts";
 import { PromoBar } from "@/components/marketing/PromoBar";
 import { Nav } from "@/components/marketing/Nav";
 import { Footer } from "@/components/marketing/Footer";
+import { JotformAgent } from "@/components/JotformAgent";
 
 /**
  * Public pages that aren't part of the redesigned marketing set — /blog,
@@ -30,6 +31,7 @@ export default function RootLayout({
       <Nav />
       {children}
       <Footer />
+      <JotformAgent />
     </div>
   );
 }

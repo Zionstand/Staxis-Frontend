@@ -54,8 +54,9 @@ export function NavProfile() {
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="menu"
         aria-expanded={open}
+        aria-label={`Account menu for ${fullName}`}
       >
-        <span className="nav-profile-avatar">{initialsOf(fullName)}</span>
+        <span className="nav-profile-avatar" aria-hidden="true">{initialsOf(fullName)}</span>
       </button>
 
       {open && (

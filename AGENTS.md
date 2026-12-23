@@ -14,21 +14,25 @@ Full detail in CLAUDE.md; these cause the most wasted time:
 
 1. **Use `pnpm`**, not npm or yarn.
 2. **`README.md` is create-next-app boilerplate.** It describes nothing about this project — don't let it guide decisions.
-3. **`pnpm run build` is the real gate and currently passes.** `pnpm exec eslint .` reports heavy pre-existing repo-wide debt — a noisy lint run is not proof your change broke something. (`pnpm run lint` is a bare `eslint` with no target and does nothing useful.)
-4. **Auth is cookie-based**, never bearer tokens in localStorage. `lib/api.ts` needs `withCredentials: true` or every authenticated request 401s. Session state lives in the persisted Zustand store `store/useAuth.tsx`; wait for `_hasHydrated` before any redirect decision.
+3. **`pnpm run build` + the security/payment/motion scripts are the real gates** (enforced in `.github/workflows/ci.yml`). `pnpm run lint` (`eslint .`) still reports pre-existing repo-wide debt — a noisy lint run is not proof your change broke something.
+4. **Auth is cookie-based** (`sameSite: "lax"` in prod via `COOKIE_DOMAIN`), never bearer tokens in localStorage. `proxy.ts` enforces server-side cookie presence on protected routes; `lib/api.ts` needs `withCredentials: true`. Session state lives in `store/useAuth.tsx`; wait for `_hasHydrated` before client redirect decisions.
 5. **The dashboard shell is shared** by the client and admin layouts — a shell change hits both audiences.
 6. **Notifications are sheet-only.** There is no `/a/notifications` page, by design. Ticket deep links differ by audience: users → `/support/[id]`, admins → `/a/tickets/[id]`.
 
 ## Traps that will cost you an afternoon
 
-- **The live shell is `components/staxis-shell/StaxisShell.tsx`**, and the sidebar nav is two hardcoded arrays inside it. The shadcn shell (`components/app-sidebar.tsx`) is gone.
-- **`lib/getNavByRole.ts`, `constants/roleNavMap.ts`, and `constants/nav-links.ts` are orphaned** — nothing imports them. Editing them will not change the sidebar. (An older note claimed `getNavByRole`'s `?? userNavLinks` fallback was load-bearing; it is not, because nothing calls it.)
-- **`hooks/use-role-redirect.ts` is dead code from a school-management template** and is a guaranteed no-op (it early-returns on a `schoolId` field that doesn't exist). Don't reason about it as working code.
+- **The live shell is `components/staxis-shell/StaxisShell.tsx`**, and `ADMIN_NAV` enforces `allowedPositions` matching backend RBAC (the old orphaned nav files have been deleted).
+- **`hooks/use-admin-position-guard.ts` fails closed** — always gate page `useEffect` fetches on `if (!allowed) return;`. `hooks/use-role-redirect.ts` is live and handles `/auth` redirects (skipping `/auth/google/complete`).
 - **The CSP in `next.config.ts` hardcodes the backend origin.** Changing `NEXT_PUBLIC_BACKEND_URL` without editing `connect-src` gets every request blocked by the browser with no server-side error.
+- **Polling hooks must stay visibility-aware:** `use-unread-count.ts` and `use-attention-counts.ts` pause when `document.visibilityState === "hidden"`.
 - **`testLogincredentials.txt`** is gitignored and untracked. Keep it that way.
 
 ## Before you commit
 
 ```bash
 pnpm run build
+pnpm run test:payments
+pnpm run test:dependencies
+pnpm run test:hardening
+node scripts/check-homepage-motion.cjs
 ```

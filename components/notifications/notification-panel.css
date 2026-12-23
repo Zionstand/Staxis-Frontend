@@ -144,8 +144,14 @@
   opacity: 0;
   transition: opacity 0.15s;
 }
-.staxis-app .notif-item:hover .notif-actions {
+.staxis-app .notif-item:hover .notif-actions,
+.staxis-app .notif-item:focus-within .notif-actions {
   opacity: 1;
+}
+@media (hover: none), (pointer: coarse) {
+  .staxis-app .notif-actions {
+    opacity: 1;
+  }
 }
 .staxis-app .notif-act {
   width: 28px;

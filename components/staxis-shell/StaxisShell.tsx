@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/store/useAuth";
@@ -24,6 +24,11 @@ import { BrandLockup } from "@/components/Logo";
  * is wired this phase.
  */
 
+type AdminPosition = "SUPER_ADMIN" | "ADMIN" | "MODERATOR";
+
+const SUPER_ONLY: AdminPosition[] = ["SUPER_ADMIN"];
+const ADMIN_OR_SUPER: AdminPosition[] = ["SUPER_ADMIN", "ADMIN"];
+
 type NavItem = {
   label: string;
   href: string;
@@ -36,6 +41,11 @@ type NavItem = {
    * and orders. Omitted means no count badge.
    */
   attention?: keyof AttentionCounts;
+  /**
+   * Admin positions permitted to see this item. When declared, filtering fails
+   * closed if `user?.adminPosition` is absent or not in the list.
+   */
+  allowedPositions?: readonly AdminPosition[];
 };
 
 // Inline SVGs mirror the mockup's nav icons.
@@ -282,6 +292,26 @@ const I = {
       />
     </svg>
   ),
+  contact: (
+    <svg className="nav-icon" viewBox="0 0 20 20" fill="none">
+      <rect
+        x="2.5"
+        y="4.5"
+        width="15"
+        height="11"
+        rx="2"
+        stroke="currentColor"
+        strokeWidth="1.5"
+      />
+      <path
+        d="M3.5 6l6.5 4.5L16.5 6"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  ),
 };
 
 const CLIENT_NAV: NavItem[] = [
@@ -307,21 +337,22 @@ const CLIENT_NAV_SECONDARY: NavItem[] = [
 
 const ADMIN_NAV: NavItem[] = [
   { label: "Dashboard", href: "/a/dashboard", icon: I.dashboard },
-  { label: "Subscribers", href: "/a/subscribers", icon: I.subscribers },
-  { label: "Plans", href: "/a/plans", icon: I.plans },
+  { label: "Subscribers", href: "/a/subscribers", icon: I.subscribers, allowedPositions: ADMIN_OR_SUPER },
+  { label: "Plans", href: "/a/plans", icon: I.plans, allowedPositions: ADMIN_OR_SUPER },
   { label: "Services", href: "/a/services", icon: I.services },
   { label: "Requests", href: "/a/requests", icon: I.requests, attention: "requests" },
   { label: "Orders", href: "/a/orders", icon: I.orders, attention: "orders" },
-  { label: "Payments", href: "/a/payments", icon: I.audit },
+  { label: "Payments", href: "/a/payments", icon: I.audit, allowedPositions: ADMIN_OR_SUPER },
   { label: "Tickets", href: "/a/tickets", icon: I.tickets },
+  { label: "Contact", href: "/a/contact", icon: I.contact },
   { label: "Blog", href: "/a/blog", icon: I.blog },
-  { label: "SEO", href: "/a/seo", icon: I.seo },
-  { label: "Broadcast", href: "/a/broadcast", icon: I.broadcast },
-  { label: "Holidays", href: "/a/holidays", icon: I.holiday },
-  { label: "Careers", href: "/a/careers", icon: I.careers },
-  { label: "Data requests", href: "/a/data-requests", icon: I.audit },
-  { label: "Audit", href: "/a/audit", icon: I.audit },
-  { label: "Team", href: "/a/team", icon: I.team },
+  { label: "SEO", href: "/a/seo", icon: I.seo, allowedPositions: ADMIN_OR_SUPER },
+  { label: "Broadcast", href: "/a/broadcast", icon: I.broadcast, allowedPositions: ADMIN_OR_SUPER },
+  { label: "Holidays", href: "/a/holidays", icon: I.holiday, allowedPositions: ADMIN_OR_SUPER },
+  { label: "Careers", href: "/a/careers", icon: I.careers, allowedPositions: ADMIN_OR_SUPER },
+  { label: "Data requests", href: "/a/data-requests", icon: I.audit, allowedPositions: ADMIN_OR_SUPER },
+  { label: "Audit", href: "/a/audit", icon: I.audit, allowedPositions: ADMIN_OR_SUPER },
+  { label: "Team", href: "/a/team", icon: I.team, allowedPositions: SUPER_ONLY },
 ];
 
 const ADMIN_NAV_SECONDARY: NavItem[] = [
@@ -354,10 +385,34 @@ export function StaxisShell({
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const profileRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [menuOpen]);
 
   const isAdmin = variant === "admin";
+  const adminPosition = user?.adminPosition as AdminPosition | undefined;
   const nav = isAdmin
-    ? ADMIN_NAV.filter((item) => !["/a/payments", "/a/holidays", "/a/careers", "/a/data-requests"].includes(item.href) || ["ADMIN", "SUPER_ADMIN"].includes(user?.adminPosition ?? ""))
+    ? ADMIN_NAV.filter((item) => {
+        if (!item.allowedPositions) return true;
+        if (!adminPosition) return false;
+        return item.allowedPositions.includes(adminPosition);
+      })
     : CLIENT_NAV;
   const navSecondary = isAdmin ? ADMIN_NAV_SECONDARY : CLIENT_NAV_SECONDARY;
 
@@ -487,12 +542,23 @@ export function StaxisShell({
             </button>
           </nav>
 
-          <div className="sidebar-foot">
+          <div className="sidebar-foot" ref={profileRef}>
             <div
               className="sidebar-profile"
               onClick={() => setMenuOpen((o) => !o)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setMenuOpen((o) => !o);
+                } else if (e.key === "Escape") {
+                  setMenuOpen(false);
+                }
+              }}
               role="button"
               tabIndex={0}
+              aria-haspopup="menu"
+              aria-expanded={menuOpen}
+              aria-label={`Account menu for ${fullName}`}
               style={{ position: "relative" }}
             >
               <div className="profile-avatar">{initialsOf(fullName)}</div>
@@ -506,6 +572,7 @@ export function StaxisShell({
                 height="16"
                 viewBox="0 0 20 20"
                 fill="none"
+                aria-hidden="true"
               >
                 <circle cx="10" cy="5" r="1.5" fill="currentColor" />
                 <circle cx="10" cy="10" r="1.5" fill="currentColor" />
@@ -514,6 +581,7 @@ export function StaxisShell({
 
               {menuOpen && (
                 <div
+                  role="menu"
                   onClick={(e) => e.stopPropagation()}
                   style={{
                     position: "absolute",
@@ -530,6 +598,7 @@ export function StaxisShell({
                 >
                   <Link
                     href="/settings"
+                    role="menuitem"
                     prefetch={false}
                     onClick={() => setMenuOpen(false)}
                     style={{
@@ -543,6 +612,7 @@ export function StaxisShell({
                   </Link>
                   <button
                     type="button"
+                    role="menuitem"
                     onClick={() => {
                       setMenuOpen(false);
                       handleSignout();

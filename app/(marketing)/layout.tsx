@@ -4,6 +4,7 @@ import { PromoBar } from "@/components/marketing/PromoBar";
 import { Nav } from "@/components/marketing/Nav";
 import { Footer } from "@/components/marketing/Footer";
 import { DeferredMarketingMotion } from "@/components/marketing/motion/DeferredMarketingMotion";
+import { JotformAgent } from "@/components/JotformAgent";
 
 /**
  * Marketing shell — shared by the landing page and (once built) on-demand plus
@@ -13,10 +14,6 @@ import { DeferredMarketingMotion } from "@/components/marketing/motion/DeferredM
  * still wraps /blog, /privacy, /terms and /audit in the OLD Header/Footer, and
  * those have no design reference yet. Swapping that layout would drag the new
  * nav onto four un-redesigned pages.
- *
- * The three font families are loaded here rather than in the root layout so
- * Next only preloads them on marketing routes — the dashboard keeps Outfit and
- * downloads none of this.
  *
  * The optional GSAP motion layer loads after interaction. All server-rendered
  * content stays visible before hydration and if that enhancement never loads.
@@ -34,6 +31,7 @@ export default function MarketingLayout({
       <Nav />
       {children}
       <Footer />
+      <JotformAgent />
     </div>
   );
 }

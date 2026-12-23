@@ -18,9 +18,12 @@ import { useLoginForm } from "@/hooks/use-auth-forms";
  */
 export function StaxisLoginForm({
   onSuccess,
+  onEmailFocus,
 }: {
   /** See `useLoginForm` — skips the role-based redirect. */
   onSuccess?: (user: any) => void;
+  /** Optional hook to warm the API once the user begins interacting. */
+  onEmailFocus?: () => void;
 } = {}) {
   const [showPw, setShowPw] = useState(false);
   const {
@@ -45,6 +48,7 @@ export function StaxisLoginForm({
           className={`form-input${errors.email ? " has-error" : ""}`}
           placeholder="you@company.com"
           autoComplete="email"
+          onFocus={onEmailFocus}
           {...register("email")}
         />
         {errors.email && <div className="form-error">{errors.email.message}</div>}

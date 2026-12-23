@@ -811,7 +811,7 @@ function PlanCombobox({
 
 // ─── Main Page ─────────────────────────────────────────────────────────────────
 export default function AdminPlansPage() {
-  useAdminPositionGuard(["SUPER_ADMIN", "ADMIN"]);
+  const { allowed } = useAdminPositionGuard(["SUPER_ADMIN", "ADMIN"]);
   const [tracks, setTracks] = useState<ApiTrack[]>([]);
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
@@ -888,9 +888,10 @@ export default function AdminPlansPage() {
   };
 
   useEffect(() => {
+    if (!allowed) return;
     fetchTracks();
     fetchBundles();
-  }, []);
+  }, [allowed]);
 
   // ── Bundle handlers ──────────────────────────────────────────────────────────
   const openCreateBundle = () => {
@@ -1113,6 +1114,8 @@ export default function AdminPlansPage() {
       toast.error(e?.response?.data?.message ?? "Failed to deactivate plan");
     }
   };
+
+  if (!allowed) return null;
 
   return (
     <>

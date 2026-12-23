@@ -358,6 +358,7 @@
   grid-template-columns: 1fr 1fr;
   gap: 8px 24px;
 }
+.staxis-marketing .nav-item.open .mega,
 .staxis-marketing .nav-item:hover .mega,
 .staxis-marketing .nav-item:focus-within .mega {
   opacity: 1;

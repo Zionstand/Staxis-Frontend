@@ -1,25 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Outfit } from "next/font/google";
 import "./globals.css";
 import { Toaster } from "sonner";
 import { ThemeProvider } from "@/components/ThemeProvider";
-import { JotformAgent } from "@/components/JotformAgent";
-// STAXIS design-system fonts. These MUST be loaded from a Server Component —
-// `next/font` throws "Font loader calls must be assigned to a const" if it ends
-// up in a client bundle, and the (user)/(a) dashboard layouts are "use client"
-// (they run useAuthGuard). Loading them once here puts the CSS variables on
-// <body> so every scope — .staxis-marketing / .staxis-auth / .staxis-app /
-// .onboarding-page — can reference them.
-import { jetbrainsMono } from "./fonts";
-
-const outfits = Outfit({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  display: "swap",
-  // Marketing overrides this body family with Inter. Do not make its visitors
-  // download the dashboard's font before painting the hero.
-  preload: false,
-});
+// STAXIS design-system fonts. Loaded once at the root Server Component so
+// `--font-display`, `--font-body`, and `--font-mono` are available across every
+// surface (.staxis-marketing, .staxis-auth, .staxis-app, .onboarding-page).
+import { fraunces, inter, jetbrainsMono } from "./fonts";
 
 const BASE_URL = "https://staxis.zionstand.com";
 
@@ -112,10 +98,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body
-        className={`${outfits.className} ${jetbrainsMono.variable} antialiased`}
-      >
+    <html
+      lang="en"
+      className={`${fraunces.variable} ${inter.variable} ${jetbrainsMono.variable}`}
+      suppressHydrationWarning
+    >
+      <body className="font-sans antialiased">
         <ThemeProvider
           attribute="class"
           defaultTheme="light"
@@ -135,7 +123,6 @@ export default function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
         />
-        <JotformAgent />
       </body>
     </html>
   );

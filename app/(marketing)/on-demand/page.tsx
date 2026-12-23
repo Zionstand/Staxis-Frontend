@@ -80,9 +80,10 @@ const FAQ = {
 export default async function OnDemandPage() {
   // One catalogue, one price list — the same rows the dashboard storefront and
   // the admin manager read. Never hardcode services here again.
-  const catalogue = await publicFetch<ServiceCategory[]>("/services/catalogue").catch(
-    () => [] as ServiceCategory[],
-  );
+  const catalogue = await publicFetch<ServiceCategory[]>(
+    "/services/catalogue",
+    { tags: ["plans", "services"], revalidate: 600 },
+  ).catch(() => [] as ServiceCategory[]);
 
   const fixed = catalogue.flatMap((c) =>
     c.tasks.filter((t) => t.pricingType === "FIXED" && (t.fixedPrice ?? 0) > 0),

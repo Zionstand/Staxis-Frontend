@@ -1,26 +1,22 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { StaxisLoginForm } from "./StaxisLoginForm";
 import { StaxisRegisterForm } from "./StaxisRegisterForm";
 import { env } from "@/lib/env";
+import { isSafeInternalPath } from "@/lib/safe-redirect";
 import { Logo } from "../Logo";
 
-const REDIRECT_URI = `${typeof window !== "undefined" ? window.location.origin : ""}/api/auth/callback/google`;
-
-function googleOAuthUrl() {
-  const params = new URLSearchParams({
-    client_id: env.NEXT_PUBLIC_GOOGLE_CLIENT_ID,
-    redirect_uri: REDIRECT_URI,
-    response_type: "code",
-    scope: "openid email profile",
-    access_type: "offline",
-    prompt: "select_account",
-  });
-  return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
-}
+const WHY_MESSAGES: Record<string, string> = {
+  session_expired: "Your session expired. Please sign in again.",
+  unauthorized: "Please sign in to continue.",
+  forbidden: "You don't have access to that area. Please sign in again.",
+  oauth_state_invalid:
+    "Google sign-in could not be verified. Please try again.",
+  google_unavailable: "Google sign-in is temporarily unavailable.",
+};
 
 function GoogleMark() {
   return (
@@ -45,38 +41,34 @@ function GoogleMark() {
   );
 }
 
-/**
- * Wakes the API while the user is still typing.
- *
- * Sign-in felt slow because the first request after an idle spell pays for a
- * cold start — the Node process and, more expensively, the Neon compute
- * endpoint, which scales to zero. `GET /plans` is unauthenticated and does hit
- * the database, so firing it on mount warms both paths in parallel with the
- * user filling in the form, instead of them paying that cost after clicking.
- *
- * Fire-and-forget by design: the response is discarded and any failure is
- * ignored, so this can never affect whether sign-in works.
- */
-function useWarmBackend() {
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch(`${env.NEXT_PUBLIC_BACKEND_URL}/plans`, {
-      method: "GET",
-      signal: controller.signal,
-      credentials: "omit",
-      cache: "no-store",
-    }).catch(() => {});
-    return () => controller.abort();
-  }, []);
-}
-
 export function StaxisAuth() {
-  useWarmBackend();
   const searchParams = useSearchParams();
   const [view, setView] = useState<"login" | "register">(
     searchParams.get("view") === "register" ? "register" : "login",
   );
   const isRegister = view === "register";
+  const warmedRef = useRef(false);
+
+  // Warm the backend at most once per page load when a real user focuses the
+  // email input, rather than on mount (which let bots/scanners wake NeonDB).
+  const handleEmailFocus = useCallback(() => {
+    if (warmedRef.current) return;
+    warmedRef.current = true;
+    fetch(`${env.NEXT_PUBLIC_BACKEND_URL}/plans`, {
+      method: "GET",
+      credentials: "omit",
+      cache: "no-store",
+    }).catch(() => {});
+  }, []);
+
+  const rawNext = searchParams.get("next");
+  const safeNext = isSafeInternalPath(rawNext) ? rawNext : null;
+  const googleStartUrl = safeNext
+    ? `/api/auth/google/start?next=${encodeURIComponent(safeNext)}`
+    : "/api/auth/google/start";
+
+  const whyCode = searchParams.get("why");
+  const whyMessage = whyCode ? WHY_MESSAGES[whyCode] : undefined;
 
   return (
     <div className="login-wrap">
@@ -111,20 +103,34 @@ export function StaxisAuth() {
             </>
           )}
 
-          <button
-            type="button"
-            className="oauth-btn"
-            onClick={() => {
-              window.location.href = googleOAuthUrl();
-            }}
-          >
+          {whyMessage && (
+            <div
+              role="status"
+              className="form-error"
+              style={{
+                marginBottom: 16,
+                padding: "10px 12px",
+                borderRadius: 8,
+                background: "rgba(176, 30, 40, 0.08)",
+                border: "1px solid rgba(176, 30, 40, 0.2)",
+              }}
+            >
+              {whyMessage}
+            </div>
+          )}
+
+          <a href={googleStartUrl} className="oauth-btn">
             <GoogleMark />
             Continue with Google
-          </button>
+          </a>
 
           <div className="oauth-divider">or</div>
 
-          {isRegister ? <StaxisRegisterForm /> : <StaxisLoginForm />}
+          {isRegister ? (
+            <StaxisRegisterForm onEmailFocus={handleEmailFocus} />
+          ) : (
+            <StaxisLoginForm onEmailFocus={handleEmailFocus} />
+          )}
 
           <div className="form-alt">
             {isRegister ? (

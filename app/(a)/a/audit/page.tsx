@@ -48,7 +48,7 @@ const fmtDate = (d: string) =>
   new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
 export default function AuditSubmissionsPage() {
-  useAdminPositionGuard(["SUPER_ADMIN", "ADMIN"]);
+  const { allowed } = useAdminPositionGuard(["SUPER_ADMIN", "ADMIN"]);
   const router = useRouter();
   const [submissions, setSubmissions] = useState<Submission[]>([]);
   const [loading, setLoading] = useState(true);
@@ -85,7 +85,10 @@ export default function AuditSubmissionsPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  useEffect(() => { fetchSubmissions(); }, [fetchSubmissions]);
+  useEffect(() => {
+    if (!allowed) return;
+    fetchSubmissions();
+  }, [allowed, fetchSubmissions]);
 
   const scorePct = (s: Submission) =>
     s.maxScore > 0 ? Math.round((s.totalScore / s.maxScore) * 100) : 0;
@@ -96,6 +99,8 @@ export default function AuditSubmissionsPage() {
   const avgScore = total > 0
     ? Math.round(submissions.reduce((s, sub) => s + scorePct(sub), 0) / total)
     : 0;
+
+  if (!allowed) return null;
 
   return (
     <>

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import api from "@/lib/api";
 import { Loader } from "@/components/Loader";
+import { useAdminPositionGuard } from "@/hooks/use-admin-position-guard";
 import "./plans.css";
 
 // Read-only plan overview (design-reference/admin-plans.html). The full editor
@@ -50,11 +51,13 @@ interface Stats {
 const naira = (n: number) => `₦${(n ?? 0).toLocaleString("en-NG")}`;
 
 export default function AdminPlansPage() {
+  const { allowed } = useAdminPositionGuard(["SUPER_ADMIN", "ADMIN"]);
   const [tracks, setTracks] = useState<ApiTrack[]>([]);
   const [stats, setStats] = useState<Stats | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    if (!allowed) return;
     Promise.all([api.get("/plans"), api.get("/admin/stats")])
       .then(([plansRes, statsRes]) => {
         setTracks(plansRes.data ?? []);
@@ -62,7 +65,9 @@ export default function AdminPlansPage() {
       })
       .catch(() => toast.error("Failed to load plans"))
       .finally(() => setLoading(false));
-  }, []);
+  }, [allowed]);
+
+  if (!allowed) return null;
 
   if (loading) {
     return (

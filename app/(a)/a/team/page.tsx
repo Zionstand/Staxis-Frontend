@@ -65,7 +65,7 @@ const PASSWORD_REQUIREMENTS = [
 ];
 
 export default function TeamPage() {
-  useAdminPositionGuard(["SUPER_ADMIN"]);
+  const { allowed } = useAdminPositionGuard(["SUPER_ADMIN"]);
   const { user: authUser } = useAuth();
 
   const [admins, setAdmins] = useState<AdminMember[]>([]);
@@ -104,7 +104,10 @@ export default function TeamPage() {
       .catch(() => {})
       .finally(() => setLoading(false));
   };
-  useEffect(() => { fetchTeam(); }, []);
+  useEffect(() => {
+    if (!allowed) return;
+    fetchTeam();
+  }, [allowed]);
 
   const openDialog = () => {
     reset();
@@ -170,6 +173,8 @@ export default function TeamPage() {
   };
 
   const byPosition = (p: string) => admins.filter((a) => a.position === p).length;
+
+  if (!allowed) return null;
 
   return (
     <>

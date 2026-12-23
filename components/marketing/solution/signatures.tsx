@@ -61,14 +61,21 @@ export function InsightChart() {
   const [visible, setVisible] = useState(true);
 
   useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+    let fadeTimeout: ReturnType<typeof setTimeout> | undefined;
     const id = setInterval(() => {
       setVisible(false);
-      setTimeout(() => {
+      fadeTimeout = setTimeout(() => {
         setIdx((i) => (i + 1) % INSIGHTS.length);
         setVisible(true);
       }, 300);
     }, 6000);
-    return () => clearInterval(id);
+    return () => {
+      clearInterval(id);
+      if (fadeTimeout) clearTimeout(fadeTimeout);
+    };
   }, []);
 
   return (
@@ -105,6 +112,9 @@ export function WorkflowFlow() {
   const [active, setActive] = useState(2);
 
   useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
     const id = setInterval(
       () => setActive((a) => (a + 1) % FLOW_STEPS.length),
       2500,
