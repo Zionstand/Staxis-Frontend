@@ -9,7 +9,7 @@ async function fetchPost(slug: string): Promise<Post | null> {
   try {
     const res = await fetch(
       `${process.env.NEXT_PUBLIC_BACKEND_URL}/blog/${slug}`,
-      { next: { revalidate: 60, tags: [`post-${slug}`] }, signal: AbortSignal.timeout(10_000) },
+      { next: { revalidate: 600, tags: ["blog", `post-${slug}`] }, signal: AbortSignal.timeout(10_000) },
     );
     if (!res.ok) return null;
     return res.json() as Promise<Post>;

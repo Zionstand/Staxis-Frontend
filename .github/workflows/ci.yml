@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+      NEXT_PUBLIC_BACKEND_URL: "https://api-staxis.zionstand.com"
+      NEXT_PUBLIC_FRONTEND_URL: "https://staxis.zionstand.com"
+      NEXT_PUBLIC_SUPPORT_EMAIL_ADDRESS: "staxis@zionstand.com"
+      NEXT_PUBLIC_SUPPORT_PHONE_NUMBER: "+2348000000000"
+      NEXT_PUBLIC_GOOGLE_CLIENT_ID: "ci-google-client-id"
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: "1x00000000000000000000AA"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Verify security dependencies
+        run: pnpm run test:dependencies
+
+      - name: Run payment checkout tests
+        run: pnpm run test:payments
+
+      - name: Run security hardening tests
+        run: pnpm run test:hardening
+
+      - name: Build production app
+        run: pnpm run build
+
+      - name: Verify homepage SSR motion gate
+        run: node scripts/check-homepage-motion.cjs

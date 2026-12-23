@@ -7,6 +7,7 @@ import api from "@/lib/api";
 import { Loader } from "@/components/Loader";
 import { toast } from "sonner";
 import { formatDate } from "@/lib/utils";
+import { useAdminPositionGuard } from "@/hooks/use-admin-position-guard";
 
 type FollowUpStatus = "NEW" | "CONTACTED" | "DEMO_BOOKED" | "CONVERTED" | "NOT_INTERESTED";
 
@@ -42,6 +43,7 @@ const scoreColor = (pct: number) =>
   pct <= 39 ? "var(--signal)" : pct <= 59 ? "var(--warn)" : pct <= 79 ? "var(--info)" : "var(--success)";
 
 export default function AuditSubmissionDetailPage() {
+  const { allowed } = useAdminPositionGuard(["SUPER_ADMIN", "ADMIN"]);
   const { id } = useParams<{ id: string }>();
   const [submission, setSubmission] = useState<SubmissionDetail | null>(null);
   const [loading, setLoading] = useState(true);
@@ -50,6 +52,7 @@ export default function AuditSubmissionDetailPage() {
   const [notes, setNotes] = useState("");
 
   useEffect(() => {
+    if (!allowed) return;
     api
       .get(`/audit/submissions/${id}`)
       .then((res) => {
@@ -59,7 +62,7 @@ export default function AuditSubmissionDetailPage() {
       })
       .catch(() => toast.error("Failed to load submission"))
       .finally(() => setLoading(false));
-  }, [id]);
+  }, [id, allowed]);
 
   async function handleSave() {
     setSaving(true);
@@ -73,6 +76,8 @@ export default function AuditSubmissionDetailPage() {
       setSaving(false);
     }
   }
+
+  if (!allowed) return null;
 
   if (loading) {
     return (

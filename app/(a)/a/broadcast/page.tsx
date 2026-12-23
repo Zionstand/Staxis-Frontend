@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import api from "@/lib/api";
 import { Loader } from "@/components/Loader";
 import { useAdminPositionGuard } from "@/hooks/use-admin-position-guard";
+import { sanitizeBroadcastHtml } from "@/lib/sanitize-html";
 
 interface Broadcast {
   id: string;
@@ -21,7 +22,7 @@ const fmtDate = (d: string) =>
   new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
 export default function BroadcastPage() {
-  useAdminPositionGuard(["SUPER_ADMIN", "ADMIN"]);
+  const { allowed } = useAdminPositionGuard(["SUPER_ADMIN", "ADMIN"]);
   const [broadcasts, setBroadcasts] = useState<Broadcast[]>([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<Broadcast | null>(null);
@@ -29,12 +30,13 @@ export default function BroadcastPage() {
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!allowed) return;
     api
       .get("/broadcast")
       .then((res) => setBroadcasts(res.data.broadcasts))
       .catch(() => toast.error("Failed to load broadcasts"))
       .finally(() => setLoading(false));
-  }, []);
+  }, [allowed]);
 
   useEffect(() => {
     if (!selected) {
@@ -61,6 +63,8 @@ export default function BroadcastPage() {
 
   const totalReach = broadcasts.reduce((s, b) => s + (b.recipientCount ?? 0), 0);
   const lastSent = broadcasts[0]?.sentAt;
+
+  if (!allowed) return null;
 
   return (
     <>
@@ -214,109 +218,4 @@ export default function BroadcastPage() {
       </div>
     </>
   );
-}
-
-function sanitizeBroadcastHtml(html: string) {
-  if (typeof window === "undefined") return "";
-
-  const template = document.createElement("template");
-  template.innerHTML = html;
-
-  const allowedTags = new Set([
-    "p",
-    "br",
-    "strong",
-    "b",
-    "em",
-    "i",
-    "u",
-    "s",
-    "a",
-    "img",
-    "ul",
-    "ol",
-    "li",
-    "blockquote",
-    "code",
-    "pre",
-    "h1",
-    "h2",
-    "h3",
-    "h4",
-    "h5",
-    "h6",
-    "span",
-    "div",
-  ]);
-
-  const allowedAttributes: Record<string, Set<string>> = {
-    a: new Set(["href", "target", "rel", "class", "style"]),
-    img: new Set(["src", "alt", "title", "class", "style"]),
-    p: new Set(["class", "style"]),
-    span: new Set(["class", "style"]),
-    div: new Set(["class", "style"]),
-    blockquote: new Set(["class", "style"]),
-    pre: new Set(["class", "style"]),
-    code: new Set(["class", "style"]),
-    ul: new Set(["class", "style"]),
-    ol: new Set(["class", "style"]),
-    li: new Set(["class", "style"]),
-    h1: new Set(["class", "style"]),
-    h2: new Set(["class", "style"]),
-    h3: new Set(["class", "style"]),
-    h4: new Set(["class", "style"]),
-    h5: new Set(["class", "style"]),
-    h6: new Set(["class", "style"]),
-  };
-
-  const elements = Array.from(template.content.querySelectorAll("*"));
-  for (const node of elements) {
-    const tag = node.tagName.toLowerCase();
-
-    if (!allowedTags.has(tag)) {
-      const parent = node.parentNode;
-      if (!parent) continue;
-      while (node.firstChild) {
-        parent.insertBefore(node.firstChild, node);
-      }
-      parent.removeChild(node);
-      continue;
-    }
-
-    for (const attr of Array.from(node.attributes)) {
-      const name = attr.name.toLowerCase();
-      const value = attr.value.trim();
-      const allowed = allowedAttributes[tag] ?? new Set<string>();
-
-      if (name.startsWith("on") || name === "srcdoc") {
-        node.removeAttribute(attr.name);
-        continue;
-      }
-
-      if (!allowed.has(name)) {
-        node.removeAttribute(attr.name);
-        continue;
-      }
-
-      if (name === "href" || name === "src") {
-        const safeUrl = /^(https?:|mailto:|tel:|\/|data:image\/)/i.test(value);
-        if (!safeUrl) {
-          node.removeAttribute(attr.name);
-        }
-      }
-
-      if (name === "style") {
-        const unsafeStyle = /(url\s*\(|expression\s*\(|javascript:)/i.test(value);
-        if (unsafeStyle) {
-          node.removeAttribute(attr.name);
-        }
-      }
-    }
-
-    if (tag === "a") {
-      node.setAttribute("rel", "noopener noreferrer");
-    }
-  }
-
-  return template.innerHTML;
 }

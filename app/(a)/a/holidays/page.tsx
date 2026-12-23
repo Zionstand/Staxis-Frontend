@@ -55,7 +55,7 @@ const errorOf = (err: unknown, fallback: string) => {
 };
 
 export default function HolidaysPage() {
-  useAdminPositionGuard(["SUPER_ADMIN", "ADMIN"]);
+  const { allowed } = useAdminPositionGuard(["SUPER_ADMIN", "ADMIN"]);
   const thisYear = new Date().getFullYear();
   const [year, setYear] = useState(thisYear);
   const [holidays, setHolidays] = useState<Holiday[]>([]);
@@ -73,7 +73,10 @@ export default function HolidaysPage() {
       .finally(() => setLoading(false));
   }, [year]);
 
-  useEffect(load, [load]);
+  useEffect(() => {
+    if (!allowed) return;
+    load();
+  }, [allowed, load]);
 
   const act = async (key: string, run: () => Promise<unknown>, done: string) => {
     setBusy(key);
@@ -92,6 +95,8 @@ export default function HolidaysPage() {
   const waiting = holidays.filter((h) => h.occurrence?.status === "PENDING_APPROVAL");
   const scheduled = holidays.filter((h) => h.occurrence?.status === "SCHEDULED" && h.enabled).length;
   const sent = holidays.filter((h) => h.occurrence?.status === "SENT").length;
+
+  if (!allowed) return null;
 
   return (
     <>

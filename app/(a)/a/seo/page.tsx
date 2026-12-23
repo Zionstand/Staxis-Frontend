@@ -42,7 +42,7 @@ const blankForm = (pageLabel: string) => ({
 type SeoRecord = Partial<SeoData> & { slug: string; pageLabel: string };
 
 export default function AdminSeoPage() {
-  useAdminPositionGuard(["SUPER_ADMIN", "ADMIN"]);
+  const { allowed } = useAdminPositionGuard(["SUPER_ADMIN", "ADMIN"]);
   const [records, setRecords] = useState<Record<string, SeoRecord>>({});
   const [loading, setLoading] = useState(true);
   const [dialog, setDialog] = useState<{ open: boolean; slug: string; pageLabel: string }>({
@@ -65,7 +65,10 @@ export default function AdminSeoPage() {
     }
   };
 
-  useEffect(() => { fetchAll(); }, []);
+  useEffect(() => {
+    if (!allowed) return;
+    fetchAll();
+  }, [allowed]);
 
   const openEdit = (slug: string, pageLabel: string) => {
     const existing = records[slug];
@@ -106,6 +109,8 @@ export default function AdminSeoPage() {
 
   const configured = KNOWN_PAGES.filter((p) => records[p.slug]?.title).length;
   const noIndexed = KNOWN_PAGES.filter((p) => records[p.slug]?.noIndex).length;
+
+  if (!allowed) return null;
 
   return (
     <>

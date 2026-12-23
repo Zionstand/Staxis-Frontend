@@ -13,12 +13,12 @@ export interface SeoData {
   noIndex: boolean;
 }
 
-/** Server-side fetch for generateMetadata — uses Next.js ISR cache (60s). */
+/** Server-side fetch for generateMetadata — uses Next.js ISR cache (600s fallback + on-demand tag purge). */
 export async function fetchSeo(slug: string): Promise<SeoData | null> {
   try {
     const res = await fetch(
       `${process.env.NEXT_PUBLIC_BACKEND_URL}/seo/${slug}`,
-      { next: { revalidate: 60, tags: [`seo-${slug}`] }, signal: AbortSignal.timeout(10_000) },
+      { next: { revalidate: 600, tags: ["seo", `seo-${slug}`] }, signal: AbortSignal.timeout(10_000) },
     );
     if (!res.ok) return null;
     const text = await res.text();

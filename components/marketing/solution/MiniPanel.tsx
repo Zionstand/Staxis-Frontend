@@ -49,6 +49,9 @@ export function MiniPanel({
 
   useEffect(() => {
     if (!events || events.length === 0) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
     const id = setInterval(
       () => setOffset((o) => (o + 1) % events.length),
       ROTATE_MS,

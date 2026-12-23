@@ -4,6 +4,7 @@ import { Suspense, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/store/useAuth";
 import { Loader } from "@/components/Loader";
+import { sanitizeInternalRedirect } from "@/lib/safe-redirect";
 
 function Splash() {
   return (
@@ -37,7 +38,10 @@ function GoogleCompleteInner() {
   const { setUser } = useAuth();
 
   useEffect(() => {
-    const dest = searchParams.get("dest") ?? "/dashboard";
+    const dest = sanitizeInternalRedirect(
+      searchParams.get("dest"),
+      "/dashboard",
+    );
 
     const match = document.cookie
       .split("; ")

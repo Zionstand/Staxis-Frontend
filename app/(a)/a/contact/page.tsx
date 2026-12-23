@@ -19,7 +19,7 @@ const preview = (s: string, n = 90) =>
   s.length > n ? `${s.slice(0, n).trimEnd()}…` : s;
 
 export default function AdminContactPage() {
-  useAdminPositionGuard(["SUPER_ADMIN", "ADMIN", "MODERATOR"]);
+  const { allowed } = useAdminPositionGuard(["SUPER_ADMIN", "ADMIN", "MODERATOR"]);
   const router = useRouter();
   const [messages, setMessages] = useState<ContactMessage[]>([]);
   const [loading, setLoading] = useState(true);
@@ -38,8 +38,9 @@ export default function AdminContactPage() {
   }, []);
 
   useEffect(() => {
+    if (!allowed) return;
     fetchMessages();
-  }, [fetchMessages]);
+  }, [allowed, fetchMessages]);
 
   // Search is client-side — the list is small and the backend filters by status.
   const shown = useMemo(() => {
@@ -57,6 +58,8 @@ export default function AdminContactPage() {
   const total = messages.length;
   const newCount = messages.filter((m) => m.status === "NEW").length;
   const repliedCount = messages.filter((m) => m.status === "REPLIED").length;
+
+  if (!allowed) return null;
 
   return (
     <>

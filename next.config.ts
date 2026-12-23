@@ -39,8 +39,8 @@ const securityHeaders = [
       // their CDN, so the browser needs it allow-listed here or every logo fails
       // silently with no server-side error)
       "img-src 'self' data: blob: https://pub-c989a2aeba6b4b7f9c2951e54dbe8913.r2.dev https://staxis.zionstand.com https://www.jotform.com https://cdn.jotfor.ms https://cdn.brandfetch.io",
-      // API calls: prod backend + Jotform + localhost in dev
-      `connect-src 'self' https://api-staxis.zionstand.com https://cdn.jotfor.ms https://www.jotform.com https://api.paystack.co https://challenges.cloudflare.com${isDev ? " http://localhost:8000 http://localhost:3000" : ""}`,
+      // API calls: prod backend + Jotform + Sentry ingest + localhost in dev
+      `connect-src 'self' https://api-staxis.zionstand.com https://cdn.jotfor.ms https://www.jotform.com https://api.paystack.co https://challenges.cloudflare.com https://*.ingest.sentry.io https://*.ingest.us.sentry.io https://*.ingest.de.sentry.io${isDev ? " http://localhost:8000 http://localhost:3000" : ""}`,
       // Jotform, Paystack, and Cloudflare Turnstile may render in a frame
       "frame-src https://www.jotform.com https://form.jotform.com https://checkout.paystack.com https://challenges.cloudflare.com",
       // Prevent this site from being framed anywhere
@@ -57,7 +57,7 @@ const nextConfig: NextConfig = {
   experimental: {
     optimizePackageImports: [
       "lucide-react",
-      "@radix-ui/react-icons",
+      "@tabler/icons-react",
       "framer-motion",
     ],
   },

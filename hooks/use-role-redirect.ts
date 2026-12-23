@@ -8,7 +8,13 @@ export function useRoleRedirect(user: User) {
   const pathname = usePathname();
 
   useEffect(() => {
-    if (!user || !pathname.startsWith("/auth")) return;
+    if (
+      !user ||
+      !pathname.startsWith("/auth") ||
+      pathname === "/auth/google/complete"
+    ) {
+      return;
+    }
 
     const path = getDashboardPath(user);
     if (pathname !== path) {

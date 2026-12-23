@@ -45,19 +45,41 @@ export function useAttentionCounts(variant: "client" | "admin") {
   }, [endpoint]);
 
   useEffect(() => {
-    refresh();
-    const id = setInterval(refresh, POLL_INTERVAL);
+    let intervalId: ReturnType<typeof setInterval> | null = null;
 
-    // Re-check on return to the tab so a badge cleared elsewhere doesn't linger
-    // for up to a minute.
-    const onVisible = () => {
-      if (document.visibilityState === "visible") refresh();
+    const startPolling = () => {
+      if (intervalId !== null) return;
+      intervalId = setInterval(refresh, POLL_INTERVAL);
     };
-    document.addEventListener("visibilitychange", onVisible);
+
+    const stopPolling = () => {
+      if (intervalId !== null) {
+        clearInterval(intervalId);
+        intervalId = null;
+      }
+    };
+
+    // Pause polling completely while hidden so backgrounded tabs don't wake the
+    // database, then re-check immediately on return so badges stay fresh.
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        void refresh();
+        startPolling();
+      } else {
+        stopPolling();
+      }
+    };
+
+    if (document.visibilityState === "visible") {
+      void refresh();
+      startPolling();
+    }
+
+    document.addEventListener("visibilitychange", onVisibilityChange);
 
     return () => {
-      clearInterval(id);
-      document.removeEventListener("visibilitychange", onVisible);
+      stopPolling();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
     };
   }, [refresh]);
 

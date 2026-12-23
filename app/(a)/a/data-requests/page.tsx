@@ -48,7 +48,7 @@ const errorOf = (err: unknown, fallback: string) => {
 };
 
 export default function DataRequestsPage() {
-  useAdminPositionGuard(["SUPER_ADMIN", "ADMIN"]);
+  const { allowed } = useAdminPositionGuard(["SUPER_ADMIN", "ADMIN"]);
   const [view, setView] = useState<"OPEN" | "ALL">("OPEN");
   const [rows, setRows] = useState<DataRequest[]>([]);
   const [loading, setLoading] = useState(true);
@@ -65,7 +65,10 @@ export default function DataRequestsPage() {
       .catch(() => toast.error("Could not load data requests"))
       .finally(() => setLoading(false));
   }, [view]);
-  useEffect(load, [load]);
+  useEffect(() => {
+    if (!allowed) return;
+    load();
+  }, [allowed, load]);
 
   const download = async (r: DataRequest) => {
     setBusy(`x${r.id}`);
@@ -86,6 +89,8 @@ export default function DataRequestsPage() {
 
   const open = rows.filter((r) => r.status === "OPEN");
   const overdue = open.filter((r) => daysLeft(r.dueAt) < 0).length;
+
+  if (!allowed) return null;
 
   return (
     <>

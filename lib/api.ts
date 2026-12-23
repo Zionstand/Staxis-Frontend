@@ -37,12 +37,13 @@ function processQueue(error: any) {
   failedQueue = [];
 }
 
-// Sends the browser to sign-in and says why in the address bar (`/auth?why=...`), so a session
-// that drops can be diagnosed without DevTools. Carries only the method, path, status and the
-// API's message, never a token or a body.
-function leaveForAuth(why: string) {
+type AuthRedirectReason = "session_expired" | "unauthorized" | "forbidden";
+
+// Sends the browser to sign-in with a fixed, sanitized reason code so internal
+// API paths and backend error text are never leaked into browser history or URLs.
+function leaveForAuth(why: AuthRedirectReason) {
   if (typeof window === "undefined") return;
-  window.location.assign(`/auth?why=${encodeURIComponent(why.slice(0, 160))}`);
+  window.location.assign(`/auth?why=${encodeURIComponent(why)}`);
 }
 
 export function clearAuthStorage() {
@@ -103,12 +104,7 @@ api.interceptors.response.use(
         // this is the exact state a stuck session used to need "clear site
         // data" to escape, so a forced logout must leave nothing behind.
         clearAuthStorage();
-        const refresh = err as AxiosError<{ message?: string }>;
-        leaveForAuth(
-          `refresh failed (${refresh.response?.status ?? "no response"} ${
-            refresh.response?.data?.message ?? refresh.message
-          }) after ${status} on ${(originalRequest?.method ?? "get").toUpperCase()} ${path}`,
-        );
+        leaveForAuth("session_expired");
 
         return Promise.reject(err);
       }
@@ -142,9 +138,7 @@ api.interceptors.response.use(
     // this product first"), while the auth/roles guard returns exactly "Forbidden".
     if (message === "Unauthorized" || message === "Forbidden") {
       clearAuthStorage();
-      leaveForAuth(
-        `${status ?? "?"} ${message} on ${(originalRequest?.method ?? "get").toUpperCase()} ${path}`,
-      );
+      leaveForAuth(message === "Forbidden" ? "forbidden" : "unauthorized");
     }
 
     return Promise.reject(error);
@@ -184,9 +178,17 @@ export async function uploadFile<T>(
 
 // ── Public (unauthenticated) helper ───────────────────────────────────────────
 // Uses a plain fetch so it never triggers the auth interceptor / redirect.
-export async function publicFetch<T>(url: string): Promise<T> {
+export async function publicFetch<T>(
+  url: string,
+  options?: { tags?: string[]; revalidate?: number },
+): Promise<T> {
+  const revalidate = options?.revalidate ?? 600;
+  const nextConfig: { revalidate: number; tags?: string[] } = { revalidate };
+  if (options?.tags?.length) {
+    nextConfig.tags = options.tags;
+  }
   const res = await fetch(`${env.NEXT_PUBLIC_BACKEND_URL}${url}`, {
-    next: { revalidate: 60 },
+    next: nextConfig,
     signal: AbortSignal.timeout(10_000),
   });
   if (!res.ok) throw new Error(`Request failed: ${res.status}`);

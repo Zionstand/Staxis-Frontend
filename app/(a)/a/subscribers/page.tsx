@@ -31,7 +31,7 @@ const fmtDate = (d: string | null) =>
   d ? new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "—";
 
 export default function SubscriberManagement() {
-  useAdminPositionGuard(["SUPER_ADMIN", "ADMIN"]);
+  const { allowed } = useAdminPositionGuard(["SUPER_ADMIN", "ADMIN"]);
   const router = useRouter();
   const [subscribers, setSubscribers] = useState<Subscriber[]>([]);
   const [loading, setLoading] = useState(true);
@@ -49,8 +49,9 @@ export default function SubscriberManagement() {
   };
 
   useEffect(() => {
+    if (!allowed) return;
     fetchSubscribers();
-  }, []);
+  }, [allowed]);
 
   const handleSearch = (e: React.ChangeEvent<HTMLInputElement>) => {
     setSearch(e.target.value);
@@ -73,6 +74,8 @@ export default function SubscriberManagement() {
     .reduce((sum, s) => sum + (s.amount ?? 0), 0);
   const visible =
     statusFilter === "ALL" ? subscribers : subscribers.filter((s) => s.status === statusFilter);
+
+  if (!allowed) return null;
 
   return (
     <>

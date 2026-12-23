@@ -63,7 +63,7 @@ const PRIORITY_TAG: Record<string, string> = {
 const STATUSES = ["ACTIVE", "TRIAL", "PAST_DUE", "CANCELLED"];
 
 export default function AdminSubscriberDetailPage() {
-  useAdminPositionGuard(["SUPER_ADMIN", "ADMIN"]);
+  const { allowed } = useAdminPositionGuard(["SUPER_ADMIN", "ADMIN"]);
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
 
@@ -93,10 +93,11 @@ export default function AdminSubscriberDetailPage() {
   };
 
   useEffect(() => {
+    if (!allowed) return;
     const timer = window.setTimeout(() => { if (id) { fetchDetail(); fetchManagers(); } }, 0);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id]);
+  }, [id, allowed]);
 
   const openAssign = () => {
     setSelectedAdminId("");
@@ -147,6 +148,8 @@ export default function AdminSubscriberDetailPage() {
       setStatusPending(false);
     }
   };
+
+  if (!allowed) return null;
 
   if (loading) {
     return (

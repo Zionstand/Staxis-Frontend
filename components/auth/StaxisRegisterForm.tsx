@@ -19,9 +19,12 @@ import { useRegisterForm } from "@/hooks/use-auth-forms";
  */
 export function StaxisRegisterForm({
   onSuccess,
+  onEmailFocus,
 }: {
   /** See `useRegisterForm` — replaces the push into /onboarding. */
   onSuccess?: (user: any) => void;
+  /** Optional hook to warm the API once the user begins interacting. */
+  onEmailFocus?: () => void;
 } = {}) {
   const [showPw, setShowPw] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
@@ -82,6 +85,7 @@ export function StaxisRegisterForm({
           className={`form-input${errors.email ? " has-error" : ""}`}
           placeholder="you@company.com"
           autoComplete="email"
+          onFocus={onEmailFocus}
           {...register("email")}
         />
         {errors.email && (

@@ -33,7 +33,7 @@ const schema = z.object({
 });
 
 export default function NewBroadcastPage() {
-  useAdminPositionGuard(["SUPER_ADMIN", "ADMIN"]);
+  const { allowed } = useAdminPositionGuard(["SUPER_ADMIN", "ADMIN"]);
   const router = useRouter();
 
   const [tracks, setTracks] = useState<Track[]>([]);
@@ -84,12 +84,14 @@ export default function NewBroadcastPage() {
   });
 
   useEffect(() => {
+    if (!allowed) return;
     api.get("/broadcast/tracks")
       .then((res) => setTracks(res.data.tracks))
       .catch(() => toast.error("Failed to load tracks"));
-  }, []);
+  }, [allowed]);
 
   useEffect(() => {
+    if (!allowed) return;
     setLoadingRecipients(true);
     const params = new URLSearchParams();
     selectedTrackIds.forEach((id) => params.append("trackIds", id));
@@ -103,7 +105,7 @@ export default function NewBroadcastPage() {
       })
       .catch(() => toast.error("Failed to load recipients"))
       .finally(() => setLoadingRecipients(false));
-  }, [selectedTrackIds, includeOnDemand]);
+  }, [allowed, selectedTrackIds, includeOnDemand]);
 
   useEffect(() => {
     const q = recipientSearch.toLowerCase();
@@ -195,6 +197,8 @@ export default function NewBroadcastPage() {
   };
 
   const isAllUsers = selectedTrackIds.size === 0 && !includeOnDemand;
+
+  if (!allowed) return null;
 
   return (
     <form onSubmit={handleSubmit(onSubmit)}>

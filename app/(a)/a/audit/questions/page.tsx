@@ -134,7 +134,7 @@ function SortableQuestion({
 
 // ── Page ─────────────────────────────────────────────────────────────────────
 export default function AuditQuestionsPage() {
-  useAdminPositionGuard(["SUPER_ADMIN", "ADMIN"]);
+  const { allowed } = useAdminPositionGuard(["SUPER_ADMIN", "ADMIN"]);
 
   const [tracks, setTracks] = useState<Track[]>([]);
   const [questions, setQuestions] = useState<AuditQuestion[]>([]);
@@ -184,7 +184,10 @@ export default function AuditQuestionsPage() {
     }
   }, []);
 
-  useEffect(() => { fetchData(); }, [fetchData]);
+  useEffect(() => {
+    if (!allowed) return;
+    fetchData();
+  }, [allowed, fetchData]);
 
   const filteredQuestions =
     activeTrackId === "ALL" ? questions : questions.filter((q) => q.trackId === activeTrackId);
@@ -490,6 +493,8 @@ export default function AuditQuestionsPage() {
       setTogglingId(null);
     }
   }
+
+  if (!allowed) return null;
 
   if (loading) {
     return (

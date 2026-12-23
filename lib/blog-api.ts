@@ -82,11 +82,17 @@ export function getPublishedPosts(
   if (query.category) params.set("category", query.category);
   if (query.search) params.set("search", query.search);
   const qs = params.toString();
-  return publicFetch<PaginatedPosts<PostSummary>>(`/blog${qs ? `?${qs}` : ""}`);
+  return publicFetch<PaginatedPosts<PostSummary>>(
+    `/blog${qs ? `?${qs}` : ""}`,
+    { tags: ["blog"], revalidate: 600 },
+  );
 }
 
 export function getPublishedPostBySlug(slug: string): Promise<Post> {
-  return publicFetch<Post>(`/blog/${slug}`);
+  return publicFetch<Post>(`/blog/${slug}`, {
+    tags: ["blog", `post-${slug}`],
+    revalidate: 600,
+  });
 }
 
 // ── Admin ────────────────────────────────────────────────────────────────────

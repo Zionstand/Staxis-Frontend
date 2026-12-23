@@ -47,7 +47,7 @@ function ScoreRangeBar({ thresholds }: { thresholds: Threshold[] }) {
 }
 
 export default function ThresholdsPage() {
-  useAdminPositionGuard(["SUPER_ADMIN", "ADMIN"]);
+  const { allowed } = useAdminPositionGuard(["SUPER_ADMIN", "ADMIN"]);
   const [thresholds, setThresholds] = useState<Threshold[]>([]);
   const [tracks, setTracks] = useState<Track[]>([]);
   const [loading, setLoading] = useState(true);
@@ -70,7 +70,10 @@ export default function ThresholdsPage() {
     }
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    if (!allowed) return;
+    load();
+  }, [allowed, load]);
 
   const byTrack = tracks.map((track) => ({
     track,
@@ -140,6 +143,8 @@ export default function ThresholdsPage() {
       setDeletingId(null);
     }
   }
+
+  if (!allowed) return null;
 
   if (loading) {
     return (

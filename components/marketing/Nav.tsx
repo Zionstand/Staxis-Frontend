@@ -46,20 +46,44 @@ const SOLUTIONS = [
 
 export function Nav() {
   const [open, setOpen] = useState(false);
+  const [solutionsOpen, setSolutionsOpen] = useState(false);
   const pathname = usePathname();
   const { user, _hasHydrated } = useAuth();
   const loggedIn = _hasHydrated && !!user;
   // The reference marks the current section's nav-item active per page.
   const solutionsActive = pathname?.startsWith("/solutions");
   const ondemandActive = pathname?.startsWith("/on-demand");
+  const caseStudiesActive = pathname === "/case-studies";
 
   const navRef = useRef<HTMLElement>(null);
+  const solutionsRef = useRef<HTMLDivElement>(null);
   // The drawer is a fixed-position overlay that must start exactly under the
   // nav bar. It can't be `top: <nav height>`, because the PromoBar sits above
   // the nav until the page is scrolled — so the nav's own bottom edge is
   // measured when the drawer opens. Body scroll is locked while it's open, so
   // that measurement can't go stale except on resize.
   const [drawerTop, setDrawerTop] = useState(68);
+
+  useEffect(() => {
+    if (!solutionsOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (
+        solutionsRef.current &&
+        !solutionsRef.current.contains(e.target as Node)
+      ) {
+        setSolutionsOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSolutionsOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [solutionsOpen]);
 
   useEffect(() => {
     if (!open) return;
@@ -94,6 +118,7 @@ export function Nav() {
   // drawer left open over the destination page would look like a broken route.
   useEffect(() => {
     setOpen(false);
+    setSolutionsOpen(false);
   }, [pathname]);
 
   return (
@@ -103,14 +128,35 @@ export function Nav() {
           <Logo className="nav-brand" />
 
           <div className="nav-links">
-            {/* Hover-driven in CSS, as in the reference; focus-within is added
-                so it's reachable by keyboard. */}
             <div
-              className={`nav-item${solutionsActive ? " active" : ""}`}
-              tabIndex={0}
+              ref={solutionsRef}
+              className={`nav-item${solutionsActive ? " active" : ""}${solutionsOpen ? " open" : ""}`}
+              onMouseEnter={() => setSolutionsOpen(true)}
+              onMouseLeave={() => setSolutionsOpen(false)}
             >
-              Solutions <span className="chev">▾</span>
-              <div className="mega">
+              <button
+                type="button"
+                aria-haspopup="true"
+                aria-expanded={solutionsOpen}
+                aria-controls="solutions-mega"
+                onClick={() => setSolutionsOpen((v) => !v)}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") setSolutionsOpen(false);
+                }}
+                style={{
+                  background: "none",
+                  border: "none",
+                  color: "inherit",
+                  font: "inherit",
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  padding: 0,
+                }}
+              >
+                Solutions <span className="chev" aria-hidden="true">▾</span>
+              </button>
+              <div id="solutions-mega" className="mega" role="menu">
                 {/* Fragment, not a wrapper div: .mega is a 2-col grid and
                     .mega-heading spans it with `grid-column: 1 / -1`. An element
                     in between would make the headings children of the wrapper
@@ -122,8 +168,10 @@ export function Nav() {
                       <Link
                         key={item.href}
                         className="mega-item"
+                        role="menuitem"
                         href={item.href}
                         prefetch={false}
+                        onClick={() => setSolutionsOpen(false)}
                       >
                         <h5>{item.title}</h5>
                         <p>{item.desc}</p>
@@ -140,15 +188,18 @@ export function Nav() {
               On-demand
             </Link>
             {/* Anchors target the landing page so they work from any route. */}
-            <a className="nav-item" href="/#pricing">
+            <Link className="nav-item" href="/#pricing">
               Pricing
-            </a>
-            <a className="nav-item" href="/#stories">
+            </Link>
+            <Link
+              className={`nav-item${caseStudiesActive ? " active" : ""}`}
+              href="/case-studies"
+            >
               Case studies
-            </a>
-            <a className="nav-item" href="/#faq">
+            </Link>
+            <Link className="nav-item" href="/#faq">
               Resources
-            </a>
+            </Link>
           </div>
 
           <div className="nav-cta">
@@ -215,15 +266,15 @@ export function Nav() {
           <Link href="/on-demand" onClick={() => setOpen(false)}>
             On-demand
           </Link>
-          <a href="/#pricing" onClick={() => setOpen(false)}>
+          <Link href="/#pricing" onClick={() => setOpen(false)}>
             Pricing
-          </a>
-          <a href="/#stories" onClick={() => setOpen(false)}>
+          </Link>
+          <Link href="/case-studies" onClick={() => setOpen(false)}>
             Case studies
-          </a>
-          <a href="/#faq" onClick={() => setOpen(false)}>
+          </Link>
+          <Link href="/#faq" onClick={() => setOpen(false)}>
             Resources
-          </a>
+          </Link>
         </div>
 
         {/* Pinned outside the scroll area — these were previously the last

@@ -42,7 +42,7 @@ export const EMPLOYMENT_LABEL: Record<EmploymentType, string> = {
 export async function fetchOpenRoles(): Promise<JobOpening[]> {
   try {
     const res = await fetch(`${env.NEXT_PUBLIC_BACKEND_URL}/careers`, {
-      next: { revalidate: 60, tags: ["careers"] },
+      next: { revalidate: 600, tags: ["careers"] },
       signal: AbortSignal.timeout(8_000),
     });
     if (!res.ok) return [];
@@ -57,7 +57,7 @@ export async function fetchRole(slug: string): Promise<JobOpening | null> {
   try {
     const res = await fetch(
       `${env.NEXT_PUBLIC_BACKEND_URL}/careers/${encodeURIComponent(slug)}`,
-      { next: { revalidate: 60, tags: [`career-${slug}`] }, signal: AbortSignal.timeout(8_000) },
+      { next: { revalidate: 600, tags: ["careers", `career-${slug}`] }, signal: AbortSignal.timeout(8_000) },
     );
     if (!res.ok) return null;
     const data = (await res.json()) as { opening?: JobOpening };

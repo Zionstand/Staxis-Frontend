@@ -56,6 +56,7 @@ export default async function HomePage() {
   // Same catalogue the /on-demand page and the dashboard storefront read.
   const catalogue = await publicFetch<ServiceCategory[]>(
     "/services/catalogue",
+    { tags: ["plans", "services"], revalidate: 600 },
   ).catch(() => [] as ServiceCategory[]);
 
   return (
