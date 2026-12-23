@@ -20,6 +20,7 @@ import {
   type BankTransfersResponse,
 } from "@/lib/bank-transfer";
 import "./billing.css";
+import { SUBSCRIPTION_STATE_LABEL, subscriptionState } from "@/lib/subscription-state";
 
 // Data contract reused from GET /user/dashboard (same shape the dashboard uses).
 interface Transaction {
@@ -368,7 +369,9 @@ export default function BillingPage() {
               <div className="amount-label">
                 {isPastDue
                   ? "Payment due now"
-                  : currentRenewal?.autoRenew &&
+                  : status === "ACTIVE" && !company.paymentVerified
+                    ? "Awaiting payment"
+                    : currentRenewal?.autoRenew &&
                       !currentRenewal.cancellationPending
                     ? "Next payment"
                     : "Current period"}
@@ -452,7 +455,15 @@ export default function BillingPage() {
                   ["Current plan", planLabel],
                   ["Billing cycle", cycle],
                   ["Next renewal", fmtDate(company.nextBilling)],
-                  ["Status", status],
+                  [
+                    "Status",
+                    SUBSCRIPTION_STATE_LABEL[
+                      subscriptionState({
+                        status,
+                        paymentVerified: company.paymentVerified,
+                      })
+                    ],
+                  ],
                 ].map(([k, v], i, arr) => (
                   <div
                     key={k}

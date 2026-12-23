@@ -16,6 +16,7 @@ import {
   type BankTransfer,
   type BankTransfersResponse,
 } from "@/lib/bank-transfer";
+import { SUBSCRIPTION_STATE_LABEL, SUBSCRIPTION_STATE_TAG, subscriptionState } from "@/lib/subscription-state";
 
 // ─── Types (unchanged data contract from GET /user/dashboard) ────────────────
 interface Transaction {
@@ -355,11 +356,10 @@ export default function DashboardPage() {
             style={{ marginTop: 12, display: "flex", gap: 8 }}
           >
             <span
-              className={`tag ${isPastDue ? "tag-danger" : isTrial ? "tag-warn" : "tag-success"}`}
+              className={`tag ${SUBSCRIPTION_STATE_TAG[subscriptionState({ status, paymentVerified })]}`}
             >
-              {status}
+              {SUBSCRIPTION_STATE_LABEL[subscriptionState({ status, paymentVerified })]}
             </span>
-            {!paymentVerified && <span className="tag tag-warn">Unpaid</span>}
           </div>
         </div>
 
